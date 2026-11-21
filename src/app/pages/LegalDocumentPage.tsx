@@ -18,11 +18,20 @@ const DOCUMENTS: Record<LegalDocumentKey, LegalDocumentContent> = {
     title: 'legalDocs.terms.title',
     description: 'legalDocs.terms.description',
     sections: [
+      { id: 'provider', title: 'legalDocs.terms.providerTitle', body: 'legalDocs.terms.providerBody' },
       { id: 'scope', title: 'legalDocs.terms.scopeTitle', body: 'legalDocs.terms.scopeBody' },
       { id: 'account', title: 'legalDocs.terms.accountTitle', body: 'legalDocs.terms.accountBody' },
       { id: 'plans', title: 'legalDocs.terms.plansTitle', body: 'legalDocs.terms.plansBody' },
+      { id: 'usage', title: 'legalDocs.terms.usageTitle', body: 'legalDocs.terms.usageBody' },
+      { id: 'ai', title: 'legalDocs.terms.aiTitle', body: 'legalDocs.terms.aiBody' },
+      { id: 'roles', title: 'legalDocs.terms.rolesTitle', body: 'legalDocs.terms.rolesBody' },
+      { id: 'data', title: 'legalDocs.terms.dataTitle', body: 'legalDocs.terms.dataBody' },
+      { id: 'availability', title: 'legalDocs.terms.availabilityTitle', body: 'legalDocs.terms.availabilityBody' },
       { id: 'liability', title: 'legalDocs.terms.liabilityTitle', body: 'legalDocs.terms.liabilityBody' },
+      { id: 'termination', title: 'legalDocs.terms.terminationTitle', body: 'legalDocs.terms.terminationBody' },
       { id: 'changes', title: 'legalDocs.terms.changesTitle', body: 'legalDocs.terms.changesBody' },
+      { id: 'law', title: 'legalDocs.terms.lawTitle', body: 'legalDocs.terms.lawBody' },
+      { id: 'countries', title: 'legalDocs.terms.countriesTitle', body: 'legalDocs.terms.countriesBody' },
     ],
   },
   privacy: {
@@ -43,8 +52,8 @@ interface LegalDocumentPageProps {
 }
 
 /**
- * Documento legal público. El contenido es provisional (solo desarrollo) y
- * debe ser aportado y revisado por el equipo legal antes de producción.
+ * Documento legal público de la app (conjunto A, ver docs/legal/README.md). El texto vive en el
+ * catálogo `legalDocs` (shared/i18n) y se muestra tal cual, sin marcas de verificación.
  */
 export const LegalDocumentPage = ({ document }: LegalDocumentPageProps) => {
   const { t } = useTranslation();
@@ -91,7 +100,13 @@ export const LegalDocumentPage = ({ document }: LegalDocumentPageProps) => {
             <h2 id={`legal-${section.id}-title`} className="text-base font-bold text-[var(--color-text)]">
               {t(section.title)}
             </h2>
-            <p className="text-sm leading-relaxed text-[var(--color-text-muted)]">{t(section.body)}</p>
+            {t(section.body)
+              .split('\n')
+              .map((paragraph) => (
+                <p key={paragraph} className="text-sm leading-relaxed text-[var(--color-text-muted)]">
+                  {paragraph}
+                </p>
+              ))}
           </section>
         ))}
       </Card>

@@ -267,6 +267,22 @@ const quickReplies = (...options: string[]): AssistantBlock => ({
   options,
 });
 
+type BotSource = { type: 'product' | 'policy'; id: string; label: string };
+
+const productSource = (product: ProductFixtureLike): BotSource => ({
+  type: 'product',
+  id: product.id,
+  label: product.name,
+});
+
+const policySource = (id: string, label: string): BotSource => ({ type: 'policy', id, label });
+
+const sourcesBlock = (sources: BotSource[], confidence: number): AssistantBlock => ({
+  type: 'AssistantSourcesBlock',
+  sources,
+  confidence,
+});
+
 /**
  * Respuestas del asesor simulado. Imita el patrón comercial: entiende la intención, consulta el
  * catálogo y las políticas reales y nunca inventa precios, disponibilidad ni descuentos.
@@ -335,6 +351,7 @@ const assistantReply = (text: string, context?: AssistantReplyContext): Assistan
           productIds: candidates.map((product) => product.id),
           attributeKeys,
         },
+        sourcesBlock(candidates.map(productSource), 96),
         quickReplies('Ver más opciones', 'Hablar con un asesor'),
       ];
     }
@@ -362,6 +379,10 @@ const assistantReply = (text: string, context?: AssistantReplyContext): Assistan
             ? `Este producto se entrega en ${delivery}.${freeShipping}`
             : `Sobre envíos: ${policyText(db.storeSettings.policies.shipping)}${freeShipping}`,
       },
+      sourcesBlock(
+        delivery && contextProduct ? [productSource(contextProduct)] : [policySource('shipping', 'Política de envíos')],
+        94,
+      ),
       quickReplies('¿Y las devoluciones?', 'Hablar con un asesor'),
     ];
   }
@@ -377,6 +398,7 @@ const assistantReply = (text: string, context?: AssistantReplyContext): Assistan
         type: 'AssistantTextBlock',
         text: `Sobre devoluciones y cambios: ${policyText(db.storeSettings.policies.returns)}`,
       },
+      sourcesBlock([policySource('returns', 'Política de cambios y devoluciones')], 94),
       quickReplies('¿Cuánto tarda el envío?', 'Hablar con un asesor'),
     ];
   }
@@ -403,6 +425,7 @@ const assistantReply = (text: string, context?: AssistantReplyContext): Assistan
       return [
         { type: 'AssistantTextBlock', text: 'Estas son las opciones con precio anterior en el catálogo:' },
         { type: 'AssistantProductRefsBlock', productIds: offers.map((product) => product.id) },
+        sourcesBlock(offers.map(productSource), 96),
         quickReplies('Ver novedades', 'Hablar con un asesor'),
       ];
     }
@@ -468,18 +491,20 @@ const assistantReply = (text: string, context?: AssistantReplyContext): Assistan
     return [
       { type: 'AssistantTextBlock', text: 'Encontré estas opciones en el catálogo:' },
       { type: 'AssistantProductRefsBlock', productIds: matches.map((product) => product.id) },
+      sourcesBlock(matches.map(productSource), 96),
       quickReplies('Ver más opciones', 'Hablar con un asesor'),
     ];
   }
 
   if (contextProduct) {
-    return [
-      {
-        type: 'AssistantTextBlock',
-        text: `Sigo con ${contextProduct.name}. Puedo ayudarte con sus opciones, el envío, la disponibilidad o compararlo con otra referencia.`,
-      },
-      { type: 'AssistantProductRefsBlock', productIds: [contextProduct.id] },
-      quickReplies(
+      return [
+        {
+          type: 'AssistantTextBlock',
+          text: `Sigo con ${contextProduct.name}. Puedo ayudarte con sus opciones, el envío, la disponibilidad o compararlo con otra referencia.`,
+        },
+        { type: 'AssistantProductRefsBlock', productIds: [contextProduct.id] },
+        sourcesBlock([productSource(contextProduct)], 95),
+        quickReplies(
         '¿Qué opciones tiene?',
         '¿Cuánto tarda el envío?',
         'Comparar este producto',

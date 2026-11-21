@@ -10,6 +10,7 @@ const ROUTE_TITLE_KEYS: Record<string, TranslationKey> = {
   [panelPath.root()]: 'routeTitles.home',
   [panelPath.conversations()]: 'routeTitles.conversations',
   [panelPath.orders()]: 'routeTitles.orders',
+  [panelPath.paymentIncidents()]: 'routeTitles.paymentIncidents',
   [panelPath.bookings()]: 'routeTitles.bookings',
   [panelPath.catalog()]: 'routeTitles.catalog',
   [panelPath.contacts()]: 'routeTitles.contacts',
@@ -42,6 +43,13 @@ const routeTitle = (pathname: string): string | undefined => {
   return key ? t('routeTitles.template', { page: t(key), app: t('common.appName') }) : undefined;
 };
 
+/** true si el foco está en un campo donde la persona escribe o elige (no en un enlace, botón o título). */
+const isEditingField = (element: Element | null): boolean =>
+  element instanceof HTMLInputElement ||
+  element instanceof HTMLTextAreaElement ||
+  element instanceof HTMLSelectElement ||
+  (element instanceof HTMLElement && element.isContentEditable);
+
 export function useRouteFocusAndTitle(
   customTitle?: string,
   focusRef?: React.RefObject<HTMLElement | null>
@@ -71,6 +79,8 @@ export function useRouteFocusAndTitle(
     // 2. Focus on provided ref or top H1 tag for screen reader accessibility on route changes
     const timer = setTimeout(() => {
       if (focusRef?.current) {
+        // Si el título cambia mientras la persona escribe (p. ej. llega el nombre del negocio), no se le quita el foco al campo.
+        if (isEditingField(document.activeElement) && document.activeElement !== focusRef.current) return;
         makeFocusable(focusRef.current);
         focusRef.current.focus({ preventScroll: true });
         return;

@@ -1,14 +1,17 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from '@/shared/i18n';
 import { formatDate } from '@/shared/i18n/formatters';
 import { panelPath } from '@/shared/navigation';
-import { Badge, EmptyState, ErrorState, Icon, LinkButton, MoneyText, Sheet, Skeleton } from '@/shared/ui';
+import { Badge, Button, EmptyState, ErrorState, Icon, LinkButton, MoneyText, Sheet, Skeleton } from '@/shared/ui';
 import {
   CONTACT_ORDER_PAYMENT_LABEL,
   CONTACT_ORDER_STATUS_LABEL,
   CONTACT_ORDER_STATUS_VARIANT,
+  isChargeableOrder,
+  type ContactOrder,
 } from '../api/contactOrders.constants';
 import type { useContactOrders } from '../api/useContactOrders';
+import { ChargeOrderDialog } from './ChargeOrderDialog';
 
 const SKELETON_ROWS = 3;
 
@@ -17,12 +20,17 @@ interface ContactOrdersPanelProps {
   onClose: () => void;
   contactId: string;
   contactName: string;
+  /** Conversación desde la que se cobra: al confirmarse el pago llega el aviso `payment_changed`. */
+  conversationId: string;
+  /** Permite cobrar con enlace de pago (entitlement `payments.in_chat` + rol con `orders:write`). */
+  canCharge: boolean;
   query: ReturnType<typeof useContactOrders>;
 }
 
 /** Pedidos recientes del cliente del chat, sin salir de la conversación. */
-export const ContactOrdersPanel: React.FC<ContactOrdersPanelProps> = ({ isOpen, onClose, contactId, contactName, query }) => {
+export const ContactOrdersPanel: React.FC<ContactOrdersPanelProps> = ({ isOpen, onClose, contactId, contactName, conversationId, canCharge, query }) => {
   const { t } = useTranslation();
+  const [chargeOrder, setChargeOrder] = useState<ContactOrder | null>(null);
   const orders = query.data?.items ?? [];
 
   const body = () => {
@@ -68,16 +76,29 @@ export const ContactOrdersPanel: React.FC<ContactOrdersPanelProps> = ({ isOpen, 
               <Badge variant="neutral">{t(CONTACT_ORDER_PAYMENT_LABEL[order.paymentStatus])}</Badge>
               <span className="text-xs text-[var(--color-text-muted)]">{formatDate(new Date(order.createdAt))}</span>
             </div>
-            <LinkButton
-              to={panelPath.order(order.id)}
-              variant="outline"
-              size="sm"
-              className="mt-3"
-              aria-label={t('conversations.orders.openOrder', { number: order.orderNumber })}
-            >
-              <Icon name="ExternalLink" size={14} />
-              <span>{t('conversations.orders.open')}</span>
-            </LinkButton>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <LinkButton
+                to={panelPath.order(order.id)}
+                variant="outline"
+                size="sm"
+                aria-label={t('conversations.orders.openOrder', { number: order.orderNumber })}
+              >
+                <Icon name="ExternalLink" size={14} />
+                <span>{t('conversations.orders.open')}</span>
+              </LinkButton>
+              {canCharge && isChargeableOrder(order) && (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => setChargeOrder(order)}
+                  aria-label={t('conversations.charge.openAria', { number: order.orderNumber })}
+                  className="flex items-center gap-1.5"
+                >
+                  <Icon name="HandCoins" size={14} />
+                  <span>{t('conversations.charge.label')}</span>
+                </Button>
+              )}
+            </div>
           </li>
         ))}
       </ul>
@@ -85,24 +106,36 @@ export const ContactOrdersPanel: React.FC<ContactOrdersPanelProps> = ({ isOpen, 
   };
 
   return (
-    <Sheet isOpen={isOpen} onClose={onClose} position="right" title={t('conversations.orders.title')}>
-      <div className="space-y-4">
-        <p className="text-sm text-[var(--color-text-muted)]">{t('conversations.orders.subtitle', { name: contactName })}</p>
-        {body()}
-        {query.data?.hasMore && (
-          <p className="text-xs text-[var(--color-text-muted)]">{t('conversations.orders.hasMore')}</p>
-        )}
-        {query.isSuccess && orders.length > 0 && (
-          <LinkButton to={panelPath.ordersOfContact(contactId)} variant="secondary" size="md" fullWidth>
-            <Icon name="ShoppingBag" size={16} />
-            <span>{t('conversations.orders.viewAll')}</span>
+    <>
+      <Sheet isOpen={isOpen} onClose={onClose} position="right" title={t('conversations.orders.title')}>
+        <div className="space-y-4">
+          <p className="text-sm text-[var(--color-text-muted)]">{t('conversations.orders.subtitle', { name: contactName })}</p>
+          {body()}
+          {query.data?.hasMore && (
+            <p className="text-xs text-[var(--color-text-muted)]">{t('conversations.orders.hasMore')}</p>
+          )}
+          {query.isSuccess && orders.length > 0 && (
+            <LinkButton to={panelPath.ordersOfContact(contactId)} variant="secondary" size="md" fullWidth>
+              <Icon name="ShoppingBag" size={16} />
+              <span>{t('conversations.orders.viewAll')}</span>
+            </LinkButton>
+          )}
+          <LinkButton to={panelPath.bookingsOfContact(contactId)} variant="outline" size="md" fullWidth>
+            <Icon name="CalendarDays" size={16} />
+            <span>{t('conversations.orders.viewBookings', { name: contactName })}</span>
           </LinkButton>
-        )}
-        <LinkButton to={panelPath.bookingsOfContact(contactId)} variant="outline" size="md" fullWidth>
-          <Icon name="CalendarDays" size={16} />
-          <span>{t('conversations.orders.viewBookings', { name: contactName })}</span>
-        </LinkButton>
-      </div>
-    </Sheet>
+        </div>
+      </Sheet>
+
+      {chargeOrder && (
+        <ChargeOrderDialog
+          isOpen
+          onClose={() => setChargeOrder(null)}
+          order={chargeOrder}
+          contactId={contactId}
+          conversationId={conversationId}
+        />
+      )}
+    </>
   );
 };

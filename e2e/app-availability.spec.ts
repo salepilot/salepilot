@@ -44,7 +44,7 @@ const PANEL_ROUTES = [
   { name: 'Pedido', path: '/orders/ord_2000' },
   { name: 'Reservas', path: '/bookings' },
   { name: 'Nueva reserva', path: '/bookings/new' },
-  { name: 'Detalle de reserva', path: '/bookings/bk_seed_0' },
+  { name: 'Detalle de reserva', path: '/bookings/bk_seed_1' },
   { name: 'Catálogo', path: '/catalog' },
   { name: 'Nuevo producto', path: '/catalog/new' },
   { name: 'Producto', path: '/catalog/prod_1000' },
@@ -54,7 +54,6 @@ const PANEL_ROUTES = [
   { name: 'Contacto', path: '/contacts/con_5000' },
   { name: 'Bot', path: '/bots' },
   { name: 'Configuración del bot', path: '/bots/config' },
-  { name: 'Probar bot', path: '/bots/config/probar' },
   { name: 'Canales', path: '/channels' },
   { name: 'Conectar canal', path: '/channels/connect' },
   { name: 'Mi tienda', path: '/store-settings' },
@@ -172,19 +171,37 @@ test.describe('Disponibilidad y navegación de la aplicación', () => {
 
     for (const route of PANEL_ROUTES) {
       // Bienvenida y la vista previa del catálogo tienen marcos propios, sin el `#main-content` del panel.
-      if (route.path === '/bienvenida' || route.path === '/ui/preview') {
+      if (route.path === '/ui/preview') {
         await pushPath(page, route.path);
         await expect(page.locator('body'), route.name).toBeVisible();
         continue;
       }
 
-      await navigatePanel(page, route.path);
-      const heading = page.locator('#main-content h1').first();
-      if (await heading.count()) {
+      // Bienvenida y Onboarding redirigen a `/dashboard` cuando el servidor informa que ya terminaron, y
+      // lo hacen en cuanto carga ese estado. Se espera a que la redirección se asiente: si no, cae sobre
+      // la ruta siguiente del recorrido (p. ej. `/contacts`) y la prueba falla de forma intermitente.
+      if (route.path === '/bienvenida' || route.path === '/onboarding') {
+        await page.evaluate((nextPath) => {
+          window.history.pushState({}, '', nextPath);
+          window.dispatchEvent(new PopStateEvent('popstate'));
+        }, route.path);
+        await page.waitForURL(/\/dashboard$/, { timeout: 15_000 }).catch(() => undefined);
+        await expect(page.locator('body'), route.name).toBeVisible();
+        continue;
+      }
+
+      // El editor del bot va a pantalla completa: su <h1> está en la cabecera, fuera de `#main-content`.
+      const isFullScreenEditor = route.path === '/bots/config';
+      if (isFullScreenEditor) {
+        await pushPath(page, route.path);
+        await expect(page.locator('#main-content'), route.name).toBeVisible({ timeout: 20_000 });
+      } else {
+        await navigatePanel(page, route.path);
+      }
+      const heading = isFullScreenEditor ? page.getByRole('heading', { level: 1 }).first() : page.locator('#main-content h1').first();
+      if (isFullScreenEditor || (await heading.count())) {
         await expect(heading, route.name).toBeVisible();
-        expect((await heading.textContent())?.trim() ?? '', route.name).not.toMatch(
-          /no tienes permiso|no encontrada|no encontramos|acceso denegado/i,
-        );
+        await expect(heading, route.name).not.toHaveText(/no tienes permiso|no encontrada|no encontramos|acceso denegado/i);
       }
     }
 

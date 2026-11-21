@@ -206,7 +206,14 @@ export const AuthProvider = ({
   }, [queryClient]);
 
   const switchTenant = async (tenantId: string): Promise<void> => {
-    const target = memberships.find((membership) => membership.tenantId === tenantId);
+    let target = memberships.find((membership) => membership.tenantId === tenantId);
+    if (user && !target) {
+      // Un negocio al que la persona acaba de unirse (invitación aceptada) aún no está en la lista local: se relee el perfil.
+      const profile = await apiClient.GET('/auth/me');
+      const refreshed = parseMemberships(profile.data?.memberships);
+      setMemberships(refreshed);
+      target = refreshed.find((membership) => membership.tenantId === tenantId);
+    }
     if (!user || !target) throw new Error(UNKNOWN_MEMBERSHIP);
 
     const res = await apiClient.POST('/auth/switch-tenant', { body: { tenantId } });

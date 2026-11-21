@@ -1,5 +1,7 @@
 /**
- * Datos del vendedor y textos legales de la tienda.
+ * Datos del vendedor y textos legales de la TIENDA (negocio ↔ su cliente final, B2C).
+ * NO son los términos de la app SaaS (SalePilot ↔ negocio): esos viven en `legalDocs` (i18n) y en
+ * `app/pages/LegalDocumentPage.tsx`. Ver docs/legal/README.md.
  *
  * ATENCIÓN: los valores de EXAMPLE_SELLER son datos de ejemplo. Cada negocio debe reemplazarlos
  * desde "Mi tienda" (panel) y un asesor legal debe validar los textos antes de publicar.
@@ -33,6 +35,14 @@ export interface SellerLegalData {
   extraWarrantyDays: number;
   /** Fecha de la última revisión legal (YYYY-MM-DD) o null si no se ha revisado. */
   legalReviewedDate: string | null;
+  /** Países a los que vende (ISO 3166-1 alfa-2). Vacío o ausente = solo Colombia. */
+  sellingCountries?: string[];
+  /** MX: Aviso de Privacidad Integral. */
+  privacyNoticeUrl?: string;
+  /** PE: Libro de Reclamaciones Virtual. */
+  complaintsBookUrl?: string;
+  /** AR: Botón de Arrepentimiento. */
+  withdrawalButtonUrl?: string;
 }
 
 export const EXAMPLE_SELLER: SellerLegalData = {
@@ -161,10 +171,10 @@ export function buildLegalDocuments(seller: SellerLegalData): LegalDocument[] {
       key: 'withdrawal',
       title: 'Derecho de retracto (Ley 1480 de 2011, art. 47 y Ley 2439 de 2024)',
       paragraphs: [
-        `De conformidad con el artículo 47 de la Ley 1480 de 2011 y la Ley 2439 de 2024, en todas las compras a distancia realizadas a través de este canal de e-commerce, el consumidor podrá ejercer el derecho de retracto dentro de los ${seller.withdrawalBusinessDays} días hábiles siguientes a la entrega del producto.`,
+        `De conformidad con el artículo 47 de la Ley 1480 de 2011 y la Ley 2439 de 2024, en las compras a distancia realizadas a través de este canal de e-commerce, el consumidor podrá ejercer el derecho de retracto dentro de los ${seller.withdrawalBusinessDays} días hábiles siguientes a la entrega del producto (o a la celebración del contrato, si se trata de un servicio), salvo las excepciones previstas en la ley que se indican más abajo.`,
         `Para ejercer el retracto, el consumidor deberá notificarlo formalmente al correo ${seller.supportEmail} expresando su voluntad de retractarse e indicando el número de orden. El consumidor deberá devolver el producto al Vendedor por los mismos medios y en las mismas condiciones en que lo recibió, asumiendo los costos de transporte que dicho retorno conlleve.`,
         `Una vez devuelto el producto en debidas condiciones, el Vendedor procederá al reembolso total del dinero pagado por el consumidor dentro de un plazo máximo de ${seller.refundBusinessDays} días calendario, contados desde el ejercicio del retracto y el cumplimiento de las obligaciones del consumidor, mediante el mismo medio de pago utilizado o transferencia bancaria acordada.`,
-        'De acuerdo con la ley, se exceptúan del derecho de retracto: bienes confeccionados conforme a las especificaciones del consumidor o claramente personalizados, bienes que por su naturaleza puedan deteriorarse o caducar con rapidez, bienes de uso personal o de higiene que hayan sido desprecintados tras la entrega, contenidos digitales y servicios cuya ejecución haya comenzado con el consentimiento del cliente.',
+        'De acuerdo con la ley, el derecho de retracto no aplica a: bienes confeccionados conforme a las especificaciones del consumidor o claramente personalizados; bienes que por su naturaleza puedan deteriorarse o caducar con rapidez; bienes de uso personal o de higiene que hayan sido desprecintados tras la entrega; contenidos digitales descargados o ejecutados con el consentimiento previo y expreso del consumidor; y servicios cuya prestación haya comenzado con su consentimiento. Estas excepciones solo se aplican al producto o servicio al que correspondan, y la tienda las informa en su ficha antes del pago; fuera de esos casos, el retracto siempre procede y no puede negarse por una cláusula contractual.',
       ],
     },
     {
@@ -199,8 +209,29 @@ export function buildLegalDocuments(seller: SellerLegalData): LegalDocument[] {
   ];
 }
 
-/** Lista de campos que siguen con valores de ejemplo. Vacía = listo para publicar. */
-export function getMissingLegalFields(seller: SellerLegalData): string[] {
+/** Países con matriz normativa validada. Un país fuera de esta lista no se acepta como mercado. */
+export const SUPPORTED_SALES_COUNTRIES = ['CO', 'MX', 'CL', 'PE', 'AR', 'EC'] as const;
+export type SalesCountry = (typeof SUPPORTED_SALES_COUNTRIES)[number];
+
+export const isSalesCountry = (value: string): value is SalesCountry =>
+  SUPPORTED_SALES_COUNTRIES.some((country) => country === value);
+
+/**
+ * Elementos visibles que la ley de cada país exige en la tienda, además de los datos base.
+ * Colombia usa el enlace fijo a la SIC (`CONSUMER_AUTHORITY_URL`), por eso no pide campo.
+ * PROPUESTA (ajustable).
+ */
+export const COUNTRY_REQUIRED_LINKS: Record<SalesCountry, ReadonlyArray<keyof SellerLegalData>> = {
+  CO: [],
+  MX: ['privacyNoticeUrl'],
+  CL: [],
+  PE: ['complaintsBookUrl'],
+  AR: ['withdrawalButtonUrl'],
+  EC: [],
+};
+
+/** Campos base que todo vendedor debe tener completos. Vacía = datos base listos. */
+function getMissingBaseFields(seller: SellerLegalData): string[] {
   const missing: string[] = [];
   if (seller.isExample) missing.push('isExample');
   if (seller.legalReviewedDate === null) missing.push('legalReviewedDate');
@@ -216,4 +247,48 @@ export function getMissingLegalFields(seller: SellerLegalData): string[] {
     if (value.trim() === '') missing.push(key);
   }
   return missing;
+}
+
+/** Lo que falta para poder aceptar clientes de un país: datos base + elementos propios del país. */
+export function getMissingFieldsForCountry(seller: SellerLegalData, country: SalesCountry): string[] {
+  const missing = getMissingBaseFields(seller);
+  for (const key of COUNTRY_REQUIRED_LINKS[country]) {
+    const value = seller[key];
+    if (typeof value !== 'string' || value.trim() === '') missing.push(key);
+  }
+  return missing;
+}
+
+/** Países en los que el negocio declara vender; si no declara ninguno, solo su sede (Colombia). */
+export function getDeclaredSalesCountries(seller: SellerLegalData): string[] {
+  return seller.sellingCountries && seller.sellingCountries.length > 0 ? seller.sellingCountries : ['CO'];
+}
+
+export interface CountryAcceptance {
+  /** Países listos: pueden recibir clientes. */
+  accepted: SalesCountry[];
+  /** País declarado → qué falta; incluye los países sin matriz normativa (`unsupported_country`). */
+  blocked: Record<string, string[]>;
+}
+
+/** Solo se aceptan clientes de países con matriz validada y sin campos legales pendientes. */
+export function getCountryAcceptance(seller: SellerLegalData): CountryAcceptance {
+  const accepted: SalesCountry[] = [];
+  const blocked: Record<string, string[]> = {};
+  for (const country of getDeclaredSalesCountries(seller)) {
+    if (!isSalesCountry(country)) {
+      blocked[country] = ['unsupported_country'];
+      continue;
+    }
+    const missing = getMissingFieldsForCountry(seller, country);
+    if (missing.length === 0) accepted.push(country);
+    else blocked[country] = missing;
+  }
+  return { accepted, blocked };
+}
+
+/** Lista de campos pendientes en todos los países declarados. Vacía = listo para publicar. */
+export function getMissingLegalFields(seller: SellerLegalData): string[] {
+  const { blocked } = getCountryAcceptance(seller);
+  return Array.from(new Set(Object.values(blocked).flat()));
 }

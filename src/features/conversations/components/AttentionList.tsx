@@ -30,7 +30,7 @@ export const AttentionList = () => {
         <div role="alert" className="text-center py-6 space-y-3">
           <Icon name="CircleAlert" className="mx-auto text-[var(--color-danger)]" size={32} />
           <p className="text-sm text-[var(--color-text-muted)]">{t('dashboard.attention.errorLoading')}</p>
-          <Button variant="outline" size="sm" onClick={() => void refetch()}>
+          <Button variant="outline" size="sm" onClick={() => void refetch()}><Icon name="RefreshCw" size="sm" />
             {t('common.retry')}
           </Button>
         </div>

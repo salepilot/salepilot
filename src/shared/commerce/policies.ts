@@ -1,4 +1,4 @@
-import type { components } from '../api/schema';
+import type { components } from '@salepilot/contract';
 import { storePath } from '@/shared/navigation';
 
 type StoreConfig = components['schemas']['StoreConfig'];

@@ -1,4 +1,4 @@
-export * from './schema.d';
+export type * from '@salepilot/contract';
 export * from './api';
 export * from './client';
 export { apiClient as api } from './client';

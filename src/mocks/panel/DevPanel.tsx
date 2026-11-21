@@ -68,6 +68,7 @@ const activeSignals = (state: DevState): string[] => {
   if (state.roleOverride) signals.push(`Rol: ${state.roleOverride}`);
   if (state.multiBusiness) signals.push('Dos negocios');
   if (state.setupGuideCompleted) signals.push('Guía completa');
+  if (state.sectorChosen) signals.push('Sector elegido');
   if (state.storeVisibleOverride) signals.push('Tienda en borrador visible');
   return signals;
 };
@@ -99,6 +100,7 @@ const buildDiagnostics = (): string => {
         overrides: state.overrides,
         latencyMs: state.latencyMs,
         setupGuideCompleted: state.setupGuideCompleted,
+        sectorChosen: state.sectorChosen,
       },
       counts: {
         products: db.products.length,

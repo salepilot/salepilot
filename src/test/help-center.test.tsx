@@ -53,7 +53,7 @@ describe('Centro de ayuda', () => {
 
     const dialog = screen.getByRole('dialog');
     expect(within(dialog).getByRole('heading', { level: 2, name: /conecta tu primer canal/i })).toBeInTheDocument();
-    expect(within(dialog).getByText(/abre canales y elige el canal/i)).toBeInTheDocument();
+    expect(within(dialog).getByText(/abre canales y elige cuál conectar/i)).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: /ir a la sección/i })).toBeInTheDocument();
   });
 

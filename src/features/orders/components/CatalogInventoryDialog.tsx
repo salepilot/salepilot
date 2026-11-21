@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import type { CatalogProduct } from '@/shared/api';
 import { ApiError, withRequestId } from '@/shared/api';
-import { Button, Dialog, FormField, Input, Select } from '@/shared/ui';
+import { Button, Dialog, FormField, Input, Select, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 
 interface CatalogInventoryDialogProps {
@@ -75,8 +75,8 @@ export const CatalogInventoryDialog = ({ product, onClose, onSave }: CatalogInve
             <Input maxLength={240} {...register('reason')} />
           </FormField>
           <div className="flex flex-col-reverse gap-2 sm:flex-row">
-            <Button type="submit" isLoading={isSubmitting} className="sm:flex-1">{t('catalog.adjustInventory')}</Button>
-            <Button type="button" variant="secondary" disabled={isSubmitting} onClick={onClose} className="sm:flex-1">
+            <Button type="submit" isLoading={isSubmitting} className="sm:flex-1"><Icon name="Package" size="sm" />{t('catalog.adjustInventory')}</Button>
+            <Button type="button" variant="secondary" disabled={isSubmitting} onClick={onClose} className="sm:flex-1"><Icon name="X" size="sm" />
               {t('catalog.cancel')}
             </Button>
           </div>

@@ -16,7 +16,7 @@ import { Button } from '@/shared/ui/atoms/Button';
 import { Icon } from '@/shared/ui/atoms/Icon';
 import { StoreAnnouncementBar } from '@/shared/ui/commerce/molecules/StoreAnnouncementBar';
 import { useTranslation } from '@/shared/i18n';
-import { DS_COMPONENT_TITLES, DS_LAYERS, DS_SAMPLE } from '../../../designSystemShowcase.constants';
+import { DS_COMPONENT_TITLES, DS_LAYERS, DS_SAMPLE, DS_SUSPENDED_SELLER } from '../../../designSystemShowcase.constants';
 import {
   DS_SAMPLE_ACTIVE_CATEGORY,
   DS_SAMPLE_CART_COUNT,
@@ -159,7 +159,11 @@ export const StoreShellGroup: React.FC = () => {
       </DsBlock>
 
       <DsBlock title={DS_COMPONENT_TITLES.unavailable} description={t('designSystem.commerce.unavailableDescription')} layers={[DS_LAYERS.organism]}>
-        <StoreUnavailableState variant="inline" headingLevel="h2" />
+        <div className="space-y-4">
+          <StoreUnavailableState variant="inline" headingLevel="h2" />
+          <p className="text-sm text-[var(--color-text-muted)]">{t('designSystem.commerce.suspendedDescription')}</p>
+          <StoreUnavailableState variant="inline" headingLevel="h2" seller={DS_SUSPENDED_SELLER} />
+        </div>
       </DsBlock>
     </DsGroup>
   );

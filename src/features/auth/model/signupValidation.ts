@@ -24,10 +24,14 @@ const createPasswordSchema = (t: Translate) =>
     .regex(/[0-9]/, t('auth.validation.passwordNumber'));
 
 /** Paso 3: datos del negocio. La contraseña es opcional (puede crearse luego en Métodos de acceso). */
-export const createSignupDetailsSchema = (t: Translate) =>
+export const createSignupDetailsSchema = (t: Translate, options: { requireBusiness?: boolean } = {}) =>
   z.object({
     fullName: z.string().min(TEXT_MIN, t('auth.validation.nameMin')).max(NAME_MAX, t('auth.validation.nameMax')),
-    businessName: z.string().min(TEXT_MIN, t('auth.validation.companyMin')).max(BUSINESS_MAX, t('auth.validation.companyMax')),
+    // Con invitación no se crea negocio: el campo no existe en el formulario y se acepta vacío.
+    businessName:
+      options.requireBusiness === false
+        ? z.string().max(BUSINESS_MAX, t('auth.validation.companyMax'))
+        : z.string().min(TEXT_MIN, t('auth.validation.companyMin')).max(BUSINESS_MAX, t('auth.validation.companyMax')),
     password: z.union([z.literal(''), createPasswordSchema(t)]),
     acceptTerms: z.boolean().refine((accepted) => accepted === true, t('auth.validation.termsRequired')),
   });

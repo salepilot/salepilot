@@ -35,12 +35,12 @@ export const ResultStates: React.FC<ResultStatesProps> = ({
   return (
     <div className="flex flex-col items-center justify-center p-8 text-center gap-4">
       <div aria-hidden="true" className="text-[var(--color-text-muted)]">
-        {type === 'no-results' ? <Icon name="SearchX" size={48} /> : <Icon size={48} name="CircleCheck" className="w-12 h-12 text-[var(--color-success)]" />}
+        {type === 'no-results' ? <Icon name="SearchX" size={48} /> : <Icon size="3xl" name="CircleCheck" className="text-[var(--color-success)]" />}
       </div>
       <h2 className="text-xl font-bold">{title}</h2>
       {description && <p className="text-[var(--color-text-muted)]">{description}</p>}
       {type === 'no-results' && actionLabel && onRetry && (
-        <Button onClick={onRetry}>{actionLabel}</Button>
+        <Button onClick={onRetry}><Icon name="ArrowRight" size="sm" />{actionLabel}</Button>
       )}
     </div>
   );

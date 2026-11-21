@@ -15,8 +15,19 @@ export class SseRealtimeClient implements RealtimeClient {
     return this._status;
   }
 
+  private statusListeners: Set<(status: ConnectionStatus) => void> = new Set();
+
+  onStatusChange(listener: (status: ConnectionStatus) => void): () => void {
+    this.statusListeners.add(listener);
+    return () => {
+      this.statusListeners.delete(listener);
+    };
+  }
+
   private setStatus(newStatus: ConnectionStatus) {
+    if (this._status === newStatus) return;
     this._status = newStatus;
+    this.statusListeners.forEach((listener) => listener(newStatus));
   }
 
   connect(): void {

@@ -2,6 +2,7 @@ import type { Cart } from '@/shared/commerce/types';
 import type { IconName } from '@/shared/ui/atoms/Icon';
 import type { OptionCard } from '@/shared/ui/commerce/molecules/OptionCardGroup';
 import { mapToMoney } from '@/shared/commerce/mappers';
+import type { components } from '@/shared/api';
 
 /** Datos de ejemplo y nombres técnicos de la página del Design System (no son copy de producto). */
 
@@ -45,6 +46,7 @@ const DS_NON_STORE_SECTION: Record<string, DsSectionId> = {
   BrandLogo: DS_SECTION_IDS.foundations,
   BrandIcons: DS_SECTION_IDS.foundations,
   SegmentedControl: DS_SECTION_IDS.actions,
+  ImageUploadField: DS_SECTION_IDS.actions,
   Chip: DS_SECTION_IDS.actions,
   ColorInput: DS_SECTION_IDS.actions,
   TextLink: DS_SECTION_IDS.actions,
@@ -58,6 +60,9 @@ const DS_NON_STORE_SECTION: Record<string, DsSectionId> = {
   ChatTypingIndicator: DS_SECTION_IDS.data,
   ChatSurface: DS_SECTION_IDS.data,
   ChatComposer: DS_SECTION_IDS.data,
+  SourceChip: DS_SECTION_IDS.data,
+  ConfidenceBadge: DS_SECTION_IDS.data,
+  SourcesFooter: DS_SECTION_IDS.data,
   MoneyText: DS_SECTION_IDS.data,
   Table: DS_SECTION_IDS.data,
   SafeHtml: DS_SECTION_IDS.data,
@@ -96,6 +101,12 @@ export const DS_PREVIEW_PARAMS = { section: 'section', disabled: 'disabled' } as
 
 export const DS_AVATAR_NAMES = ['Carlos Mendoza', 'Ana María', 'Tienda Colombia', 'Julián Pérez'] as const;
 
+/** Fuentes de ejemplo del pie de citas (producto y política); solo datos de la vista de catálogo. */
+export const DS_SAMPLE_SOURCES: components['schemas']['BotSource'][] = [
+  { type: 'product', id: 'prd_demo', label: 'Set de bloques de madera' },
+  { type: 'policy', id: 'pol_demo', label: 'Política de envíos' },
+];
+
 export const DS_CATEGORY_NAMES = {
   toys: 'Juguetes',
   construction: 'Construcción',
@@ -129,8 +140,11 @@ export const DS_COMPONENTS: { name: string; layer: string; usedIn: string; statu
   { name: 'CardButton', layer: 'Átomo', usedIn: 'Centro de ayuda (temas) y CategoryCard', status: 'En uso' },
   { name: 'IconTile', layer: 'Átomo', usedIn: 'Centro de ayuda (guías, pasos y soporte)', status: 'En uso' },
   { name: 'SectionHeader', layer: 'Molécula', usedIn: 'Centro de ayuda (encabezados de sección)', status: 'En uso' },
+  { name: 'SectorPicker', layer: 'Molécula', usedIn: 'Bienvenida (sector del negocio)', status: 'En uso' },
+  { name: 'SectorSuggestion', layer: 'Organismo', usedIn: 'Configuración del bot (identidad) y apariencia de la tienda', status: 'En uso' },
   { name: 'Chip', layer: 'Molécula', usedIn: 'Simulador del bot y respuestas rápidas del asistente', status: 'En uso' },
   { name: 'SegmentedControl', layer: 'Molécula', usedIn: 'Intervalo de cobro y vistas de la bandeja', status: 'En uso' },
+  { name: 'ImageUploadField', layer: 'Molécula', usedIn: 'Catálogo (imágenes del producto, con texto alternativo)', status: 'En uso' },
   { name: 'ViewModeToggle', layer: 'Molécula', usedIn: 'Catálogo, pedidos, contactos y conversaciones (tabla o tarjetas y columnas)', status: 'En uso' },
   { name: 'ListRowButton', layer: 'Molécula', usedIn: 'Bandeja de conversaciones y respuestas rápidas', status: 'En uso' },
   { name: 'ColorInput', layer: 'Átomo', usedIn: 'Catálogo del Design System (átomos)', status: 'En uso' },
@@ -154,6 +168,9 @@ export const DS_COMPONENTS: { name: string; layer: string; usedIn: string; statu
   { name: 'ChatTypingIndicator', layer: 'Molécula', usedIn: 'Asesor de la tienda (estilo moderno)', status: 'En uso' },
   { name: 'ChatSurface', layer: 'Molécula', usedIn: 'Chat de conversaciones, simulador del bot y asesor de la tienda', status: 'En uso' },
   { name: 'ChatComposer', layer: 'Molécula', usedIn: 'Chat de conversaciones, simulador del bot y asesor de la tienda (estilo moderno)', status: 'En uso' },
+  { name: 'SourceChip', layer: 'Átomo', usedIn: 'Pie de citas del bot (chat del panel) y del asistente de la tienda', status: 'En uso' },
+  { name: 'ConfidenceBadge', layer: 'Átomo', usedIn: 'Pie de citas del bot (chat del panel) y del asistente de la tienda', status: 'En uso' },
+  { name: 'SourcesFooter', layer: 'Molécula', usedIn: 'Pie de citas del bot (chat del panel) y del asistente de la tienda', status: 'En uso' },
   { name: 'ListToolbar', layer: 'Molécula', usedIn: 'Pedidos, contactos, catálogo, conversaciones y canales del bot', status: 'En uso' },
   { name: 'FilterSheet', layer: 'Organismo', usedIn: 'Filtros de conversaciones, pedidos, catálogo y reservas por debajo de lg', status: 'En uso' },
   { name: 'MaskedValue', layer: 'Molécula', usedIn: 'Contactos (teléfono y correo)', status: 'En uso' },
@@ -282,6 +299,13 @@ export const DS_BREADCRUMBS = [
   { label: 'Torre de aros' },
 ];
 
+/** Canal de atención de ejemplo del estado «temporalmente no disponible» (datos de muestra, sin personas reales). */
+export const DS_SUSPENDED_SELLER = {
+  name: 'Tienda de ejemplo',
+  supportEmail: 'atencion@ejemplo.co',
+  phone: '+573001112233',
+} as const;
+
 export const DS_SAMPLE = {
   requestId: 'req_8f93a021b',
   searchQuery: 'tractr',
@@ -293,11 +317,14 @@ export const DS_SAMPLE = {
 } as const;
 
 export const DS_ICON_SIZES_LIST = [
+  { size: '2xs', label: '2xs (12px)' },
   { size: 'xs', label: 'xs (14px)' },
   { size: 'sm', label: 'sm (16px)' },
   { size: 'md', label: 'md (20px)' },
   { size: 'lg', label: 'lg (24px)' },
   { size: 'xl', label: 'xl (32px)' },
+  { size: '2xl', label: '2xl (40px)' },
+  { size: '3xl', label: '3xl (48px)' },
 ] as const;
 
 export const DS_ICON_VARIANTS_LIST = [

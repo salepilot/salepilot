@@ -44,7 +44,7 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({ name, count, onClick
           className="w-full rounded-lg transition-transform group-hover:scale-[1.02]"
         />
       ) : (
-        <Icon size={24} name="FolderOpen" className="h-6 w-6 text-[var(--color-primary)] group-hover:scale-110 transition-transform" />
+        <Icon size="lg" name="FolderOpen" className="text-[var(--color-primary)] group-hover:scale-110 transition-transform" />
       )}
       <span className="font-semibold text-sm text-[var(--color-text)] group-hover:text-[var(--color-primary)]">{name}</span>
       <span className="text-xs text-[var(--color-text-subtle)]">{t('storefront.home.itemsCount', { count })}</span>

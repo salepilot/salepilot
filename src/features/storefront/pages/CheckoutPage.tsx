@@ -159,8 +159,11 @@ export const CheckoutPage: React.FC = () => {
     errorSummaryRef.current?.focus();
   }, [submitCount]);
 
+  // Foco al título tras cargar, pero sin quitárselo a quien ya está en un campo o en el resumen de errores.
   useEffect(() => {
-    h1Ref.current?.focus({ preventScroll: true });
+    if (isCartLoading) return;
+    const active = document.activeElement;
+    if (!active || active === document.body) h1Ref.current?.focus({ preventScroll: true });
   }, [isCartLoading]);
 
   const onSubmit = async (values: CheckoutFormValues) => {

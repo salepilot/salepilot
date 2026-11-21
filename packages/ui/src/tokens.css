@@ -1,0 +1,507 @@
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  /* Breakpoints responsivos (mobile first). Se declaran en @theme para que Tailwind
+     genere sm:, md:, lg:, xl: y 2xl: con estos valores:
+     base < 40rem | sm ≥ 640px | md ≥ 768px | lg ≥ 1024px | xl ≥ 1280px | 2xl ≥ 1536px.
+     Espejo para lógica JS: src/shared/ui/responsive.constants.ts. */
+  --breakpoint-sm: 40rem;
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 64rem;
+  --breakpoint-xl: 80rem;
+  --breakpoint-2xl: 96rem;
+
+  --font-xs: 0.75rem;
+  --font-sm: 0.875rem;
+  --font-md: 1rem;
+  --font-lg: 1.125rem;
+  --font-xl: 1.25rem;
+  --font-2xl: 1.5rem;
+  --font-3xl: 1.875rem;
+
+  /* Transiciones estándar de paneles laterales e inferiores (`Sheet`), avisos
+     (`Toast`, `AlertBanner`), listas y entradas de elementos flotantes. */
+  --animate-slide-left: slide-left 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-slide-up: slide-up 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-slide-down: slide-down 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-fade-in: fade-in 280ms ease-out both;
+  --animate-slide-up-fade: slide-up-fade 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-bounce-in: bounce-in 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-toast-out: toast-out 200ms cubic-bezier(0.4, 0, 1, 1) both;
+
+  @keyframes slide-left {
+    from {
+      transform: translateX(100%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+
+  @keyframes slide-up {
+    from {
+      transform: translateY(100%);
+    }
+    to {
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes slide-down {
+    from {
+      transform: translateY(-100%);
+    }
+    to {
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes slide-up-fade {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes bounce-in {
+    0% {
+      opacity: 0;
+      transform: scale(0.5);
+    }
+    60% {
+      opacity: 1;
+      transform: scale(1.05);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  @keyframes toast-out {
+    from {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    to {
+      opacity: 0;
+      transform: translateY(100%);
+    }
+  }
+}
+
+/* La escala de radios deriva del token de marca: cambiar --border-radius ajusta botones, tarjetas, campos y demás
+   utilidades rounded-* a la vez. Va en `inline` para que cada elemento calcule el radio con el --border-radius de su
+   contexto: sin eso la escala se resolvería una sola vez en :root y la tienda (que fija su propio radio en su raíz)
+   nunca vería el cambio. */
+@theme inline {
+  --radius-xs: calc(var(--border-radius) * 0.25);
+  --radius-sm: calc(var(--border-radius) * 0.5);
+  --radius-md: var(--border-radius);
+  --radius-lg: var(--border-radius);
+  --radius-xl: calc(var(--border-radius) * 1.5);
+  --radius-2xl: calc(var(--border-radius) * 2);
+  --radius-3xl: calc(var(--border-radius) * 3);
+  --radius-4xl: calc(var(--border-radius) * 4);
+  --radius-full: 9999px;
+
+  /* Escala de espaciado vinculada a los Design Tokens --space-* */
+  --spacing-space-1: var(--space-1);
+  --spacing-space-2: var(--space-2);
+  --spacing-space-3: var(--space-3);
+  --spacing-space-4: var(--space-4);
+  --spacing-space-6: var(--space-6);
+  --spacing-space-8: var(--space-8);
+  --spacing-space-12: var(--space-12);
+
+  /* Tokens de Espaciado Fluido y Semántico (Responsive Spacing System) */
+  --spacing-layout-gutter: var(--space-layout-gutter);
+  --spacing-section: var(--space-section-gap);
+  --spacing-surface: var(--space-surface-inset);
+  --spacing-stack-xs: var(--space-stack-xs);
+  --spacing-stack-sm: var(--space-stack-sm);
+  --spacing-stack-md: var(--space-stack-md);
+  --spacing-stack-lg: var(--space-stack-lg);
+  --spacing-stack-xl: var(--space-stack-xl);
+  --spacing-inline-tight: var(--space-inline-tight);
+  --spacing-inline-normal: var(--space-inline-normal);
+  --spacing-inline-loose: var(--space-inline-loose);
+}
+
+@layer base {
+  /* .force-light-theme fija los tokens claros dentro de un recuadro aunque el panel esté en modo oscuro
+     (vista previa de la tienda, que no tiene modo oscuro). */
+  :root,
+  .force-light-theme {
+    /* Design Tokens - fuente única de verdad visual.
+       Los valores por defecto reproducen la paleta vigente de La Juguetería. */
+    --primary-color: #4f46e5;
+    --primary-color-hover: #4338ca;
+    --primary-color-light: #e0e7ff;
+    --primary-color-contrast: #ffffff;
+    --secondary-color: #4338ca;
+    --background-color: #f4f5f7;
+    --font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    --border-radius: 0.5rem;
+
+    /* Color Palette - alias semánticos de los Design Tokens (Light Theme Default) */
+    --color-primary: var(--primary-color);
+    --color-primary-hover: var(--primary-color-hover);
+    --color-primary-light: var(--primary-color-light);
+    --color-primary-contrast: var(--primary-color-contrast);
+    --color-secondary: var(--secondary-color);
+
+    --color-surface: #fcfcfd;
+    --color-surface-subtle: var(--background-color);
+    --color-surface-card: #fcfcfd;
+    --color-surface-hover: #eceef2;
+
+    --color-text: #1f2937;
+    --color-text-muted: #4b5563;
+    --color-text-subtle: #5f6875;
+    --color-text-inverse: #ffffff;
+
+    --color-border: #848e9a;
+    --color-border-strong: #6b7280;
+    --color-border-subtle: #e5e8ec;
+
+    /* Velo de los recorridos y capas que oscurecen el fondo. */
+    --color-scrim: rgb(0 0 0 / 0.45);
+
+    --color-success: #16a34a;
+    --color-success-bg: #f0fdf4;
+    --color-success-text: #15803d;
+
+    --color-warning: #d97706;
+    --color-warning-bg: #fffbeb;
+    --color-warning-text: #b45309;
+
+    --color-danger: #dc2626;
+    --color-danger-bg: #fef2f2;
+    --color-danger-text: #b91c1c;
+
+    --color-info: #0284c7;
+    --color-info-bg: #f0f9ff;
+    --color-info-text: #0369a1;
+
+    /* Interactive States */
+    --state-hover-opacity: 0.9;
+    --state-disabled-opacity: 0.5;
+    --state-focus-ring-color: var(--primary-color);
+    --state-focus-ring-width: 2px;
+
+    /* Typography Scale */
+    --font-xs: 0.75rem;    /* 12px */
+    --font-sm: 0.875rem;   /* 14px */
+    --font-md: 1rem;       /* 16px - Base mobile font to prevent auto-zoom */
+    --font-lg: 1.125rem;   /* 18px */
+    --font-xl: 1.25rem;    /* 20px */
+    --font-2xl: 1.5rem;    /* 24px */
+    --font-3xl: 1.875rem;  /* 30px */
+
+    /* Spacing Scale (Primitivos de 4px / 8px) */
+    --space-1: 0.25rem; /* 4px */
+    --space-2: 0.5rem;  /* 8px */
+    --space-3: 0.75rem; /* 12px */
+    --space-4: 1rem;    /* 16px */
+    --space-6: 1.5rem;  /* 24px */
+    --space-8: 2rem;    /* 32px */
+    --space-12: 3rem;   /* 48px */
+
+    /* Responsive & Fluid Spacing Tokens (Tier 2 Semántico con clamp) */
+    --space-layout-gutter: clamp(1rem, 0.765rem + 1.002vw, 2rem);
+    --space-section-gap: clamp(2rem, 1.294rem + 3.012vw, 5rem);
+    --space-surface-inset: clamp(1rem, 0.882rem + 0.501vw, 1.5rem);
+
+    /* Micro-espacios semánticos (relaciones de jerarquía vertical y horizontal) */
+    --space-stack-xs: var(--space-1);
+    --space-stack-sm: var(--space-2);
+    --space-stack-md: var(--space-4);
+    --space-stack-lg: var(--space-6);
+    --space-stack-xl: var(--space-8);
+
+    --space-inline-tight: var(--space-1);
+    --space-inline-normal: var(--space-2);
+    --space-inline-loose: var(--space-4);
+
+    /* Shadows */
+    --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+    --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+    --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+
+    /* Z-Index Hierarchy */
+    --z-sticky: 20;
+    --z-dropdown: 30;
+    --z-sheet: 40;
+    --z-dialog: 50;
+    --z-toast: 100;
+
+    /* Layout Containers */
+    --container-max-width: 1280px;
+
+    /* Touch target min size */
+    --touch-target-min: 12px; /* Minimum touch target size for accessibility */
+  }
+
+  /* Dark Theme Override */
+  [data-theme="dark"] {
+    --primary-color: #a5b4fc;
+    --primary-color-hover: #c7d2fe;
+    --primary-color-light: #312e81;
+    --primary-color-contrast: #111827;
+    --secondary-color: #c7d2fe;
+    --background-color: #1a2130;
+
+    --color-surface: #141a26;
+    --color-surface-subtle: var(--background-color);
+    --color-surface-card: #1c2433;
+    --color-surface-hover: #2a3345;
+
+    --color-text: #e5e7eb;
+    --color-text-muted: #a3acb9;
+    --color-text-subtle: #9aa3b0;
+    --color-text-inverse: #111827;
+
+    --color-border: #737d8c;
+    --color-border-strong: #9ca3af;
+    --color-border-subtle: #1c2433;
+
+    --color-scrim: rgb(2 6 23 / 0.72);
+
+    --color-success: #22c55e;
+    --color-success-bg: #052e16;
+    --color-success-text: #5fd991;
+
+    --color-warning: #f59e0b;
+    --color-warning-bg: #451a03;
+    --color-warning-text: #f2bf4b;
+
+    --color-danger: #ef4444;
+    --color-danger-bg: #450a0a;
+    --color-danger-text: #f58a8a;
+
+    --color-info: #38bdf8;
+    --color-info-bg: #082f49;
+    --color-info-text: #7cc4ec;
+
+    --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.5);
+    --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.3);
+    --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.4);
+  }
+
+  /* Auto Theme support via system media query when attribute is auto */
+  @media (prefers-color-scheme: dark) {
+    [data-theme="auto"] {
+      --primary-color: #a5b4fc;
+      --primary-color-hover: #c7d2fe;
+      --primary-color-light: #312e81;
+      --primary-color-contrast: #111827;
+      --secondary-color: #c7d2fe;
+      --background-color: #1a2130;
+
+      --color-surface: #141a26;
+      --color-surface-subtle: var(--background-color);
+      --color-surface-card: #1c2433;
+      --color-surface-hover: #2a3345;
+
+      --color-text: #e5e7eb;
+      --color-text-muted: #a3acb9;
+      --color-text-subtle: #9aa3b0;
+      --color-text-inverse: #111827;
+
+      --color-border: #737d8c;
+      --color-border-strong: #9ca3af;
+      --color-border-subtle: #1c2433;
+
+      --color-scrim: rgb(2 6 23 / 0.72);
+
+      --color-success: #22c55e;
+      --color-success-bg: #052e16;
+      --color-success-text: #5fd991;
+
+      --color-warning: #f59e0b;
+      --color-warning-bg: #451a03;
+      --color-warning-text: #f2bf4b;
+
+      --color-danger: #ef4444;
+      --color-danger-bg: #450a0a;
+      --color-danger-text: #f58a8a;
+
+      --color-info: #38bdf8;
+      --color-info-bg: #082f49;
+      --color-info-text: #7cc4ec;
+    }
+
+  }
+
+  /* Base Body Settings for Mobile-First & Ergonomics */
+  html {
+    scroll-padding-top: 5rem;
+    scroll-behavior: smooth;
+    color-scheme: light;
+  }
+
+  [data-theme="dark"] {
+    color-scheme: dark;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    [data-theme="auto"] {
+      color-scheme: dark;
+    }
+  }
+
+  html, body {
+    background-color: var(--background-color);
+    color: var(--color-text);
+    min-height: 100dvh;
+    margin: 0;
+    padding: 0;
+    font-size: 16px; /* Prevents auto-zoom on iOS inputs */
+    line-height: 1.5;
+    font-family: var(--font-family);
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Focus ring outline enhancement ensuring visibility over sticky headers & high contrast */
+  :focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+  }
+
+  h1:focus-visible {
+    outline: none;
+  }
+
+  /* High Contrast Mode (forced-colors) adjustments */
+  @media (forced-colors: active) {
+    :focus-visible {
+      outline: 3px solid Highlight;
+      outline-offset: 3px;
+    }
+    button:disabled, input:disabled, select:disabled {
+      opacity: 1;
+      color: GrayText;
+      border-color: GrayText;
+    }
+  }
+
+  /* Respect reduced motion preferences */
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* Custom Accessibility & Mobile Utility Classes */
+.touch-target {
+  min-width: var(--touch-target-min);
+  min-height: var(--touch-target-min);
+}
+
+.touch-target-lg {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+html.preview-hide-scrollbars,
+html.preview-hide-scrollbars * {
+  -ms-overflow-style: none !important;
+  scrollbar-width: none !important;
+}
+
+html.preview-hide-scrollbars::-webkit-scrollbar,
+html.preview-hide-scrollbars *::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+/* Patrón de scroll común (panel y tienda): carril horizontal con snap; el
+   siguiente ítem asoma por el padding final y no se encadena el scroll al fondo. */
+.snap-rail {
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 1rem;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.snap-rail > * {
+  scroll-snap-align: start;
+  flex-shrink: 0;
+}
+
+/* Scroll vertical interno: barra fina con tokens y sin encadenar al fondo. */
+.scroll-thin {
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+/* Al estilo Shopify: la barra solo se ve al pasar el cursor o con foco dentro. */
+.scroll-thin:hover,
+.scroll-thin:focus-within {
+  scrollbar-color: var(--color-border) transparent;
+}
+
+.scroll-thin::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.scroll-thin::-webkit-scrollbar-thumb {
+  background-color: transparent;
+  border-radius: 9999px;
+}
+
+.scroll-thin:hover::-webkit-scrollbar-thumb,
+.scroll-thin:focus-within::-webkit-scrollbar-thumb {
+  background-color: var(--color-border);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .snap-rail {
+    scroll-behavior: smooth;
+  }
+}
+
+.safe-padding-bottom {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+.safe-padding-top {
+  padding-top: max(1rem, env(safe-area-inset-top));
+}
+
+/* Native dialog styling for clean CSP compliance */
+dialog::backdrop {
+  background-color: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(2px);
+}

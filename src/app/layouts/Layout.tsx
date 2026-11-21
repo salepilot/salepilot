@@ -1,4 +1,4 @@
-import { Fragment, useState, useRef, useEffect } from 'react';
+import { Fragment, Suspense, useState, useRef, useEffect } from 'react';
 import { authPath, panelPath, useHistoryScrollRestoration } from '@/shared/navigation';
 import type { ReactNode } from 'react';
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
@@ -19,7 +19,9 @@ import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
 import { formatDateTime } from '@/shared/i18n/formatters';
 import { RealtimeStatusBanner, useRealtime } from '@/shared/realtime';
 import { useRealtimeSync } from '@/shared/realtime/hooks';
+import { InternalPageSkeleton } from '@/app/components/PageSkeletons';
 import { DesktopSidebar } from './DesktopSidebar';
+import { NavSearch } from './NavSearch';
 import { isNavItemActive } from './navigation';
 import { useVisibleNavItems } from './useVisibleNavItems';
 
@@ -225,6 +227,8 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
             <BusinessSwitcher />
 
             {/* Header Right Actions: menú de cuenta (incluye el tema) */}
+            <NavSearch items={filteredNavItems} className="order-3 w-full sm:order-2 sm:w-auto sm:min-w-0 sm:flex-1 sm:max-w-md" />
+
             <div className="order-2 ml-auto flex items-center gap-1 sm:order-3 sm:gap-3">
               <div className="relative" ref={userMenuRef}>
                 <button
@@ -355,7 +359,9 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
           >
             <div className={`${APP_CONTAINER_CLASSES} py-4 pb-24 sm:py-6 md:py-8 lg:pb-8`}>
               {/* Al cambiar de negocio la vista se remonta y vuelve a pedir sus datos. */}
-              <Fragment key={user?.tenantId}>{children ?? <Outlet />}</Fragment>
+              <Fragment key={user?.tenantId}>
+                <Suspense fallback={<InternalPageSkeleton embedded />}>{children ?? <Outlet />}</Suspense>
+              </Fragment>
             </div>
           </main>
         </div>

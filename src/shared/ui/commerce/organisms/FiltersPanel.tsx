@@ -108,7 +108,7 @@ export const FiltersPanel: React.FC<FiltersPanelProps> = ({
           <div className="flex flex-col h-full">
             <div className="flex-1 overflow-y-auto scroll-thin">{content}</div>
             <div className="mt-auto pt-4">
-              <Button className="w-full" onClick={onClose}>
+              <Button className="w-full" onClick={onClose}><Icon name="Check" size="sm" />
                 {t('storefront.filters.showResults', { count: resultsCount })}
               </Button>
               {hasActiveFilters && (

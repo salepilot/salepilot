@@ -1,6 +1,8 @@
 import { http, HttpResponse } from 'msw';
 import type { components } from '@/shared/api';
 import { db } from './db';
+import { getDevState } from './devState';
+import { paymentAlertOf } from './paymentRefundsHandlers';
 
 type Order = components['schemas']['Order'];
 type OrderStatus = Order['orderStatus'];
@@ -85,7 +87,66 @@ export const ordersHandlers = [
   // GET /orders/{id}
   http.get('/api/v1/orders/:id', ({ params }) => {
     const order = db.orders.find((candidate) => candidate.id === params.id);
-    return order ? HttpResponse.json(order) : notFound();
+    // La alerta de pago solo viaja en el detalle del panel.
+    return order ? HttpResponse.json({ ...order, paymentAlert: paymentAlertOf(order.id) }) : notFound();
+  }),
+
+  // POST /orders/{id}/payment-link (WS4 · cobro en conversación): enlace de pago para ofrecerlo en el chat.
+  http.post('/api/v1/orders/:id/payment-link', ({ params }) => {
+    const dev = getDevState();
+    const order = db.orders.find((candidate) => candidate.id === params.id);
+    if (!order) return notFound();
+
+    if (order.paymentStatus === 'paid') return apiError(409, 'already_paid', 'El pedido ya está pagado');
+    const chargeable: readonly Order['paymentStatus'][] = ['pending', 'authorized', 'failed', 'expired'];
+    if (!chargeable.includes(order.paymentStatus)) {
+      return apiError(409, 'order_not_eligible', 'Este pedido no admite un enlace de pago');
+    }
+
+    const now = new Date().toISOString();
+    const url = `https://pasarela.ejemplo.co/pay/${order.id}`;
+    const expiresAt = new Date(Date.now() + 24 * 3600000).toISOString();
+
+    // Escenario «Pago pendiente» deja el cobro esperando; por defecto el mock simula que la pasarela
+    // confirma el pago: el pedido pasa a pagado y se emite el aviso en la conversación (el bot no confirma).
+    const previousPaymentStatus = order.paymentStatus;
+    const paidNow = !dev.scenarios.paymentPending;
+    const updated: Order = paidNow
+      ? {
+          ...order,
+          paymentStatus: 'paid',
+          paidAt: now,
+          orderStatus: order.orderStatus === 'pending_confirmation' ? 'confirmed' : order.orderStatus,
+        }
+      : { ...order, paymentStatus: order.paymentStatus === 'authorized' ? 'pending' : order.paymentStatus };
+    saveOrder(updated);
+
+    if (paidNow && updated.conversationId && db.conversations.some((conversation) => conversation.id === updated.conversationId)) {
+      const notice: Message = {
+        id: `msg_payment_${updated.id}_${Date.now()}`,
+        conversationId: updated.conversationId,
+        direction: 'outbound',
+        author: 'system',
+        type: 'order_event',
+        content: `Pago del pedido ${updated.orderNumber}: ${previousPaymentStatus} → paid`,
+        mediaUrl: null,
+        deliveryStatus: null,
+        failureCode: null,
+        orderEvent: {
+          orderId: updated.id,
+          orderNumber: updated.orderNumber,
+          kind: 'payment_changed',
+          orderStatus: updated.orderStatus,
+          previousOrderStatus: order.orderStatus,
+          paymentStatus: 'paid',
+          previousPaymentStatus,
+        },
+        createdAt: now,
+      };
+      db.conversationMessages[updated.conversationId] = [...(db.conversationMessages[updated.conversationId] ?? []), notice];
+    }
+
+    return HttpResponse.json({ url, expiresAt, order: updated }, { status: 201 });
   }),
 
   // POST /orders/{id}/shipment (propuesta 0.3.0): guía con la transportadora conectada

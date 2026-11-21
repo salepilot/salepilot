@@ -236,7 +236,7 @@ describe('applyAppearance', () => {
   });
 
   it('la escala de radios se calcula en cada elemento (@theme inline) y las tarjetas usan la densidad', () => {
-    const css = readFileSync(resolve(__dirname, '../index.css'), 'utf8');
+    const css = readFileSync(resolve(__dirname, '../../packages/ui/src/tokens.css'), 'utf8');
     const inlineBlock = css.slice(css.indexOf('@theme inline'));
     expect(inlineBlock).toContain('--radius-2xl: calc(var(--border-radius) * 2)');
     const card = readFileSync(resolve(__dirname, '../shared/ui/commerce/organisms/ProductCard.tsx'), 'utf8');

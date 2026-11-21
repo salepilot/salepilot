@@ -17,3 +17,6 @@ playwright-report/
 
 # Salida de Vitest
 .vitest/
+
+# Archivos subidos en desarrollo (adaptador local)
+apps/api/.data/

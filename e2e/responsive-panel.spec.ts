@@ -111,6 +111,7 @@ const settle = async (page: Page): Promise<void> => {
         requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
       }),
   );
+  await expect(page.locator('[role="status"][aria-busy="true"]')).toHaveCount(0, { timeout: 20_000 });
   await page.waitForTimeout(250);
 };
 
@@ -145,7 +146,7 @@ const navigateInApp = async (page: Page, path: string): Promise<void> => {
     window.history.pushState({}, '', nextPath);
     window.dispatchEvent(new PopStateEvent('popstate'));
   }, path);
-  // El editor del bot es una pantalla completa: su h1 vive en el banner, fuera de #main-content.
+  // El editor del bot es a pantalla completa: su h1 vive en el encabezado, fuera de #main-content.
   await expect(page.locator('h1').first()).toBeVisible({ timeout: 20_000 });
 };
 

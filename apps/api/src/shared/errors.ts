@@ -1,0 +1,480 @@
+import { formatCop } from './money.js';
+
+/**
+ * Catálogo único de errores. Los códigos y estados salen de `api/openapi.yaml` (components.responses):
+ * 400 bad_request, 401 unauthenticated, 402 plan_limit_reached / feature_not_in_plan / trial_expired, 403 forbidden, 404 not_found,
+ * 409 already_member / invitation_pending / invitation_not_pending / last_owner / self_modification (equipo),
+ * 422 validation_failed, 429 rate_limit_exceeded, 500 internal_server_error.
+ * `service_unavailable` es solo de `/ready` (operación de infraestructura, fuera del contrato).
+ */
+export const ERROR_CODES = {
+  badRequest: 'bad_request',
+  unauthenticated: 'unauthenticated',
+  forbidden: 'forbidden',
+  authCodeInvalid: 'AUTH_CODE_INVALID',
+  authRateLimited: 'AUTH_RATE_LIMITED',
+  authSignupSessionExpired: 'AUTH_SIGNUP_SESSION_EXPIRED',
+  authCodeUnavailable: 'AUTH_CODE_UNAVAILABLE',
+  authProviderError: 'AUTH_PROVIDER_ERROR',
+  authPasskeyInvalid: 'AUTH_PASSKEY_INVALID',
+  authLastMethod: 'AUTH_LAST_METHOD',
+  passkeyExists: 'passkey_exists',
+  passkeyLimitReached: 'passkey_limit_reached',
+  captchaFailed: 'CAPTCHA_FAILED',
+  storeUnavailable: 'store_unavailable',
+  storeSuspended: 'store_suspended',
+  accountNotOperational: 'account_not_operational',
+  tenantStateConflict: 'tenant_state_conflict',
+  storeNotReady: 'store_not_ready',
+  versionConflict: 'version_conflict',
+  appearanceContrast: 'appearance_contrast',
+  variantRequired: 'variant_required',
+  outOfStock: 'out_of_stock',
+  insufficientStock: 'insufficient_stock',
+  minimumOrderNotMet: 'minimum_order_not_met',
+  priceChanged: 'price_changed',
+  productUnavailable: 'product_unavailable',
+  policiesChanged: 'policies_changed',
+  invalidTransition: 'invalid_transition',
+  orderConflict: 'order_conflict',
+  conversationConflict: 'conversation_conflict',
+  contactExists: 'contact_exists',
+  alreadyPaid: 'already_paid',
+  notRefundable: 'not_refundable',
+  refundRejected: 'refund_rejected',
+  refundExceedsBalance: 'refund_exceeds_balance',
+  refundLimitReached: 'refund_limit_reached',
+  idempotencyKeyReused: 'idempotency_key_reused',
+  orderNotEligible: 'order_not_eligible',
+  invalidCredentials: 'invalid_credentials',
+  paymentNotConfigured: 'payment_not_configured',
+  paymentProviderError: 'payment_provider_error',
+  providerError: 'provider_error',
+  notFound: 'not_found',
+  planLimitReached: 'plan_limit_reached',
+  featureNotInPlan: 'feature_not_in_plan',
+  trialExpired: 'trial_expired',
+  noPaidSubscription: 'no_paid_subscription',
+  invalidFile: 'invalid_file',
+  slugTaken: 'slug_taken',
+  skuTaken: 'sku_taken',
+  nameTaken: 'name_taken',
+  categoryInUse: 'category_in_use',
+  alreadyMember: 'already_member',
+  invitationPending: 'invitation_pending',
+  invitationNotPending: 'invitation_not_pending',
+  lastOwner: 'last_owner',
+  selfModification: 'self_modification',
+  validationFailed: 'validation_failed',
+  rateLimited: 'rate_limit_exceeded',
+  internal: 'internal_server_error',
+  unavailable: 'service_unavailable',
+} as const;
+
+export interface ApiErrorBody {
+  code: string;
+  message: string;
+  details?: Record<string, unknown>;
+  requestId: string;
+}
+
+/** Error esperado de la aplicación: su mensaje ya es apto para la persona usuaria. */
+export class AppError extends Error {
+  readonly statusCode: number;
+  readonly code: string;
+  readonly details?: Record<string, unknown>;
+  /** Segundos para la cabecera `Retry-After` (429 y 503). */
+  readonly retryAfterSeconds?: number;
+
+  constructor(
+    statusCode: number,
+    code: string,
+    message: string,
+    details?: Record<string, unknown>,
+    retryAfterSeconds?: number,
+  ) {
+    super(message);
+    this.name = 'AppError';
+    this.statusCode = statusCode;
+    this.code = code;
+    this.details = details;
+    this.retryAfterSeconds = retryAfterSeconds;
+  }
+}
+
+/** Mensajes genéricos en español (es-CO). Nunca el mensaje crudo de una excepción. */
+const MESSAGES = {
+  badRequest: 'La solicitud no se pudo procesar.',
+  unauthenticated: 'Sesión no válida o token expirado. Por favor inicia sesión nuevamente.',
+  forbidden: 'No tienes permisos suficientes para realizar esta acción.',
+  notFound: 'No encontramos lo que buscas.',
+  validationFailed: 'Verifica los campos ingresados en el formulario.',
+  rateLimited: 'Has realizado demasiadas solicitudes. Intenta de nuevo más tarde.',
+  unavailable: 'El servicio no está disponible por ahora.',
+  internal: 'Ocurrió un error inesperado. Inténtalo de nuevo.',
+} as const;
+
+export const unauthenticated = (): AppError =>
+  new AppError(401, ERROR_CODES.unauthenticated, MESSAGES.unauthenticated);
+
+export const authCodeInvalid = (): AppError =>
+  new AppError(
+    400,
+    ERROR_CODES.authCodeInvalid,
+    'El código no es válido o venció. Solicita uno nuevo e inténtalo otra vez.',
+  );
+
+export const authRateLimited = (retryAfterSeconds: number): AppError =>
+  new AppError(
+    429,
+    ERROR_CODES.authRateLimited,
+    'Has realizado demasiadas solicitudes. Intenta de nuevo más tarde.',
+    undefined,
+    Math.max(1, Math.ceil(retryAfterSeconds)),
+  );
+
+export const authCodeUnavailable = (retryAfterSeconds: number): AppError =>
+  new AppError(
+    503,
+    ERROR_CODES.authCodeUnavailable,
+    'Por ahora no podemos enviar códigos. Usa contraseña o Google para continuar.',
+    undefined,
+    Math.max(1, Math.ceil(retryAfterSeconds)),
+  );
+
+export const authSignupSessionExpired = (): AppError =>
+  new AppError(
+    401,
+    ERROR_CODES.authSignupSessionExpired,
+    'La sesión de registro venció. Vuelve a verificar tu correo.',
+  );
+
+/** 502 del contrato: Google no está configurado o no respondió. Nunca lleva el motivo ni datos del proveedor. */
+export const authProviderError = (): AppError =>
+  new AppError(
+    502,
+    ERROR_CODES.authProviderError,
+    'No fue posible completar el acceso con el proveedor. Inténtalo otra vez.',
+  );
+
+/** El contrato usa 401 al iniciar sesión con passkey y 400 al registrarla. El mensaje es el mismo. */
+export const authPasskeyInvalid = (statusCode: 400 | 401): AppError =>
+  new AppError(statusCode, ERROR_CODES.authPasskeyInvalid, 'No pudimos verificar la passkey. Inténtalo de nuevo.');
+
+export const authLastMethod = (): AppError =>
+  new AppError(409, ERROR_CODES.authLastMethod, 'Agrega otro método de acceso antes de quitar este.');
+
+/** 409: esa credencial ya está registrada. */
+export const passkeyExists = (): AppError =>
+  new AppError(409, ERROR_CODES.passkeyExists, 'Esa passkey ya está registrada.');
+
+/** 409: la cuenta alcanzó el máximo de passkeys. */
+export const passkeyLimitReached = (limit: number): AppError =>
+  new AppError(409, ERROR_CODES.passkeyLimitReached, 'Alcanzaste el máximo de passkeys. Elimina una para agregar otra.', { limit });
+
+/** 404 de la tienda pública: no existe, está en borrador o suspendida. Nunca dice cuál de los casos es. */
+export const storeUnavailable = (): AppError =>
+  new AppError(404, ERROR_CODES.storeUnavailable, 'Esta tienda aún no está disponible.');
+
+/** 503: el negocio está suspendido por la plataforma. `seller` es solo el canal de atención que el vendedor ya publica. */
+export interface StoreSuspendedSeller {
+  name: string;
+  supportEmail: string;
+  phone: string;
+}
+
+export const storeSuspended = (seller: StoreSuspendedSeller): AppError =>
+  new AppError(503, ERROR_CODES.storeSuspended, 'Esta tienda está temporalmente no disponible.', { seller: { ...seller } });
+
+/** 403: el negocio está suspendido por la plataforma; el panel no opera hasta que se reactive. Sin motivo ni datos del cambio. */
+export const accountNotOperational = (): AppError =>
+  new AppError(
+    403,
+    ERROR_CODES.accountNotOperational,
+    'Tu cuenta no está operativa por ahora. Contacta a soporte para revisar el estado de tu negocio.',
+  );
+
+/** 409: el estado del negocio ya cambió (otra persona lo suspendió o reactivó); hay que recargar la ficha. */
+export const tenantStateConflict = (): AppError =>
+  new AppError(409, ERROR_CODES.tenantStateConflict, 'El estado del negocio cambió mientras lo revisabas. Recarga la ficha para ver el estado actual.');
+
+/** 422 al publicar: `details.missing` lista las claves de los requisitos pendientes. */
+export const storeNotReady = (missing: readonly string[]): AppError =>
+  new AppError(422, ERROR_CODES.storeNotReady, 'La tienda aún no cumple los requisitos para publicarse.', { missing });
+
+/** 409: la configuración cambió desde que se leyó (otra persona la guardó); hay que volver a cargarla. */
+export const versionConflict = (): AppError =>
+  new AppError(409, ERROR_CODES.versionConflict, 'La configuración cambió mientras la editabas. Vuelve a cargarla e inténtalo de nuevo.');
+
+/** 422 del carrito: el producto tiene varias variantes y no se eligió una. */
+export const variantRequired = (): AppError =>
+  new AppError(422, ERROR_CODES.variantRequired, 'Elige una variante de este producto antes de agregarlo al carrito.');
+
+/** 409 del carrito: la variante no tiene existencias. */
+export const outOfStock = (): AppError =>
+  new AppError(409, ERROR_CODES.outOfStock, 'Este producto no tiene existencias disponibles.', { available: 0 });
+
+/** 409 del carrito: hay menos unidades que las pedidas; `details.available` dice cuántas se pueden comprar. */
+export const insufficientStock = (available: number): AppError =>
+  new AppError(409, ERROR_CODES.insufficientStock, `Solo quedan ${available} unidades disponibles de este producto.`, { available });
+
+/** 422 del checkout: el subtotal con impuestos no alcanza la compra mínima que definió el negocio. */
+export const minimumOrderNotMet = (minimumOrderCop: number, subtotalCop: number): AppError =>
+  new AppError(
+    422,
+    ERROR_CODES.minimumOrderNotMet,
+    `La compra mínima de esta tienda es de ${formatCop(minimumOrderCop)}. Agrega más productos para continuar.`,
+    { minimumOrderCop, subtotalCop },
+  );
+
+/** 409 al completar: el precio de una línea cambió desde que el comprador la vio. */
+export const priceChanged = (details: { productId: string; oldPriceCop: number; newPriceCop: number }): AppError =>
+  new AppError(409, ERROR_CODES.priceChanged, 'El precio de un producto de tu carrito cambió. Revisa tu carrito antes de continuar.', details);
+
+/** 409 al completar: un producto del carrito ya no se puede vender. */
+export const productUnavailable = (productId: string): AppError =>
+  new AppError(409, ERROR_CODES.productUnavailable, 'Un producto de tu carrito ya no está disponible. Quítalo para continuar.', { productId });
+
+/** 409 al completar: las políticas cambiaron desde que la persona las aceptó. */
+export const policiesChanged = (currentVersion: number): AppError =>
+  new AppError(409, ERROR_CODES.policiesChanged, 'Las políticas de la tienda cambiaron. Vuelve a leerlas y aceptarlas para continuar.', { currentVersion });
+
+/** 409: el pedido no admite ese cambio de estado. */
+export const invalidTransition = (from: string, to: string): AppError =>
+  new AppError(409, ERROR_CODES.invalidTransition, 'El pedido no puede pasar a ese estado desde el actual.', { from, to });
+
+/** 409: la conversación ya cambió (otra persona la tomó, la cerró o la liberó) desde que se abrió. */
+export const conversationConflict = (currentStatus: string, assigneeId: string | null): AppError =>
+  new AppError(409, ERROR_CODES.conversationConflict, 'La conversación cambió mientras la atendías. Ábrela de nuevo para ver su estado.', { currentStatus, assigneeId });
+
+/** 422: WhatsApp solo permite texto libre dentro de las 24 horas siguientes al último mensaje del cliente. */
+export const outsideWindow = (): AppError =>
+  new AppError(422, ERROR_CODES.validationFailed, 'Pasaron más de 24 horas desde el último mensaje del cliente. WhatsApp solo permite responder con una plantilla aprobada.', {
+    field: 'conversation',
+    error: 'Fuera de la ventana de 24 horas de WhatsApp.',
+    code: 'outside_window',
+  });
+
+/** 409: el pedido ya cambió de estado desde que la persona lo abrió. */
+export const orderConflict = (currentStatus: string): AppError =>
+  new AppError(409, ERROR_CODES.orderConflict, 'El pedido cambió mientras lo revisabas. Vuelve a abrirlo e inténtalo de nuevo.', { currentStatus });
+
+/** 409: ya hay un contacto con ese teléfono. */
+export const contactExists = (contactId: string): AppError =>
+  new AppError(409, ERROR_CODES.contactExists, 'Ya existe un contacto con ese teléfono.', { contactId });
+
+/** 409: el pedido ya está pagado; no se genera otro enlace de pago. */
+export const alreadyPaid = (): AppError =>
+  new AppError(409, ERROR_CODES.alreadyPaid, 'Este pedido ya está pagado.');
+
+/** 409: el estado del pedido o de su pago no admite un enlace de pago (contra entrega, reembolsado, cancelado, entregado…). */
+export const orderNotEligible = (): AppError =>
+  new AppError(409, ERROR_CODES.orderNotEligible, 'Este pedido no admite un enlace de pago en su estado actual.');
+
+/** 409: el pedido o el incidente no admite un reembolso desde SalePilot (no se pagó en línea, ya se reembolsó o no es de dinero). */
+export const notRefundable = (): AppError =>
+  new AppError(409, ERROR_CODES.notRefundable, 'Esto no se puede reembolsar desde SalePilot en su estado actual.');
+
+/** 409: se pidió devolver más de lo que queda por reembolsar (cobrado menos lo devuelto y lo reservado por reembolsos en curso). */
+export const refundExceedsBalance = (refundableCop: number): AppError =>
+  new AppError(409, ERROR_CODES.refundExceedsBalance, 'El monto supera lo que queda por reembolsar de este pedido.', { refundableCop });
+
+/** 409: el pedido alcanzó el máximo de reembolsos; los siguientes se hacen desde el panel de la pasarela. */
+export const refundLimitReached = (): AppError =>
+  new AppError(409, ERROR_CODES.refundLimitReached, 'Este pedido alcanzó el máximo de reembolsos desde SalePilot.');
+
+/** 409: la clave de idempotencia ya se usó con otros datos. Una clave nueva se genera por cada intento distinto. */
+export const idempotencyKeyReused = (): AppError =>
+  new AppError(409, ERROR_CODES.idempotencyKeyReused, 'Esa clave de idempotencia ya se usó con otros datos.');
+
+/** 422: la pasarela no aceptó anular la transacción (depende del medio de pago). Nunca lleva el motivo del proveedor. */
+export const refundRejected = (): AppError =>
+  new AppError(422, ERROR_CODES.refundRejected, 'La pasarela no aceptó el reembolso de esta transacción. Hazlo desde el panel de la pasarela.');
+
+/** 422: la pasarela rechazó las llaves o no tienen el formato esperado. `details.fields` dice cuáles; nunca el valor. */
+export const invalidCredentials = (fields: readonly FieldError[]): AppError =>
+  new AppError(422, ERROR_CODES.invalidCredentials, 'La pasarela no aceptó las credenciales. Revísalas e inténtalo de nuevo.', {
+    field: fields[0]?.field ?? '',
+    error: fields[0]?.error ?? '',
+    fields,
+  });
+
+/** 422: el negocio no tiene una pasarela conectada y lista para cobrar. */
+export const paymentNotConfigured = (): AppError =>
+  new AppError(422, ERROR_CODES.paymentNotConfigured, 'Conecta una pasarela de pago antes de generar enlaces de cobro.');
+
+/** 502: la pasarela no respondió a tiempo o falló. Nunca lleva dirección, cabeceras ni cuerpo del proveedor. */
+export const paymentProviderError = (): AppError =>
+  new AppError(502, ERROR_CODES.paymentProviderError, 'La pasarela de pagos no respondió. Inténtalo de nuevo en unos minutos.');
+
+/** 502: el proveedor de canales (Meta) no está configurado o no respondió. Nunca lleva dirección, cabeceras ni cuerpo del proveedor. */
+export const channelProviderError = (): AppError =>
+  new AppError(502, ERROR_CODES.providerError, 'No pudimos iniciar la conexión con el proveedor. Inténtalo de nuevo.');
+
+export const captchaFailed = (): AppError =>
+  new AppError(400, ERROR_CODES.captchaFailed, 'No fue posible validar la solicitud. Inténtalo otra vez.');
+
+export const forbidden = (): AppError => new AppError(403, ERROR_CODES.forbidden, MESSAGES.forbidden);
+
+export const notFound = (): AppError => new AppError(404, ERROR_CODES.notFound, MESSAGES.notFound);
+
+export const rateLimited = (retryAfterSeconds: number): AppError =>
+  new AppError(429, ERROR_CODES.rateLimited, MESSAGES.rateLimited, undefined, Math.max(1, Math.ceil(retryAfterSeconds)));
+
+const LIMIT_MESSAGES: Readonly<Record<string, string>> = {
+  seats: 'Has alcanzado el límite de integrantes de tu plan actual.',
+  messages_month: 'Has alcanzado el límite de mensajes de tu plan actual.',
+  channels: 'Has alcanzado el límite de canales de tu plan actual.',
+  connectors: 'Has alcanzado el límite de integraciones de tu plan actual.',
+  ai_tokens: 'Has alcanzado el límite de uso de IA de tu plan actual.',
+};
+
+/** 402 del contrato: `details` trae la métrica, el uso actual y el límite del plan. */
+export const planLimitReached = (details: { metric: string; currentUsage: number; planLimit: number }): AppError =>
+  new AppError(
+    402,
+    ERROR_CODES.planLimitReached,
+    LIMIT_MESSAGES[details.metric] ?? 'Has alcanzado el límite de tu plan actual.',
+    details,
+  );
+
+/** 402 del contrato: la función no está en el plan; `details` dice cuál plan la incluye. */
+export const featureNotInPlan = (details: {
+  feature: string;
+  requiredPlan: string | null;
+  currentPlan: string;
+}): AppError =>
+  new AppError(402, ERROR_CODES.featureNotInPlan, 'La función solicitada no está disponible en tu plan actual.', details);
+
+/** 402 del contrato: la prueba terminó y no hay plan de pago; solo se puede leer hasta elegir uno. */
+export const trialExpired = (details: {
+  trialEndedAt: string | null;
+  gracePeriodEndsAt: string | null;
+  dataRetentionEndsAt: string | null;
+}): AppError =>
+  new AppError(
+    402,
+    ERROR_CODES.trialExpired,
+    'Tu periodo de prueba terminó. Elige un plan para continuar.',
+    details,
+  );
+
+/** 409: la suscripción no es de pago, así que no hay nada que cancelar ni reactivar. */
+export const noPaidSubscription = (): AppError =>
+  new AppError(409, ERROR_CODES.noPaidSubscription, 'Tu negocio no tiene una suscripción de pago activa.');
+
+/** 503: los cobros dependen de la pasarela (Wompi), que aún no está conectada. */
+export const billingUnavailable = (): AppError =>
+  new AppError(503, ERROR_CODES.unavailable, 'Los pagos aún no están habilitados. Inténtalo más adelante.');
+
+export const alreadyMember = (): AppError =>
+  new AppError(409, ERROR_CODES.alreadyMember, 'Esa persona ya es integrante del equipo.');
+
+export const invitationPending = (): AppError =>
+  new AppError(409, ERROR_CODES.invitationPending, 'Ese correo ya tiene una invitación pendiente.');
+
+export const invitationNotPending = (): AppError =>
+  new AppError(409, ERROR_CODES.invitationNotPending, 'Esa invitación ya no está pendiente.');
+
+export const lastOwner = (): AppError =>
+  new AppError(409, ERROR_CODES.lastOwner, 'El negocio debe conservar al menos un owner.');
+
+export const selfModification = (): AppError =>
+  new AppError(409, ERROR_CODES.selfModification, 'No puedes cambiar ni quitar tu propio acceso.');
+
+/** 422 `invalid_file` del contrato (subida de imágenes): el mensaje siempre es apto para la persona. */
+export const invalidFile = (message: string): AppError =>
+  new AppError(422, ERROR_CODES.invalidFile, message, { field: 'file', error: message });
+
+/** 409: el slug del producto ya lo usa otro producto del negocio. */
+export const slugTaken = (): AppError =>
+  new AppError(409, ERROR_CODES.slugTaken, 'Ya existe un producto con esa dirección (slug).');
+
+/** 409: el SKU ya lo usa otro producto del negocio. */
+export const skuTaken = (sku: string | null): AppError =>
+  new AppError(409, ERROR_CODES.skuTaken, 'Ya existe una variante con ese SKU.', sku ? { sku } : undefined);
+
+/** 409: ya hay una categoría o colección con ese nombre en el negocio. */
+export const nameTaken = (): AppError =>
+  new AppError(409, ERROR_CODES.nameTaken, 'Ya existe un elemento con ese nombre.');
+
+/** 409: no se borra una categoría que todavía tiene productos. */
+export const categoryInUse = (productCount: number): AppError =>
+  new AppError(409, ERROR_CODES.categoryInUse, 'La categoría todavía tiene productos. Muévelos antes de eliminarla.', {
+    productCount,
+  });
+
+export interface FieldError {
+  field: string;
+  error: string;
+}
+
+export const validationFailed = (fields: readonly FieldError[]): AppError =>
+  new AppError(422, ERROR_CODES.validationFailed, MESSAGES.validationFailed, {
+    // `field` y `error` (primer problema) son la forma del contrato; `fields` lista todos.
+    field: fields[0]?.field ?? '',
+    error: fields[0]?.error ?? '',
+    fields,
+  });
+
+const CLIENT_ERROR_CODES: Readonly<Record<number, { code: string; message: string }>> = {
+  401: { code: ERROR_CODES.unauthenticated, message: MESSAGES.unauthenticated },
+  403: { code: ERROR_CODES.forbidden, message: MESSAGES.forbidden },
+  404: { code: ERROR_CODES.notFound, message: MESSAGES.notFound },
+  429: { code: ERROR_CODES.rateLimited, message: MESSAGES.rateLimited },
+};
+
+const clientStatus = (error: unknown): number | null => {
+  if (typeof error !== 'object' || error === null) {
+    return null;
+  }
+  const status: unknown = Reflect.get(error, 'statusCode');
+  return typeof status === 'number' && status >= 400 && status < 500 ? status : null;
+};
+
+/**
+ * Convierte cualquier excepción en el cuerpo `ApiError` del contrato.
+ * Nunca devuelve el mensaje crudo de una excepción que no sea `AppError`.
+ */
+export interface ApiErrorResult {
+  statusCode: number;
+  body: ApiErrorBody;
+  retryAfterSeconds?: number;
+}
+
+export const toApiError = (error: unknown, requestId: string): ApiErrorResult => {
+  if (error instanceof AppError) {
+    return {
+      statusCode: error.statusCode,
+      body: { code: error.code, message: error.message, details: error.details, requestId },
+      retryAfterSeconds: error.retryAfterSeconds,
+    };
+  }
+
+  // 4xx propios de Fastify: JSON mal formado, cuerpo demasiado grande, tipo de contenido no admitido.
+  const status = clientStatus(error);
+  if (status !== null) {
+    const known = CLIENT_ERROR_CODES[status];
+    return {
+      statusCode: status,
+      body: { code: known?.code ?? ERROR_CODES.badRequest, message: known?.message ?? MESSAGES.badRequest, requestId },
+    };
+  }
+
+  return {
+    statusCode: 500,
+    body: { code: ERROR_CODES.internal, message: MESSAGES.internal, requestId },
+  };
+};
+
+export const notFoundBody = (requestId: string): ApiErrorBody => ({
+  code: ERROR_CODES.notFound,
+  message: MESSAGES.notFound,
+  requestId,
+});
+
+export const unavailableBody = (requestId: string): ApiErrorBody => ({
+  code: ERROR_CODES.unavailable,
+  message: MESSAGES.unavailable,
+  requestId,
+});

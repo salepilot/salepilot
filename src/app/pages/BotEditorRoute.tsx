@@ -14,6 +14,8 @@ const chatSlots: SimulatorChatSlots = {
         type: 'text',
         text: message.text,
         mediaUrl: null,
+        sources: [],
+        confidence: null,
         status: null,
         createdAt: message.createdAt,
       }}

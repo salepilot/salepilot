@@ -1,4 +1,4 @@
-import type { components } from './schema';
+import type { components } from '@salepilot/contract';
 
 // OpenAPI 3.1 Contract Models (Fuente de Verdad)
 export type User = components['schemas']['User'];

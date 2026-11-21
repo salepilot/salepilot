@@ -17,15 +17,19 @@ const PAYMENT_BY_STATUS: Record<OrderFixture['orderStatus'], OrderFixture['payme
 };
 const METHODS: OrderFixture['paymentMethodKind'][] = ['hosted_redirect', 'cash_on_delivery', 'bank_transfer'];
 const IVA_RATE = 1.19;
+/** Pedido cancelado que se pagó en línea con un enlace aún vigente: respalda el incidente «Pagado tras cancelar» (B13). */
+const PAID_AFTER_CANCEL_INDEX = 5;
 
 /** Pedidos sobre productos reales del catálogo (activos y con inventario). */
 const SELLABLE = productsFixture.filter((product) => product.status === 'active' && product.stock > 0);
 
 export const ordersFixture: OrderFixture[] = Array.from({ length: 50 }, (_, index) => {
   const orderStatus = STATUSES[index % STATUSES.length] ?? 'confirmed';
-  const method = METHODS[index % METHODS.length] ?? 'hosted_redirect';
-  const paymentStatus: OrderFixture['paymentStatus'] =
-    method === 'cash_on_delivery' && orderStatus !== 'delivered' && orderStatus !== 'cancelled'
+  const isPaidAfterCancel = index === PAID_AFTER_CANCEL_INDEX;
+  const method = isPaidAfterCancel ? 'hosted_redirect' : (METHODS[index % METHODS.length] ?? 'hosted_redirect');
+  const paymentStatus: OrderFixture['paymentStatus'] = isPaidAfterCancel
+    ? 'paid'
+    : method === 'cash_on_delivery' && orderStatus !== 'delivered' && orderStatus !== 'cancelled'
       ? 'pay_on_delivery'
       : PAYMENT_BY_STATUS[orderStatus];
   const quantity = 1 + (index % 3);

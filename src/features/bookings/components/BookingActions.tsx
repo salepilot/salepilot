@@ -61,14 +61,14 @@ const ReasonDialog: React.FC<ReasonDialogProps> = ({ title, message, confirmLabe
           <Textarea rows={3} maxLength={REASON_MAX} value={reason} onChange={(event) => setReason(event.target.value)} />
         </FormField>
         <ActionError error={error} />
-        <div className="flex gap-2">
-          <Button variant="danger" className="flex-1" onClick={submit} isLoading={isLoading}>
-            <Icon name="CalendarX" size={16} />
-            <span>{confirmLabel}</span>
-          </Button>
-          <Button variant="secondary" className="flex-1" onClick={onClose}>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
+          <Button variant="secondary" onClick={onClose}>
             <Icon name="X" size={16} />
             <span>{t('bookingsDetail.keep')}</span>
+          </Button>
+          <Button variant="danger" onClick={submit} isLoading={isLoading}>
+            <Icon name="CalendarX" size={16} />
+            <span>{confirmLabel}</span>
           </Button>
         </div>
       </div>

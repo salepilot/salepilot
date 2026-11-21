@@ -165,11 +165,29 @@ export const useVerifySignupCodeMutation = () => {
   });
 };
 
-/** Registro paso 3: crea el negocio y la sesión. */
+/**
+ * Registro paso 3: crea el negocio y la sesión. Con `invitationToken` no se crea negocio: la persona entra al de la
+ * invitación con el rol invitado (y `businessName` se omite).
+ */
 export const useCompleteSignupMutation = () => {
   return useMutation({
-    mutationFn: async (body: { fullName: string; businessName: string; acceptTerms: true; password?: string }) => {
+    mutationFn: async (body: { fullName: string; businessName?: string; invitationToken?: string; acceptTerms: true; password?: string }) => {
       const response = await apiClient.POST('/auth/signup/complete', { body });
+
+      if (!response.data) throw new Error(EMPTY_AUTH_ERROR);
+      return response.data;
+    },
+  });
+};
+
+/**
+ * Acepta una invitación del equipo estando con sesión (POST /team/invitations/accept). El correo de la sesión debe ser
+ * el invitado; si no, el servidor responde 404 igual que para una invitación inválida (no revela cuál fue el caso).
+ */
+export const useAcceptInvitationMutation = () => {
+  return useMutation({
+    mutationFn: async (invitationToken: string) => {
+      const response = await apiClient.POST('/team/invitations/accept', { body: { invitationToken } });
 
       if (!response.data) throw new Error(EMPTY_AUTH_ERROR);
       return response.data;

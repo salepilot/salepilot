@@ -8,8 +8,12 @@ import {
   Icon,
   IconButton,
   ImageEditorDialog,
+  ImageUploadField,
+  type ImageUploadItem,
   Input,
   LinkButton,
+  SectorPicker,
+  SectorSuggestion,
   Select,
   SegmentedControl,
   SmartLink,
@@ -19,6 +23,7 @@ import {
 } from '@/shared/ui';
 import { panelPath } from '@/shared/navigation';
 import { useTranslation } from '@/shared/i18n';
+import type { SectorId } from '@/shared/sectors';
 import { DS_IMAGE_SAMPLE_MAX_BYTES, DS_IMAGE_SAMPLE_URL, DS_LAYERS, DS_SAMPLE_COLOR, DS_SEGMENT, DS_SELECT_OPTIONS } from '../../designSystemShowcase.constants';
 import { DsBlock, DsSample } from '../DsBlock';
 
@@ -35,6 +40,8 @@ export const ActionsSection: React.FC = () => {
   const [logoEditorOpen, setLogoEditorOpen] = useState(false);
   const [editedUrl, setEditedUrl] = useState<string | null>(null);
   const [segment, setSegment] = useState<string>(DS_SEGMENT.month);
+  const [sector, setSector] = useState<SectorId | ''>('');
+  const [uploadImages, setUploadImages] = useState<ImageUploadItem[]>([]);
 
   return (
     <div className="space-y-6">
@@ -199,6 +206,28 @@ export const ActionsSection: React.FC = () => {
               { value: DS_SEGMENT.month, label: t('designSystem.molecules.segmentMonth') },
               { value: DS_SEGMENT.year, label: t('designSystem.molecules.segmentYear') },
             ]}
+          />
+        </DsSample>
+        <DsSample title={t('designSystem.molecules.sectorPicker')} description={t('designSystem.molecules.sectorPickerLabel')}>
+          <SectorPicker selectedValue={sector} onSelect={setSector} />
+        </DsSample>
+        <DsSample title={t('designSystem.molecules.sectorSuggestion')} description={t('designSystem.molecules.sectorSuggestionLabel')}>
+          <SectorSuggestion
+            sector="apparel"
+            surface="store"
+            sectorName={t('sectors.apparel.name')}
+            summary={t('sectors.suggestion.demoSummary')}
+            confirm={{ title: t('sectors.suggestion.confirmTitle'), message: t('sectors.suggestion.demoConfirmMessage') }}
+            onApply={() => setSector('apparel')}
+          />
+        </DsSample>
+        <DsSample title={t('designSystem.molecules.imageUpload')} description={t('designSystem.molecules.imageUploadLabel')}>
+          <ImageUploadField
+            label={t('designSystem.molecules.imageUpload')}
+            items={uploadImages}
+            onChange={setUploadImages}
+            defaultAlt={t('designSystem.molecules.imageUploadAlt')}
+            max={4}
           />
         </DsSample>
         <DsSample title={t('designSystem.molecules.chip')}>

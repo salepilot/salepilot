@@ -51,7 +51,7 @@ export const CallbackRequestDialog: React.FC<CallbackRequestDialogProps> = ({ co
             <span>{t('conversations.handoff.callbackSuccess')}</span>
           </p>
           <div className="flex justify-end">
-            <Button type="button" variant="primary" onClick={close}>
+            <Button type="button" variant="primary" onClick={close}><Icon name="X" size="sm" />
               {t('common.close')}
             </Button>
           </div>
@@ -81,7 +81,7 @@ export const CallbackRequestDialog: React.FC<CallbackRequestDialogProps> = ({ co
             </p>
           )}
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Button type="button" variant="outline" onClick={close} disabled={request.isPending}>
+            <Button type="button" variant="outline" onClick={close} disabled={request.isPending}><Icon name="X" size="sm" />
               {t('conversations.handoff.callbackCancel')}
             </Button>
             <Button

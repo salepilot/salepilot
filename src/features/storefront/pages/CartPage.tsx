@@ -278,7 +278,7 @@ const CartBody: React.FC = () => {
           description={conflictNotice.details}
         >
           <Button size="sm" variant="outline" onClick={() => refetch()} className="flex items-center gap-1.5 text-xs">
-            <Icon size={14} name="RefreshCw" className="w-3.5 h-3.5" />
+            <Icon size="xs" name="RefreshCw" />
             <span>{t('storefront.cart.refresh')}</span>
           </Button>
           <Button size="sm" variant="ghost" onClick={() => setConflictNotice(null)} className="text-xs text-[var(--color-warning-text)]">

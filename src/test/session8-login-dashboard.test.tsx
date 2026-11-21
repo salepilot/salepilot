@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/ban-ts-comment, @typescript-eslint/no-explicit-any */
 // @ts-nocheck
 // @vitest-environment jsdom
+import { panelPath } from '@/shared/navigation';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import * as matchers from '@testing-library/jest-dom/matchers';
 import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
@@ -117,7 +118,7 @@ describe('Sesión 8: Login y Dashboard', () => {
         <TestWrapper initialEntries={[{ pathname: '/login', state: { from: { pathname: 'https://malicious.com' } } }]}>
           <Routes>
             <Route path="/login" element={<Login />} />
-            <Route path="/" element={<h1>Inicio del panel</h1>} />
+            <Route path={panelPath.dashboard()} element={<h1>Inicio del panel</h1>} />
           </Routes>
         </TestWrapper>
       );

@@ -8,9 +8,10 @@ import { analytics } from '@/shared/analytics';
 import { useRequestSignupCodeMutation, useVerifySignupCodeMutation, useCompleteSignupMutation } from '../api/useAuthApi';
 import { SignupEmailStep, EmailCodeStep, SignupDetailsStep } from '../components';
 import { useAuth } from '../model/AuthContext';
-import { AUTH_EVENTS, SIGNUP_STEP_TEXT } from '../model/auth.constants';
+import { AUTH_EVENTS, INVITATION_DETAILS_TEXT, SIGNUP_STEP_TEXT } from '../model/auth.constants';
 import { toSessionUser } from '../model/sessionUser';
 import { isGoogleSignupResume } from '../model/signupResume';
+import { isInvitationFieldError, readInvitationToken } from '../model/invitation';
 import { describeAccessError } from '../model/accessErrors';
 import type { SignupDetailsValues, SignupDraft, SignupEmailValues } from '../model/signupValidation';
 
@@ -29,6 +30,8 @@ export const Register = () => {
   const navigate = useNavigate();
   const { startSession } = useAuth();
   const location = useLocation();
+  // Con una invitación del equipo no se crea negocio: la persona entra al de la invitación.
+  const invitationToken = readInvitationToken(location.state);
   // Tras «Continuar con Google» con una cuenta nueva, el servidor ya verificó la identidad: se salta al paso 3.
   const [state, setState] = useState<SignupState>(() => ({ step: isGoogleSignupResume(location.state) ? 'details' : 'email', email: '' }));
   const [error, setError] = useState<string | null>(null);
@@ -57,7 +60,7 @@ export const Register = () => {
   const fail = (err: unknown) => {
     const view = describeAccessError(err, t);
     setNotice(null);
-    setError(view.message);
+    setError(isInvitationFieldError(err) ? t('auth.invitation.signupInvalid') : view.message);
     setCooldown(view.retryAfterSeconds);
     if (view.restart) setState({ step: 'email', email: state.email });
   };
@@ -106,11 +109,12 @@ export const Register = () => {
     try {
       const session = await completeSignup.mutateAsync({
         fullName: values.fullName,
-        businessName: values.businessName,
+        ...(invitationToken ? { invitationToken } : { businessName: values.businessName }),
         acceptTerms: true,
         ...(values.password !== '' ? { password: values.password } : {}),
       });
-      const welcomePath = panelPath.welcome();
+      // Quien se une a un negocio existente no empieza el onboarding de uno nuevo.
+      const welcomePath = invitationToken ? panelPath.dashboard() : panelPath.welcome();
       startSession(session.accessToken, toSessionUser(session.user), welcomePath);
       analytics.track(AUTH_EVENTS.signupCompleted);
       navigate(welcomePath, { replace: true });
@@ -126,7 +130,7 @@ export const Register = () => {
     setState({ step: 'email', email: state.email });
   };
 
-  const stepText = SIGNUP_STEP_TEXT[state.step];
+  const stepText = invitationToken && state.step === 'details' ? INVITATION_DETAILS_TEXT : SIGNUP_STEP_TEXT[state.step];
 
   return (
     <Card className="w-full p-surface space-y-stack-md">
@@ -140,16 +144,23 @@ export const Register = () => {
           {stepText.subtitle && <p className="text-sm text-[var(--color-text-muted)]">{t(stepText.subtitle)}</p>}
         </div>
 
+        {invitationToken && (
+          <p role="note" className="flex items-center gap-2 rounded-xl bg-[var(--color-primary)]/5 p-3 text-xs text-[var(--color-text-muted)]">
+            <Icon size="sm" name="UserPlus" className="shrink-0 text-[var(--color-primary)]" />
+            <span>{t('auth.invitation.signupNotice')}</span>
+          </p>
+        )}
+
         {error && (
           <div id={ERROR_ID} role="alert" className="p-3 bg-[var(--color-danger-bg)] text-[var(--color-danger-text)] text-xs rounded-xl flex items-center gap-2">
-            <Icon name="CircleAlert" className="w-4 h-4 shrink-0" />
+            <Icon size="sm" name="CircleAlert" className="shrink-0" />
             <span>{error}</span>
           </div>
         )}
 
         {notice && !error && (
           <p role="status" className="flex items-center gap-2 rounded-xl bg-[var(--color-success-bg)] p-3 text-xs text-[var(--color-success-text)]">
-            <Icon name="CircleCheck" className="w-4 h-4 shrink-0" />
+            <Icon size="sm" name="CircleCheck" className="shrink-0" />
             <span>{notice}</span>
           </p>
         )}
@@ -184,6 +195,7 @@ export const Register = () => {
             email={state.email}
             isSubmitting={completeSignup.isPending}
             initialDraft={draft}
+            joiningTeam={invitationToken !== null}
             onSubmit={handleComplete}
             onChangeEmail={changeEmail}
           />

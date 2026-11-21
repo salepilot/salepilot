@@ -1,4 +1,4 @@
-import type { paths } from '@/shared/api/schema';
+import type { paths } from '@salepilot/contract';
 import { formatCurrencyCOP, formatDuration, formatNumber, toMetricCurrency, toMetricNumber, type MetricNumber } from '@/shared/i18n';
 
 export type MetricsSummaryDto =

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Chip, Icon, TextLink } from '@/shared/ui';
+import { Chip, Icon, SourcesFooter, TextLink } from '@/shared/ui';
 import { storePath } from '@/shared/navigation';
 import type { AssistantBlock } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
@@ -83,6 +83,8 @@ export const AssistantBlocks: React.FC<AssistantBlocksProps> = ({ blocks, onQuic
                 <span>{block.reason}</span>
               </p>
             );
+          case 'AssistantSourcesBlock':
+            return <SourcesFooter key={index} sources={block.sources} confidence={block.confidence} />;
         }
       })}
     </div>

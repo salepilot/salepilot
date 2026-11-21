@@ -59,7 +59,7 @@ const validateDocument = (raw: unknown): string[] => {
  * El mock no tiene un CDN real: conserva la imagen subida como `data:` para que el editor, la vista previa
  * y la tienda muestren la foto de verdad en lugar de un marcador con el nombre del archivo.
  */
-const toDataUrl = async (file: File): Promise<string> => {
+export const toDataUrl = async (file: File): Promise<string> => {
   const bytes = new Uint8Array(await file.arrayBuffer());
   let binary = '';
   for (let index = 0; index < bytes.length; index += BINARY_CHUNK) {

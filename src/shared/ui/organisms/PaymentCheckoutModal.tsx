@@ -1,3 +1,4 @@
+import { Icon } from '../atoms/Icon';
 import React, { useRef, useState } from 'react';
 import { Dialog } from './Dialog';
 import { Button } from '../atoms/Button';
@@ -64,10 +65,10 @@ export const PaymentCheckoutModal: React.FC<PaymentCheckoutModalProps> = ({ isOp
         )}
 
         <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-2">
-          <Button variant="outline" size="sm" onClick={onClose} disabled={isLoading}>
+          <Button variant="outline" size="sm" onClick={onClose} disabled={isLoading}><Icon name="X" size="sm" />
             {t('billing.checkout.cancel')}
           </Button>
-          <Button variant="primary" size="sm" onClick={() => void handleProceed()} isLoading={isLoading} className="flex items-center gap-1.5">
+          <Button variant="primary" size="sm" onClick={() => void handleProceed()} isLoading={isLoading} className="flex items-center gap-1.5"><Icon name="CreditCard" size="sm" />
             <span>{t('billing.checkout.proceed')}</span>
             <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
           </Button>

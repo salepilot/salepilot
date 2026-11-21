@@ -35,6 +35,16 @@ const REPLIES = [
   'Claro, te explico el proceso de cambio.',
 ] as const;
 
+/** Fuentes del bot por respuesta (patrón de citas): solo las que citan catálogo o política llevan fuente. */
+const REPLY_SOURCES: { sources?: components['schemas']['BotSource'][]; confidence?: number }[] = [
+  { sources: [{ type: 'product', id: 'prd_blocks', label: 'Set de bloques de madera' }], confidence: 95 },
+  {},
+  { sources: [{ type: 'product', id: 'prd_race', label: 'Pista de carreras' }], confidence: 96 },
+  { sources: [{ type: 'policy', id: 'shipping', label: 'Política de envíos' }], confidence: 94 },
+  {},
+  { sources: [{ type: 'policy', id: 'returns', label: 'Política de cambios y devoluciones' }], confidence: 94 },
+];
+
 const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60000).toISOString();
 
 const buildMessages = (id: string, index: number): MessageFixture[] => {
@@ -48,14 +58,17 @@ const buildMessages = (id: string, index: number): MessageFixture[] => {
     deliveryStatus: null,
     createdAt: minutesAgo(ageMinutes(index) + (index % 2 === 0 ? 3 : 5)),
   };
+  const replyIndex = index % REPLIES.length;
+  const replySource = REPLY_SOURCES[replyIndex];
   const outbound: MessageFixture = {
     id: `msg_${id}_outbound`,
     conversationId: id,
     direction: 'outbound',
     author: 'bot',
     type: 'text',
-    content: REPLIES[index % REPLIES.length] ?? '',
+    content: REPLIES[replyIndex] ?? '',
     deliveryStatus: 'read',
+    ...(replySource?.sources?.length ? { sources: replySource.sources, confidence: replySource.confidence ?? null } : {}),
     createdAt: minutesAgo(ageMinutes(index) + (index % 2 === 0 ? 5 : 3)),
   };
 

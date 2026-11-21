@@ -3,7 +3,8 @@ import type { UseFormRegister, FieldErrors, UseFormWatch } from 'react-hook-form
 import type { BotConfigFormValues } from '../../model/validation';
 import { BOT_LIMITS } from '../../model/validation';
 import { BOT_TONES } from '../../api/bot.constants';
-import { FormField, Input, Textarea, Select } from '@/shared/ui';
+import { FormField, Input, Textarea, Select, SectorSuggestion } from '@/shared/ui';
+import { SECTOR_PRESETS, useBusinessSector } from '@/shared/sectors';
 import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
 import { CharCounter } from '../CharCounter';
@@ -15,6 +16,8 @@ interface IdentitySectionProps {
   errors: FieldErrors<BotConfigFormValues>;
   watch: UseFormWatch<BotConfigFormValues>;
   readOnly?: boolean;
+  /** Aplica al borrador el tono y la bienvenida sugeridos por el sector. Sin ella no se ofrece la sugerencia. */
+  onApplySector?: (values: { tone: (typeof BOT_TONES)[number]; welcomeMessage: string | null }) => void;
 }
 
 const TONE_LABEL: Record<(typeof BOT_TONES)[number], TranslationKey> = {
@@ -29,10 +32,15 @@ const LANGUAGES: readonly { value: string; label: TranslationKey }[] = [
   { value: 'es-ES', label: 'botForm.identity.langEs' },
 ];
 
-export const IdentitySection: React.FC<IdentitySectionProps> = ({ register, errors, watch, readOnly = false }) => {
+export const IdentitySection: React.FC<IdentitySectionProps> = ({ register, errors, watch, readOnly = false, onApplySector }) => {
   const { t } = useTranslation();
   const welcomeMessage = watch('welcomeMessage') || '';
   const botName = watch('botName') || '';
+  const { data: sector } = useBusinessSector({ enabled: !readOnly && onApplySector !== undefined });
+  // «Otro» no trae valores propios; si el tono y la bienvenida ya son los sugeridos no hay nada que ofrecer.
+  const preset = sector && sector !== 'other' ? SECTOR_PRESETS[sector] : null;
+  const suggestedWelcome = preset?.botWelcome ? t(preset.botWelcome) : null;
+  const hasSuggestion = Boolean(onApplySector && preset && (preset.botTone !== watch('tone') || (suggestedWelcome !== null && suggestedWelcome !== welcomeMessage)));
 
   return (
     <div className="space-y-5">
@@ -40,6 +48,17 @@ export const IdentitySection: React.FC<IdentitySectionProps> = ({ register, erro
         <h2 className="text-base font-bold text-[var(--color-text)]">{t('botForm.identity.title')}</h2>
         <p className="text-xs text-[var(--color-text-muted)]">{t('botForm.identity.desc')}</p>
       </div>
+
+      {sector && preset && onApplySector && hasSuggestion && (
+        <SectorSuggestion
+          sector={sector}
+          surface="bot"
+          sectorName={t(preset.name)}
+          summary={t('sectors.suggestion.botSummary', { tone: t(TONE_LABEL[preset.botTone]) })}
+          confirm={{ title: t('sectors.suggestion.confirmTitle'), message: t('sectors.suggestion.botConfirm', { tone: t(TONE_LABEL[preset.botTone]) }) }}
+          onApply={() => onApplySector({ tone: preset.botTone, welcomeMessage: suggestedWelcome })}
+        />
+      )}
 
       <div className={RESPONSIVE_GRID.form}>
         <div>

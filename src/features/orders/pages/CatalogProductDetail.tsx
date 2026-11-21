@@ -135,12 +135,12 @@ export const CatalogProductDetail = () => {
         maxWidth="sm"
         dismissible={false}
       >
-        <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row">
-          <Button variant="danger" onClick={() => void handleDelete()} isLoading={deleteProduct.isPending} className="sm:flex-1">
-            <Icon name="Trash2" size={16} /> {t('catalog.confirmDelete')}
-          </Button>
-          <Button variant="secondary" onClick={() => setIsDeleteOpen(false)} className="sm:flex-1">
+        <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:items-center sm:justify-end">
+          <Button variant="secondary" onClick={() => setIsDeleteOpen(false)}>
             <Icon name="X" size={16} /> {t('catalog.cancel')}
+          </Button>
+          <Button variant="danger" onClick={() => void handleDelete()} isLoading={deleteProduct.isPending}>
+            <Icon name="Trash2" size={16} /> {t('catalog.confirmDelete')}
           </Button>
         </div>
       </Dialog>

@@ -1,42 +1,47 @@
-import { render, screen } from '@testing-library/react';
-import { QueryClientProvider } from '@tanstack/react-query';
-import { createTestQueryClient } from './test-utils';
+import { render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { http, HttpResponse } from 'msw';
+import { describe, expect, it } from 'vitest';
+import { server } from '@/mocks/server';
+import { db } from '@/mocks/db';
 import { DesktopSidebar } from '@/app/layouts/DesktopSidebar';
+import { EntitlementsProvider, SubscriptionProvider, type SubscriptionStatus } from '@/shared/entitlements';
 
-const trial = vi.hoisted(() => ({
-  state: { status: 'active' as string, periodDaysRemaining: 0 },
-}));
+const DAY_MS = 86_400_000;
 
-vi.mock('@/shared/entitlements', async (importOriginal) => {
-  const original = await importOriginal<typeof import('@/shared/entitlements')>();
-  return {
-    ...original,
-    useTrial: () => ({
-      status: trial.state.status,
-      isTrialActive: false,
-      daysRemaining: 0,
-      periodDaysRemaining: trial.state.periodDaysRemaining,
-      accessLevel: 'full',
-      trialEndsAt: null,
-      cancelAtPeriodEnd: false,
-      dataRetentionEndsAt: null,
-    }),
-    useCan: () => ({ allowed: true }),
-    // `useVisibleNavItems` consume este hook público; se deriva del mismo estado simulado.
-    useSubscriptionRestriction: () =>
-      trial.state.status === 'trial_expired' ||
-      (trial.state.status === 'canceled' && trial.state.periodDaysRemaining <= 0),
-  };
-});
+const user = { id: 'usr_12345', email: 'carlos.mendoza@ejemplo.co', fullName: 'Carlos Mendoza', role: 'owner' as const, tenantId: 'ten_1' };
 
-const renderSidebar = () =>
-  render(
-    <QueryClientProvider client={createTestQueryClient()}><MemoryRouter initialEntries={['/subscription']}>
-      <DesktopSidebar isOpen onToggle={vi.fn()} pathname="/subscription" isRoleAllowed={() => true} />
-    </MemoryRouter></QueryClientProvider>,
+/**
+ * El estado llega por el servidor simulado y los proveedores son los reales: simular el barril de
+ * `entitlements` no alcanza a `TrialStatus` (el barril importa la UI y el ciclo de importación le
+ * entrega el módulo sin simular), así que la prueba pasa por el mismo camino que la aplicación.
+ */
+const renderSidebar = (status: SubscriptionStatus, periodDaysRemaining: number) => {
+  server.use(
+    http.get('/api/v1/billing/subscription', () =>
+      HttpResponse.json({
+        ...db.billingSubscription,
+        status,
+        trialEndsAt: status === 'trial_expired' ? new Date(Date.now() - DAY_MS).toISOString() : null,
+        currentPeriodEnd: new Date(Date.now() + periodDaysRemaining * DAY_MS - 60_000).toISOString(),
+        serverTime: new Date().toISOString(),
+      }),
+    ),
   );
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={['/subscription']}>
+        <EntitlementsProvider user={user} isAuthenticated subscription={{ plan: null, isTrialActive: false, hasFeature: () => true }}>
+          <SubscriptionProvider>
+            <DesktopSidebar isOpen onToggle={() => undefined} pathname="/subscription" isRoleAllowed={() => true} />
+          </SubscriptionProvider>
+        </EntitlementsProvider>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+};
 
 const navLinks = () =>
   Array.from(screen.getByRole('navigation', { name: 'Navegación principal de escritorio' }).querySelectorAll('a')).map(
@@ -44,37 +49,33 @@ const navLinks = () =>
   );
 
 describe('Menú con suscripción cancelada o prueba terminada', () => {
-  beforeEach(() => {
-    trial.state = { status: 'active', periodDaysRemaining: 0 };
-  });
-
-  it('shows the full menu while the subscription is active', () => {
-    renderSidebar();
+  it('shows the full menu while the subscription is active', async () => {
+    renderSidebar('active', 20);
+    expect(await screen.findByText('Activo')).toBeInTheDocument();
     expect(navLinks().length).toBeGreaterThan(1);
   });
 
-  it.each(['canceled', 'trial_expired'])('keeps only the Plan option when the status is %s with no time left', (status) => {
-    trial.state = { status, periodDaysRemaining: 0 };
-    renderSidebar();
-    expect(navLinks()).toEqual(['Plan']);
-  });
+  it.each<SubscriptionStatus>(['canceled', 'trial_expired'])(
+    'keeps only the Plan option when the status is %s with no time left',
+    async (status) => {
+      renderSidebar(status, 0);
+      await waitFor(() => expect(navLinks()).toEqual(['Plan']));
+    },
+  );
 
-  it('keeps the full menu and shows it as active while a canceled subscription has time left', () => {
-    trial.state = { status: 'canceled', periodDaysRemaining: 5 };
-    renderSidebar();
+  it('keeps the full menu and shows it as active while a canceled subscription has time left', async () => {
+    renderSidebar('canceled', 5);
+    expect(await screen.findByText('Activo')).toBeVisible();
     expect(navLinks().length).toBeGreaterThan(1);
-    expect(screen.getByText('Activo')).toBeVisible();
   });
 
-  it('shows the remaining service time when the subscription was canceled', () => {
-    trial.state = { status: 'canceled', periodDaysRemaining: 5 };
-    renderSidebar();
-    expect(screen.getByText('Cancelada, no se renovará. Quedan 5 días de servicio.')).toBeVisible();
+  it('shows the remaining service time when the subscription was canceled', async () => {
+    renderSidebar('canceled', 5);
+    expect(await screen.findByText('Cancelada, no se renovará. Quedan 5 días de servicio.')).toBeVisible();
   });
 
-  it('shows the last day message when one day of service is left', () => {
-    trial.state = { status: 'canceled', periodDaysRemaining: 1 };
-    renderSidebar();
-    expect(screen.getByText('Cancelada, no se renovará. Hoy es el último día de servicio.')).toBeVisible();
+  it('shows the last day message when one day of service is left', async () => {
+    renderSidebar('canceled', 1);
+    expect(await screen.findByText('Cancelada, no se renovará. Hoy es el último día de servicio.')).toBeVisible();
   });
 });

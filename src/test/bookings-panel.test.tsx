@@ -303,6 +303,8 @@ const baseMessage: MessageViewModel = {
   type: 'booking_event',
   text: '',
   mediaUrl: null,
+  sources: [],
+  confidence: null,
   status: null,
   createdAt: new Date('2026-11-03T15:00:00Z'),
 };

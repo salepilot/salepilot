@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw';
 import type { components } from '@/shared/api';
+import { consumeMockInvitation, getMockAuthUser, MOCK_INVITATION_MEMBER_TOKEN, MOCK_INVITATION_TOKEN } from './authHandlers';
 import { db } from './db';
 import { MOCK_CURRENT_USER_ID } from './fixtures/team';
 
@@ -145,6 +146,24 @@ export const contactsTeamHandlers = [
     };
     db.teamInvitations = [invitation, ...db.teamInvitations];
     return HttpResponse.json({ invitationId: invitation.id, email, role: invitation.role, createdAt: invitation.createdAt }, { status: 201 });
+  }),
+
+  // POST /team/invitations/accept: quien ya tiene cuenta acepta con su sesión. Todo caso inválido es el mismo 404.
+  http.post('/api/v1/team/invitations/accept', async ({ request }) => {
+    if (!getMockAuthUser()) return error(401, 'unauthenticated', 'No hay una sesión activa.', 'req_401');
+    const body = (await request.json().catch(() => null)) as { invitationToken?: unknown } | null;
+    const token = body?.invitationToken;
+    if (typeof token !== 'string' || token.length === 0 || token.length > 200) {
+      return error(422, 'validation_failed', 'Verifica los campos ingresados en el formulario.', 'req_422', {
+        field: 'invitationToken',
+        error: 'Este campo es obligatorio.',
+      });
+    }
+    if (token === MOCK_INVITATION_MEMBER_TOKEN) {
+      return error(409, 'already_member', 'Esa persona ya es integrante del equipo.', 'req_409_member');
+    }
+    const joined = token === MOCK_INVITATION_TOKEN ? consumeMockInvitation() : null;
+    return joined ? HttpResponse.json(joined) : notFound('Invitación');
   }),
 
   http.post('/api/v1/team/invitations/:id/resend', ({ params }) => {

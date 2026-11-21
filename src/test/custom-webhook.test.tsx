@@ -35,9 +35,16 @@ const renderWithProviders = (ui: React.ReactElement, path = '/channels') => {
   );
 };
 
+/** Primer paso del alta: se elige el tipo de integración antes de ver los proveedores. */
+const chooseCategory = (name: RegExp) => {
+  fireEvent.click(screen.getByRole('button', { name }));
+};
+
 const openWebhookStep = () => {
+  chooseCategory(/conexión propia/i);
   fireEvent.click(screen.getByRole('radio', { name: /webhook personalizado/i }));
-  fireEvent.click(screen.getByRole('button', { name: /continuar con el proveedor/i }));
+  // El webhook no sale al proveedor: pasa a su segundo paso con el botón «Continuar».
+  fireEvent.click(screen.getByRole('button', { name: /^continuar$/i }));
 };
 
 const fillWebhook = (url = URL_OK, secret = SECRET) => {
@@ -72,6 +79,7 @@ describe('Feature: webhook propio (dirección y secreto del negocio)', () => {
       const navigateTo = vi.fn();
       renderWithProviders(<ConnectIntegrationDialog isOpen onClose={vi.fn()} navigateTo={navigateTo} />);
 
+      chooseCategory(/tienda en línea/i);
       fireEvent.click(screen.getByRole('button', { name: /continuar con el proveedor/i }));
 
       await waitFor(() => expect(navigateTo).toHaveBeenCalledTimes(1));

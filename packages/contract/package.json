@@ -1,0 +1,7 @@
+{
+  "name": "@salepilot/contract",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Tipos generados desde api/openapi.yaml. No se editan a mano: se regeneran con npm run gen:api.",
+  "types": "./src/schema.d.ts"
+}

@@ -9,8 +9,23 @@ export class MockRealtimeClient implements RealtimeClient {
     return this._status;
   }
 
+  private statusListeners: Set<(status: ConnectionStatus) => void> = new Set();
+
+  onStatusChange(listener: (status: ConnectionStatus) => void): () => void {
+    this.statusListeners.add(listener);
+    return () => {
+      this.statusListeners.delete(listener);
+    };
+  }
+
+  private setStatus(next: ConnectionStatus) {
+    if (this._status === next) return;
+    this._status = next;
+    this.statusListeners.forEach((listener) => listener(next));
+  }
+
   connect(): void {
-    this._status = 'connected';
+    this.setStatus('connected');
     // Emit periodic mock messages or events for testing/development
     if (!this.intervalId) {
       this.intervalId = window.setInterval(() => {
@@ -87,7 +102,7 @@ export class MockRealtimeClient implements RealtimeClient {
   }
 
   disconnect(): void {
-    this._status = 'disconnected';
+    this.setStatus('disconnected');
     if (this.intervalId) {
       window.clearInterval(this.intervalId);
       this.intervalId = null;

@@ -54,10 +54,10 @@ export const DeleteContactDataDialog: React.FC<DeleteContactDataDialogProps> = (
           <>
             <div role="status" className="p-4 bg-[var(--color-success-bg)] text-[var(--color-success-text)] rounded-xl flex items-center gap-2">
               <Icon name="CircleCheck" size={18} />
-              <p className="font-medium text-xs">{t('contacts.erasure.done')}</p>
+              <p className="font-medium text-sm">{t('contacts.erasure.done')}</p>
             </div>
-            <div className="flex justify-end pt-3 border-t border-[var(--color-border)]">
-              <Button variant="primary" size="sm" onClick={handleClose}>
+            <div className="flex flex-col gap-2 pt-3 border-t border-[var(--color-border)] sm:flex-row sm:justify-end">
+              <Button variant="primary" onClick={handleClose}>
                 <Icon name="Check" size={14} />
                 <span>{t('common.close')}</span>
               </Button>
@@ -67,20 +67,20 @@ export const DeleteContactDataDialog: React.FC<DeleteContactDataDialogProps> = (
           <>
             <div className="p-3 bg-[var(--color-warning-bg)] text-[var(--color-warning-text)] rounded-xl flex items-start gap-2.5">
               <Icon name="TriangleAlert" size={20} className="shrink-0 mt-0.5" />
-              <div className="text-xs space-y-1">
+              <div className="text-sm space-y-1">
                 <p className="font-semibold">{t('contacts.erasure.warningTitle')}</p>
                 <p>{t('contacts.erasure.warningBody', { name: contact.name })}</p>
               </div>
             </div>
 
-            <p className="text-xs text-[var(--color-text-muted)]">{t('contacts.erasure.retention')}</p>
+            <p className="text-sm text-[var(--color-text-muted)]">{t('contacts.erasure.retention')}</p>
 
-            <div className="flex justify-end gap-2 pt-3 border-t border-[var(--color-border)]">
-              <Button variant="outline" size="sm" onClick={handleClose}>
+            <div className="flex flex-col gap-2 pt-3 border-t border-[var(--color-border)] sm:flex-row sm:justify-end">
+              <Button variant="outline" onClick={handleClose}>
                 <Icon name="X" size={14} />
                 <span>{t('contacts.erasure.cancel')}</span>
               </Button>
-              <Button variant="danger" size="sm" onClick={() => setStep(2)}>
+              <Button variant="danger" onClick={() => setStep(2)}>
                 <Icon name="ArrowRight" size={14} />
                 <span>{t('contacts.erasure.next')}</span>
               </Button>
@@ -88,7 +88,7 @@ export const DeleteContactDataDialog: React.FC<DeleteContactDataDialogProps> = (
           </>
         ) : (
           <>
-            <div className="p-3 bg-[var(--color-danger-bg)] text-[var(--color-danger-text)] rounded-xl text-xs space-y-2">
+            <div className="p-3 bg-[var(--color-danger-bg)] text-[var(--color-danger-text)] rounded-xl text-sm space-y-2">
               <p className="font-semibold">{t('contacts.erasure.step2Title')}</p>
               <p>{t('contacts.erasure.step2Body', { name: contact.name, keyword })}</p>
             </div>
@@ -98,26 +98,24 @@ export const DeleteContactDataDialog: React.FC<DeleteContactDataDialogProps> = (
                 value={confirmationInput}
                 onChange={(event) => setConfirmationInput(event.target.value)}
                 placeholder={t('contacts.erasure.placeholder')}
-                className="text-xs"
                 autoComplete="off"
                 autoFocus
               />
             </FormField>
 
             {errorMsg && (
-              <p role="alert" className="text-xs text-[var(--color-danger-text)]">
+              <p role="alert" className="text-sm text-[var(--color-danger-text)]">
                 {errorMsg}
               </p>
             )}
 
-            <div className="flex justify-end gap-2 pt-3 border-t border-[var(--color-border)]">
-              <Button variant="outline" size="sm" onClick={() => setStep(1)}>
+            <div className="flex flex-col gap-2 pt-3 border-t border-[var(--color-border)] sm:flex-row sm:justify-end">
+              <Button variant="outline" onClick={() => setStep(1)}>
                 <Icon name="ArrowLeft" size={14} />
                 <span>{t('contacts.erasure.back')}</span>
               </Button>
               <Button
                 variant="danger"
-                size="sm"
                 disabled={confirmationInput.trim() !== keyword}
                 isLoading={eraseMutation.isPending}
                 onClick={() => void handleErase()}

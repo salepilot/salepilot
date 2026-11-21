@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useTranslation } from '@/shared/i18n';
 import { authPath } from '@/shared/navigation';
 import { CookieConsentManager } from '@/shared/consent/CookieConsentManager';
+import { AiTrustSection } from './landing/AiTrustSection';
 import { BentoGridFeatures } from './landing/BentoGridFeatures';
 import { FaqSection } from './landing/FaqSection';
 import { FinalCtaBanner } from './landing/FinalCtaBanner';
@@ -34,6 +35,7 @@ export const MarketingLandingPage = () => {
         <HeroSection />
         <MetricsGrid />
         <BentoGridFeatures />
+        <AiTrustSection />
         <WorkflowSection />
         <RoiCalculator />
         <FaqSection />

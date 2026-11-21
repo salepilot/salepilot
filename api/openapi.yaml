@@ -20,6 +20,10 @@ paths:
       operationId: authLogin
       x-roles: [public]
       x-consumer: "Front: pantalla Acceso, paso contraseña; API: autentica correo y contraseña."
+      description: >
+        PROPUESTA 0.4.2 (ajustable, aprobada 2026-11-18): tras 5 contraseñas incorrectas para un mismo correo en
+        15 minutos responde 429 `AUTH_RATE_LIMITED` con `Retry-After`. Se cuenta igual para correos con y sin
+        cuenta, así que no revela si el correo existe. Entrar con código sigue disponible.
       security: []
       requestBody:
         required: true
@@ -61,8 +65,12 @@ paths:
                 code: unauthenticated
                 message: No fue posible iniciar sesión con esos datos.
                 requestId: req_auth_401_example
+        '403':
+          $ref: '#/components/responses/AccountNotOperationalError'
         '422':
           $ref: '#/components/responses/422Error'
+        '429':
+          $ref: '#/components/responses/AuthRateLimitedError'
 
   # ---------------------------------------------------------------------------
   # PASSKEYS (FASE 2) — PROPUESTA 0.3, requiere WEBAUTHN_RP_ID/RP_NAME/ORIGINS
@@ -614,7 +622,7 @@ paths:
 
   /auth/signup/complete:
     post:
-      summary: Completar registro y crear el primer negocio
+      summary: Completar registro y crear el primer negocio (o unirse por invitación)
       operationId: authCompleteSignup
       x-roles: [public]
       x-consumer: "Front: pantalla Registro, paso Datos del negocio; API: crea usuario, negocio, owner y prueba, y crea sesión."
@@ -631,7 +639,7 @@ paths:
           application/json:
             schema:
               type: object
-              required: [fullName, businessName, acceptTerms]
+              required: [fullName, acceptTerms]
               properties:
                 fullName:
                   type: string
@@ -642,7 +650,17 @@ paths:
                   type: string
                   minLength: 1
                   maxLength: 160
+                  description: Obligatorio sin `invitationToken` (422 si falta); con él se ignora, porque no se crea negocio.
                   example: Modas Medellín
+                invitationToken:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                  description: >
+                    PROPUESTA 0.4.1, aprobada 2026-11-18. Valor opaco del correo de invitación. No crea negocio:
+                    crea la pertenencia con el rol invitado. El correo verificado debe ser el invitado; si no,
+                    422 en este campo.
+                  example: inv_token_abc123
                 acceptTerms:
                   type: boolean
                   const: true
@@ -687,7 +705,7 @@ paths:
 
   /auth/google/start:
     get:
-      summary: Iniciar autenticación con Google
+      summary: Iniciar autenticación con Google (cookie de enlace del state, PROPUESTA 0.4.4, aprobada 2026-11-18)
       operationId: authGoogleStart
       x-roles: [public]
       x-consumer: "Front: pantalla Acceso o Registro, acción Continuar con Google; API: inicia OAuth con intent."
@@ -709,6 +727,14 @@ paths:
                 type: string
                 format: uri
                 example: https://accounts.google.com/o/oauth2/v2/auth?client_id=example
+            Set-Cookie:
+              description: >
+                PROPUESTA 0.4.4. Cookie `__Host-oauth_state` (HttpOnly, Secure, SameSite=Lax, Path=/, sin Domain,
+                10 minutos) que liga el `state` a este navegador; el callback la exige y la borra. Evita que otra
+                persona inicie el flujo y haga que la víctima lo termine.
+              schema:
+                type: string
+                example: __Host-oauth_state=<opaque>; Max-Age=600; Path=/; Secure; HttpOnly; SameSite=Lax
         '502':
           $ref: '#/components/responses/AuthProviderError'
 
@@ -902,6 +928,8 @@ paths:
                     example: 900
         '401':
           $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/AccountNotOperationalError'
 
   /auth/logout:
     post:
@@ -1076,6 +1104,14 @@ paths:
       responses:
         '200':
           description: URL de autorización para navegar al proveedor; no es un token de SalePilot.
+          headers:
+            Set-Cookie:
+              description: >
+                PROPUESTA 0.4.4. Misma cookie `__Host-oauth_state` que `/auth/google/start`. El navegador debe
+                recibirla (fetch con credenciales) antes de navegar a `authorizationUrl`.
+              schema:
+                type: string
+                example: __Host-oauth_state=<opaque>; Max-Age=600; Path=/; Secure; HttpOnly; SameSite=Lax
           content:
             application/json:
               schema:
@@ -1394,7 +1430,7 @@ paths:
   # ---------------------------------------------------------------------------
   /orders/{id}/status:
     patch:
-      summary: Cambiar el estado de un pedido (PROPUESTA 0.2.0, pendiente de aprobación)
+      summary: Cambiar el estado de un pedido (PROPUESTA 0.2.0, aprobada 2026-11-18)
       description: >
         Transiciones permitidas: pending_confirmation -> confirmed | cancelled; confirmed -> preparing | cancelled;
         preparing -> shipped | cancelled; shipped -> delivered. Cancelar solo owner y admin. Cualquier otra
@@ -1445,7 +1481,7 @@ paths:
 
   /orders/{id}/shipment:
     post:
-      summary: Crear la guía de envío de un pedido con una transportadora conectada (PROPUESTA 0.3.0, pendiente de aprobación técnica)
+      summary: Crear la guía de envío de un pedido con una transportadora conectada (PROPUESTA 0.3.0, aprobada 2026-11-18)
       description: >
         El servidor pide la guía a la transportadora, guarda el número de guía y el enlace de seguimiento y devuelve el
         pedido con `shipment`. Solo pedidos confirmados o en preparación y con dirección de envío; un pedido que ya
@@ -1493,7 +1529,7 @@ paths:
 
   /orders/{id}/invoice:
     post:
-      summary: Emitir la factura electrónica de un pedido con el proveedor conectado (PROPUESTA 0.3.0, pendiente de aprobación técnica)
+      summary: Emitir la factura electrónica de un pedido con el proveedor conectado (PROPUESTA 0.3.0, aprobada 2026-11-18)
       description: >
         El servidor envía el pedido al proveedor de facturación, guarda el número y el enlace del documento y devuelve
         el pedido con `invoice`. Solo pedidos con pago aprobado (`paymentStatus: paid`); un pedido ya facturado
@@ -1581,7 +1617,7 @@ paths:
                     type: [string, "null"]
 
     post:
-      summary: Crear un contacto (PROPUESTA 0.2.0, pendiente de aprobación)
+      summary: Crear un contacto (PROPUESTA 0.2.0, aprobada 2026-11-18)
       operationId: createContact
       x-roles: [owner, admin, agent]
       requestBody:
@@ -1639,7 +1675,7 @@ paths:
           $ref: '#/components/responses/404Error'
 
     patch:
-      summary: Editar etiquetas y notas de un contacto (PROPUESTA 0.2.0, pendiente de aprobación)
+      summary: Editar etiquetas y notas de un contacto (PROPUESTA 0.2.0, aprobada 2026-11-18)
       operationId: updateContact
       x-roles: [owner, admin, agent]
       parameters:
@@ -1785,6 +1821,321 @@ paths:
         '404':
           $ref: '#/components/responses/404Error'
 
+  /orders/{id}/payment-link:
+    post:
+      summary: Generar un enlace de pago para un pedido (cobro en conversación)
+      description: >
+        Crea un enlace de pago alojado en la pasarela del negocio y lo devuelve para ofrecerlo dentro del
+        chat. El front nunca captura datos de tarjeta ni decide el resultado. Solo admite pedidos con
+        `paymentStatus` en `pending`, `authorized`, `failed` o `expired`; un pedido ya pagado responde 409
+        `already_paid`; cualquier otro estado (contra entrega, reembolsado, cancelado o entregado) responde
+        409 `order_not_eligible`. Cuando la pasarela confirma el pago, el servidor actualiza el pedido y
+        emite el aviso `Message.orderEvent` con `kind: payment_changed` en la conversación de origen; el bot
+        no confirma ventas.
+      operationId: createOrderPaymentLink
+      x-roles: [owner, admin, agent]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: ord_9001
+      responses:
+        '201':
+          description: Enlace de pago creado; incluye el pedido actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderPaymentLink'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /orders/{id}/refund:
+    post:
+      summary: Pedir a la pasarela el reembolso, total o parcial, de un pedido pagado en línea (PROPUESTA 0.4.9)
+      description: |
+        Solo owner y admin. El pedido debe estar `paid` o `partially_refunded` y haberse pagado por la pasarela del negocio.
+        Sin `amountCop` se reembolsa todo lo que queda por devolver; con `amountCop`, esa parte (en pesos enteros, de 1 hasta
+        `refundableCop`). El servidor decide el tope: lo ya devuelto o en curso se descuenta de forma atómica, así que dos
+        peticiones a la vez no pueden devolver más de lo cobrado (409 `refund_exceeds_balance`, con `details.refundableCop`).
+        `reason` es obligatorio (queda en el historial para auditoría). `Idempotency-Key` es obligatoria: repetir la misma clave
+        con los mismos datos devuelve el mismo reembolso sin volver a llamar a la pasarela; la misma clave con otros datos es
+        409 `idempotency_key_reused`.
+
+        **El estado del pedido no cambia aquí.** El reembolso nace `requested`. Un reembolso total pasa a `confirmed` cuando la
+        pasarela confirma la anulación por su webhook (el servidor la confirma consultándola) y el pedido a `refunded`. Un
+        reembolso parcial no tiene un aviso verificable de la pasarela: queda `requested` hasta que el **owner** lo confirme en
+        `/orders/{id}/refunds/{refundId}/resolution` tras comprobarlo en el panel de la pasarela; entonces el pedido pasa a
+        `partially_refunded` (o `refunded` si ya se devolvió todo). Mientras está `requested` el monto sigue reservado.
+
+        Errores: 409 `not_refundable` (no se pagó en línea o ya está reembolsado por completo), 409 `refund_limit_reached` (tope de
+        reembolsos por pedido), 422 `refund_rejected` (la pasarela no aceptó anular ese medio de pago o ese monto),
+        422 `payment_not_configured`, 429, 502 `payment_provider_error` (la pasarela no respondió: el reembolso queda
+        `requested` sin saber si llegó; **no se reintenta solo**, el owner lo resuelve tras revisar la pasarela).
+      operationId: requestOrderRefund
+      x-roles: [owner, admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: ord_9001
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 8
+            maxLength: 200
+            example: refund_9f2c1a7e44b0
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderRefundInput'
+      responses:
+        '202':
+          description: Reembolso pedido a la pasarela; el resultado se confirma después
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentRefundRequest'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+        '429':
+          $ref: '#/components/responses/429Error'
+        '502':
+          description: La pasarela no respondió (code payment_provider_error)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+  /orders/{id}/refunds:
+    get:
+      summary: Historial de reembolsos de un pedido y lo que aún se puede devolver (PROPUESTA 0.4.9)
+      description: |
+        Solo owner y admin. `refundableCop` es lo que queda por devolver (cobrado menos lo confirmado y lo reservado por
+        reembolsos en curso); 0 si el pedido no se pagó en línea. Sin datos personales.
+      operationId: listOrderRefunds
+      x-roles: [owner, admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: ord_9001
+      responses:
+        '200':
+          description: Reembolsos del pedido, los más recientes primero
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [refundableCop, items]
+                properties:
+                  refundableCop:
+                    type: integer
+                    minimum: 0
+                    example: 150000
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/OrderRefund'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+
+  /orders/{id}/refunds/{refundId}/resolution:
+    post:
+      summary: El owner confirma o descarta un reembolso en curso (PROPUESTA 0.4.9)
+      description: |
+        Solo owner (el admin puede pedir el reembolso pero no cerrarlo: separación de funciones). `confirmed`: la persona
+        comprobó en el panel de la pasarela que el dinero se devolvió; el pedido pasa a `partially_refunded` o `refunded` y los
+        totales del contacto se recalculan. `rejected`: no se devolvió; el monto reservado se libera. Solo un reembolso
+        `requested` se puede resolver (409 `not_refundable` en otro caso); repetir el mismo resultado es idempotente.
+      operationId: resolveOrderRefund
+      x-roles: [owner]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: ord_9001
+        - name: refundId
+          in: path
+          required: true
+          schema:
+            type: string
+            example: rfd_01J9ZK3Q8M
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [outcome]
+              properties:
+                outcome:
+                  type: string
+                  enum: [confirmed, rejected]
+      responses:
+        '200':
+          description: Reembolso resuelto
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderRefund'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+
+  /payments/incidents:
+    get:
+      summary: Listar incidentes de pago que requieren revisión (PROPUESTA 0.4.8)
+      description: |
+        Dinero que llegó y no encaja con un pedido: un pedido cancelado que se pagó con un enlace que seguía vigente
+        (`paid_on_cancelled`), un segundo cobro de un pedido ya pagado (`duplicate_payment`), un evento con monto o moneda
+        distintos (`amount_mismatch`) o una transacción que la pasarela no confirmó (`unconfirmed`). Solo owner y admin.
+        No trae datos personales: solo ids, número de pedido, referencia e identificador de la transacción en la pasarela.
+      operationId: listPaymentIncidents
+      x-roles: [owner, admin]
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/PaymentIncidentStatus'
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: Lista paginada de incidentes, los más recientes primero
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PaymentIncident'
+                  nextCursor:
+                    type: [string, "null"]
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+
+  /payments/incidents/{id}/refund:
+    post:
+      summary: Pedir a la pasarela el reembolso de la transacción de un incidente (PROPUESTA 0.4.8)
+      description: |
+        Solo owner y admin, y solo para `paid_on_cancelled` y `duplicate_payment` (409 `not_refundable` en otro caso o si ya
+        está resuelto). Pide a la pasarela anular esa transacción completa (se registra con el mismo historial y tope que los
+        reembolsos del pedido, así que no puede devolver más de lo cobrado) y marca el incidente `refund_requested`; responde
+        202 y es idempotente por incidente. Resolver el incidente de otra forma (por ejemplo, un reembolso hecho fuera de SalePilot) es
+        `/payments/incidents/{id}/resolve`.
+      operationId: requestPaymentIncidentRefund
+      x-roles: [owner, admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: pin_01J9ZK3Q8M
+      responses:
+        '202':
+          description: Reembolso pedido a la pasarela
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentRefundRequest'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+        '502':
+          description: La pasarela no respondió (code payment_provider_error)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+  /payments/incidents/{id}/resolve:
+    post:
+      summary: Marcar un incidente de pago como resuelto (PROPUESTA 0.4.8)
+      description: |
+        Solo owner y admin. Idempotente, un incidente ya resuelto se devuelve tal cual.
+      operationId: resolvePaymentIncident
+      x-roles: [owner, admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: pin_01J9ZK3Q8M
+      responses:
+        '200':
+          description: Incidente resuelto
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentIncident'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+
   # ---------------------------------------------------------------------------
   # CONFIGURACIÓN DEL BOT
   # ---------------------------------------------------------------------------
@@ -1804,9 +2155,11 @@ paths:
     put:
       summary: Actualizar configuración del bot
       description: >
-        Guarda la configuración del bot. Envía `If-Match` con la versión que la persona vio
-        (`v3` o `"v3"`). Si otra persona guardó antes, el servidor responde 409 `version_conflict`
-        y no aplica el cambio.
+        Guarda y publica la configuración del bot de una vez (borrador y publicada quedan iguales y se crea una versión).
+        Envía `If-Match` con la versión publicada que la persona vio (`v3` o `"v3"`). Si otra persona publicó antes, el
+        servidor responde 409 `version_conflict` y no aplica el cambio. 422 con `details.fields` si la configuración no es
+        válida o está incompleta. El estado de aprobación de las plantillas de WhatsApp lo fija el servidor: lo que llegue
+        en `whatsappTemplates[].status` se ignora.
       operationId: updateBotConfig
       x-roles: [owner, admin]
       parameters:
@@ -1839,6 +2192,8 @@ paths:
           $ref: '#/components/responses/403Error'
         '409':
           $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
 
   # ---------------------------------------------------------------------------
   # BORRADOR, PUBLICACIÓN E HISTORIAL DEL BOT - PROPUESTA 0.3.2 (patrón P11, aprobada 2026-11-06)
@@ -2020,7 +2375,7 @@ paths:
           $ref: '#/components/responses/422Error'
 
   # ---------------------------------------------------------------------------
-  # ESTADO Y MÉTRICAS DEL BOT - PROPUESTA 0.3.1, pendiente de aprobación técnica
+  # ESTADO Y MÉTRICAS DEL BOT - PROPUESTA 0.3.1, aprobada 2026-11-18
   # ---------------------------------------------------------------------------
   /bot/status:
     get:
@@ -2083,7 +2438,7 @@ paths:
                 $ref: '#/components/schemas/BotMetrics'
 
   # ---------------------------------------------------------------------------
-  # SIMULADOR DEL BOT CON IA - PROPUESTA 0.2.0, pendiente de aprobación de negocio y técnica
+  # SIMULADOR DEL BOT CON IA - PROPUESTA 0.2.0, aprobada 2026-11-18
   # ---------------------------------------------------------------------------
   /bot-config/simulate:
     post:
@@ -2146,7 +2501,7 @@ paths:
           $ref: '#/components/responses/409Error'
 
   # ---------------------------------------------------------------------------
-  # MI TIENDA (PANEL) - PROPUESTA 0.2.0, pendiente de aprobación de negocio y técnica
+  # MI TIENDA (PANEL) - PROPUESTA 0.2.0, aprobada 2026-11-18
   # ---------------------------------------------------------------------------
   /store-settings:
     get:
@@ -2223,6 +2578,26 @@ paths:
           $ref: '#/components/responses/403Error'
         '422':
           $ref: '#/components/responses/422Error'
+
+    get:
+      summary: Ver la copia del RUT (redirige a una dirección temporal)
+      description: |
+        Añadido 2026-11-18 (decisión de ciberseguridad y Ley 1581): el RUT es un documento tributario y se guarda en una
+        carpeta privada. `rutFileUrl` apunta a esta operación, que exige sesión de propietario o administrador y responde
+        302 con una dirección firmada que vence en 5 minutos. 404 si el negocio no subió ninguno.
+      operationId: downloadStoreRut
+      x-roles: [owner, admin]
+      responses:
+        '302':
+          description: Redirección a la dirección temporal del archivo
+          headers:
+            Location:
+              schema:
+                type: string
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
 
   /store-settings/publish:
     post:
@@ -2816,6 +3191,52 @@ paths:
         '422':
           $ref: '#/components/responses/422Error'
 
+  /store-settings/delivery-options:
+    get:
+      summary: Obtener las opciones de entrega de la tienda
+      description: |
+        PROPUESTA 0.4.6 (aprobada 2026-11-18). Las define el negocio; ningún costo ni plazo se inventa (sin opciones, la
+        lista va vacía). El servidor aplica el envío gratis de `/store-settings/purchase-rules` sobre estos costos.
+      operationId: getStoreDeliveryOptions
+      x-roles: [owner, admin]
+      responses:
+        '200':
+          description: Opciones vigentes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreDeliveryOptions'
+        '403':
+          $ref: '#/components/responses/403Error'
+    put:
+      summary: Guardar las opciones de entrega de la tienda
+      description: |
+        PROPUESTA 0.4.6 (aprobada 2026-11-18). Reemplaza la lista completa: hasta 5 opciones. Las que llegan sin `id` reciben
+        uno nuevo; conservar el `id` mantiene vigentes los borradores de checkout que ya la eligieron. Montos en pesos
+        enteros, de 0 a 100.000.000. Como el resto de `/store-settings`, escribir exige un plan vigente (402) y cada guardado
+        sube la versión de la configuración. La publicación exige al menos una opción activa (`delivery_method`).
+      operationId: updateStoreDeliveryOptions
+      x-roles: [owner, admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreDeliveryOptionsInput'
+      responses:
+        '200':
+          description: Opciones guardadas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreDeliveryOptions'
+        '402':
+          $ref: '#/components/responses/402Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
   /store-settings/payments/manual:
     put:
       summary: Guardar los métodos de pago manuales (transferencia y contra entrega)
@@ -2843,7 +3264,7 @@ paths:
           $ref: '#/components/responses/422Error'
 
   # ---------------------------------------------------------------------------
-  # AGENDA Y RESERVAS (PANEL) - PROPUESTA 0.3.0, pendiente de aprobación de negocio y técnica
+  # AGENDA Y RESERVAS (PANEL) - PROPUESTA 0.3.0, aprobada 2026-11-18
   # El servidor es la fuente de verdad: calcula la disponibilidad, valida cada horario y decide el estado de la
   # reserva. Todas las operaciones responden 402 `feature_not_in_plan` si el plan no incluye reservas.
   # ---------------------------------------------------------------------------
@@ -3670,6 +4091,60 @@ paths:
           $ref: '#/components/responses/404Error'
         '422':
           $ref: '#/components/responses/422Error'
+        '502':
+          description: El proveedor de canales no está configurado o no respondió (code provider_error).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example:
+                code: provider_error
+                message: No pudimos iniciar la conexión con el proveedor. Inténtalo de nuevo.
+                requestId: req_502
+
+  /channels/connect/callback:
+    get:
+      summary: Recibir el retorno de autorización del proveedor de un canal
+      description: >
+        Dirección a la que el proveedor (Meta) devuelve a la persona tras autorizar. No usa sesión: se autentica con
+        el parámetro state, aleatorio, de un solo uso y de 10 minutos, ligado al negocio y a la persona que inició la
+        conexión con createChannelConnectSession. El servidor cambia code por el token, lo guarda cifrado por campo y
+        redirige (302) al panel a /channels?connected={channelId}, o a /channels?error={code} con un valor de
+        ChannelConnectErrorCode. Nunca agrega tokens, mensajes del proveedor ni datos personales a la dirección.
+      operationId: completeChannelConnect
+      x-roles: [public]
+      x-consumer: "API: la dirección de retorno registrada en la app de Meta; el front solo ve /channels?connected= o ?error=."
+      security: []
+      parameters:
+        - name: code
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Código de autorización del proveedor; solo lo valida el API.
+        - name: state
+          in: query
+          required: false
+          schema:
+            type: string
+          description: State de la sesión creada por createChannelConnectSession.
+        - name: error
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Error devuelto por el proveedor (por ejemplo, la persona canceló).
+      responses:
+        '302':
+          description: >
+            Redirige al panel a /channels?connected={channelId} si el canal quedó conectado, o a
+            /channels?error={code} (access_denied, provider_unavailable, state_mismatch, session_expired o
+            plan_limit_reached). Nunca devuelve un cuerpo con detalles.
+          headers:
+            Location:
+              schema:
+                type: string
+                example: https://app.ejemplo.co/channels?connected=chn_wa01
 
   /channels/{id}:
     patch:
@@ -3899,7 +4374,7 @@ paths:
 
   /integrations/credentials:
     post:
-      summary: Crear una integración de transportadora o de facturación electrónica con credenciales del negocio (PROPUESTA 0.3.0, pendiente de aprobación técnica)
+      summary: Crear una integración de transportadora o de facturación electrónica con credenciales del negocio (PROPUESTA 0.3.0, aprobada 2026-11-18)
       description: |
         Estos proveedores no usan OAuth de SalePilot: el negocio aporta las credenciales de su cuenta con el proveedor.
         Las credenciales son **de solo escritura**: el servidor las valida contra el proveedor antes de guardarlas, las
@@ -4035,7 +4510,7 @@ paths:
 
   /team/invitations:
     get:
-      summary: Listar invitaciones del equipo (PROPUESTA 0.2.0, pendiente de aprobación)
+      summary: Listar invitaciones del equipo (PROPUESTA 0.2.0, aprobada 2026-11-18)
       operationId: listTeamInvitations
       x-roles: [owner, admin]
       responses:
@@ -4092,6 +4567,90 @@ paths:
                     type: string
                   createdAt:
                     type: string
+        '402':
+          description: >
+            El plan no admite más integrantes (code plan_limit_reached, details.metric seats).
+            Cuentan los integrantes activos y las invitaciones pendientes vigentes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example:
+                code: plan_limit_reached
+                message: Has alcanzado el límite de integrantes de tu plan actual.
+                details:
+                  metric: seats
+                  currentUsage: 5
+                  planLimit: 5
+                requestId: req_err_402_seats
+        '403':
+          $ref: '#/components/responses/403Error'
+        '409':
+          description: El correo ya es integrante del negocio (already_member) o ya tiene una invitación vigente (invitation_pending).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example:
+                code: invitation_pending
+                message: Ese correo ya tiene una invitación pendiente.
+                requestId: req_err_409_invitation
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /team/invitations/accept:
+    post:
+      summary: Aceptar una invitación estando autenticado (PROPUESTA 0.4.1, aprobada 2026-11-18)
+      operationId: acceptTeamInvitation
+      x-roles: [owner, admin, agent, viewer]
+      x-consumer: "Front: pantalla Aceptar invitación; API: crea la pertenencia con el rol invitado."
+      description: >
+        Para una persona que ya tiene cuenta. El correo de la sesión debe ser el invitado. Una invitación
+        desconocida, vencida, revocada, ya usada o de otro correo responde siempre 404 not_found, sin
+        revelar cuál fue el caso. La persona pasa al negocio con POST /auth/switch-tenant. Quien no tiene
+        cuenta se registra con `invitationToken` en POST /auth/signup/complete.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [invitationToken]
+              properties:
+                invitationToken:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                  description: Valor opaco que viaja en el enlace del correo de invitación.
+      responses:
+        '200':
+          description: Invitación aceptada
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [tenantId, role]
+                properties:
+                  tenantId:
+                    type: string
+                    example: ten_8811
+                  role:
+                    type: string
+                    enum: [admin, agent, viewer]
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          description: La persona ya es integrante de ese negocio (code already_member).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example:
+                code: already_member
+                message: Esa persona ya es integrante del equipo.
+                requestId: req_err_409_member
+        '422':
+          $ref: '#/components/responses/422Error'
 
   /team/invitations/{id}:
     delete:
@@ -4110,12 +4669,26 @@ paths:
           description: Invitación revocada
         '404':
           $ref: '#/components/responses/404Error'
+        '409':
+          description: La invitación ya no está pendiente (code invitation_not_pending).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example:
+                code: invitation_not_pending
+                message: Esa invitación ya no está pendiente.
+                requestId: req_err_409_not_pending
 
   /team/invitations/{id}/resend:
     post:
       summary: Reenviar una invitación pendiente y renovar su vigencia (PROPUESTA 0.2.0)
       operationId: resendTeamInvitation
       x-roles: [owner, admin]
+      description: >
+        Genera un enlace nuevo (el anterior deja de servir) y renueva la vigencia. Admite invitaciones
+        vencidas; una invitación aceptada o revocada responde 409 invitation_not_pending. Reenviar una
+        vencida vuelve a ocupar un cupo (402 plan_limit_reached). Espera mínima entre reenvíos: 429.
       parameters:
         - name: id
           in: path
@@ -4130,10 +4703,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TeamInvitation'
+        '402':
+          $ref: '#/components/responses/402Error'
         '404':
           $ref: '#/components/responses/404Error'
         '409':
           $ref: '#/components/responses/409Error'
+        '429':
+          $ref: '#/components/responses/429Error'
 
   /team/members/{id}:
     patch:
@@ -4163,6 +4740,10 @@ paths:
                 availability:
                   type: string
                   enum: [available, busy, offline]
+      description: >
+        Envía al menos un campo (si no, 422). Un admin solo gestiona agentes y visualizadores; nadie asigna
+        un rol mayor al propio ni cambia su propio rol o estado (409 self_modification). Reactivar a
+        alguien ocupa un cupo (402 plan_limit_reached). Deshabilitar cierra sus sesiones en este negocio.
       responses:
         '200':
           description: Integrante actualizado
@@ -4170,11 +4751,32 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TeamMember'
+        '402':
+          $ref: '#/components/responses/402Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          description: Autoedición (self_modification) o último owner (last_owner).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example:
+                code: last_owner
+                message: El negocio debe conservar al menos un owner.
+                requestId: req_err_409_last_owner
+        '422':
+          $ref: '#/components/responses/422Error'
 
     delete:
       summary: Eliminar o desactivar integrante del equipo
       operationId: deleteTeamMember
       x-roles: [owner, admin]
+      description: >
+        Quita la pertenencia al negocio y cierra sus sesiones en él; la cuenta de la persona y su historial
+        se conservan. Mismas reglas de jerarquía que la edición.
       parameters:
         - name: id
           in: path
@@ -4194,6 +4796,20 @@ paths:
                   message:
                     type: string
                     example: Miembro eliminado del equipo.
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          description: Autoedición (self_modification) o último owner (last_owner).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+              example:
+                code: self_modification
+                message: No puedes cambiar ni quitar tu propio acceso.
+                requestId: req_err_409_self
 
   # ---------------------------------------------------------------------------
   # MÉTRICAS Y DASHBOARD
@@ -4726,11 +5342,38 @@ paths:
   # ONBOARDING / ACTIVACIÓN
   # ---------------------------------------------------------------------------
   /onboarding/profile:
+    get:
+      summary: Obtener el perfil inicial del negocio (PROPUESTA 0.4.1, aprobada 2026-11-18)
+      operationId: getOnboardingProfile
+      x-roles: [owner, admin]
+      x-consumer: "Front: bot y Mi tienda, para sugerir valores iniciales según el sector; API: devuelve lo que el negocio respondió en el onboarding."
+      responses:
+        '200':
+          description: Perfil guardado; los campos que la persona no respondió no vienen.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sells:
+                    type: string
+                    maxLength: 120
+                  alreadySelling:
+                    type: boolean
+                  sector:
+                    type: string
+                    enum: [apparel, food, beauty_health, services, tech_home, other]
+              example:
+                sector: apparel
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
     put:
       summary: Guardar el perfil inicial del negocio
       operationId: updateOnboardingProfile
       x-roles: [owner, admin]
-      x-consumer: "Front: onboarding, paso Perfil del negocio; API: persiste perfil de venta y preferencias iniciales."
+      x-consumer: "Front: onboarding, paso Perfil del negocio (incluye el sector, PROPUESTA 0.4.1); API: persiste perfil de venta y preferencias iniciales."
       requestBody:
         required: true
         content:
@@ -4747,6 +5390,14 @@ paths:
                 alreadySelling:
                   type: boolean
                   example: true
+                sector:
+                  type: string
+                  description: |
+                    PROPUESTA 0.4.1 (ajustable). Sector del negocio (lista cerrada, opcional). Sirve para sugerir valores
+                    iniciales al bot y a la tienda; no cambia permisos, planes ni acceso, y el servidor no lo usa para decidir
+                    nada. No sustituye a `sells`, que sigue siendo texto libre. Un valor fuera de la lista responde 422.
+                  enum: [apparel, food, beauty_health, services, tech_home, other]
+                  example: apparel
                 country:
                   type: string
                   description: País disponible en v1. Código ISO 3166-1 alpha-2.
@@ -4841,6 +5492,8 @@ paths:
                 $ref: '#/components/schemas/StoreConfig'
         '404':
           $ref: '#/components/responses/StoreUnavailableError'
+        '503':
+          $ref: '#/components/responses/StoreSuspendedError'
 
   /store/categories:
     get:
@@ -5102,6 +5755,182 @@ paths:
         '422':
           $ref: '#/components/responses/422Error'
 
+  /catalog/products/images:
+    post:
+      summary: Subir una imagen de producto o categoría (PROPUESTA 0.4.3, aprobada 2026-11-18)
+      description: |
+        Se llama al guardar el producto o la categoría, no al elegir el archivo. Acepta JPG, PNG o WebP (nunca SVG
+        ni GIF), máximo 2 MB. El servidor valida el formato real del archivo, corrige la orientación, elimina los
+        metadatos (EXIF) y guarda la imagen en el almacenamiento de archivos del negocio. Devuelve la URL y las
+        dimensiones; el cliente las envía en `images` del producto o en `image` de la categoría, con su texto
+        alternativo. Archivo inválido: 422 con code `invalid_file`.
+      operationId: uploadCatalogImage
+      x-roles: [owner, admin]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Imagen recibida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogImageUpload'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /catalog/categories:
+    post:
+      summary: Crear categoría (PROPUESTA 0.4.3, aprobada 2026-11-18)
+      operationId: createCatalogCategory
+      x-roles: [owner, admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CatalogCategoryInput'
+      responses:
+        '201':
+          description: Categoría creada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogCategory'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /catalog/categories/{id}:
+    patch:
+      summary: Actualizar categoría (PROPUESTA 0.4.3, aprobada 2026-11-18)
+      operationId: updateCatalogCategory
+      x-roles: [owner, admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CatalogCategoryInput'
+      responses:
+        '200':
+          description: Categoría actualizada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogCategory'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+    delete:
+      summary: Eliminar categoría (PROPUESTA 0.4.3, aprobada 2026-11-18)
+      description: 409 `category_in_use` si todavía hay productos en la categoría; `details.productCount` dice cuántos.
+      operationId: deleteCatalogCategory
+      x-roles: [owner, admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Categoría eliminada
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+
+  /catalog/collections:
+    post:
+      summary: Crear colección (PROPUESTA 0.4.3, aprobada 2026-11-18)
+      operationId: createCatalogCollection
+      x-roles: [owner, admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CatalogCollectionInput'
+      responses:
+        '201':
+          description: Colección creada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogCollection'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /catalog/collections/{id}:
+    patch:
+      summary: Actualizar colección (PROPUESTA 0.4.3, aprobada 2026-11-18)
+      operationId: updateCatalogCollection
+      x-roles: [owner, admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CatalogCollectionInput'
+      responses:
+        '200':
+          description: Colección actualizada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogCollection'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+    delete:
+      summary: Eliminar colección (PROPUESTA 0.4.3, aprobada 2026-11-18)
+      description: Los productos solo pierden la pertenencia a la colección; no se borran.
+      operationId: deleteCatalogCollection
+      x-roles: [owner, admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Colección eliminada
+        '404':
+          $ref: '#/components/responses/404Error'
+
   /store/products:
     get:
       summary: Buscar y filtrar catálogo de productos con facets
@@ -5295,6 +6124,10 @@ paths:
   /store/carts:
     post:
       summary: Crear un carrito de compras anónimo
+      description: |
+        PROPUESTA 0.4.6 (aprobada 2026-11-18). El id del carrito es opaco y no adivinable (128 bits aleatorios) y queda
+        ligado a la tienda del host: con otro host responde 404 `not_found`. El carrito vence a los 30 días sin uso
+        (ajustable en el servidor). El servidor decide precios, impuestos y disponibilidad.
       operationId: createCart
       x-roles: [public]
       security: []
@@ -5307,10 +6140,15 @@ paths:
                 $ref: '#/components/schemas/Cart'
         '404':
           $ref: '#/components/responses/StoreUnavailableError'
+        '429':
+          $ref: '#/components/responses/StoreRateLimitedError'
 
   /store/carts/{id}:
     get:
       summary: Obtener estado actual del carrito
+      description: |
+        Usa el precio actual del catálogo y lo avisa en `warnings` (`price_changed`, `unavailable`, `insufficient_stock`);
+        el stock no bloquea la lectura. Las líneas no disponibles se muestran, pero no suman en los totales.
       operationId: getCart
       x-roles: [public]
       security: []
@@ -5372,14 +6210,32 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Cart'
+        '409':
+          description: |
+            PROPUESTA 0.4.6 (aprobada 2026-11-18). Sin existencias (code `out_of_stock`) o menos que lo pedido (code
+            `insufficient_stock`, con `details.available` = unidades que se pueden comprar de esa variante).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
         '422':
-          description: El producto tiene más de una variante y no se indicó variantId (code variant_required). El listado lleva a la ficha para elegirla.
+          description: |
+            El producto tiene más de una variante y no se indicó variantId (code variant_required; el listado lleva a la
+            ficha para elegirla), o la cantidad está fuera de 1 a 99 (code validation_failed), o el carrito ya tiene el
+            máximo de líneas (code validation_failed en `quantity`/`productId`).
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
         '404':
-          $ref: '#/components/responses/StoreUnavailableError'
+          description: |
+            PROPUESTA 0.4.6 (aprobada 2026-11-18). La tienda no está publicada (code `store_unavailable`) o el carrito no
+            existe (code `not_found`), o el producto no existe, está en borrador, archivado o sin impuesto definido
+            (code `not_found`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
 
   /store/carts/{id}/items/{itemId}:
     patch:
@@ -5418,8 +6274,28 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Cart'
+        '409':
+          description: |
+            PROPUESTA 0.4.6 (aprobada 2026-11-18). Sin existencias (code `out_of_stock`) o menos que la cantidad pedida
+            (code `insufficient_stock`, con `details.available`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '422':
+          description: La cantidad está fuera de 1 a 99 (code validation_failed). Para quitar la línea se usa DELETE.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
         '404':
-          $ref: '#/components/responses/StoreUnavailableError'
+          description: |
+            PROPUESTA 0.4.6 (aprobada 2026-11-18). La tienda no está publicada (code `store_unavailable`) o el carrito, la
+            línea o el producto no existen, venció o no se puede vender (code `not_found`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
 
     delete:
       summary: Eliminar item del carrito
@@ -5447,7 +6323,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Cart'
         '404':
-          $ref: '#/components/responses/StoreUnavailableError'
+          $ref: '#/components/responses/StoreNotFoundError'
 
   # CHECKOUT
   /store/extensions:
@@ -5468,12 +6344,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/StoreExtensionPublicList'
+          # Hasta que se puedan activar extensiones la lista va vacía (B12b).
         '404':
           $ref: '#/components/responses/StoreUnavailableError'
 
   /store/checkouts:
     post:
       summary: Iniciar borrador de checkout desde un carrito
+      description: |
+        PROPUESTA 0.4.6 (aprobada 2026-11-18). El carrito debe tener al menos una línea disponible y su subtotal con
+        impuestos debe alcanzar la compra mínima de la tienda (422 `minimum_order_not_met`, con `details.minimumOrderCop`
+        y `details.subtotalCop`). Si el carrito ya tiene un borrador abierto, se devuelve ese. El borrador vence a las
+        2 horas del último cambio (ajustable en el servidor). Nunca se reciben datos de tarjeta.
       operationId: createCheckoutDraft
       x-roles: [public]
       security: []
@@ -5496,11 +6378,29 @@ paths:
               schema:
                 $ref: '#/components/schemas/CheckoutDraft'
         '404':
-          $ref: '#/components/responses/StoreUnavailableError'
+          $ref: '#/components/responses/StoreNotFoundError'
+        '422':
+          description: |
+            El carrito está vacío o no tiene líneas disponibles (code `validation_failed`), o el subtotal no alcanza la
+            compra mínima (code `minimum_order_not_met`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '429':
+          $ref: '#/components/responses/StoreRateLimitedError'
 
   /store/checkouts/{id}:
     patch:
       summary: Actualizar borrador de checkout (contacto, dirección, método de entrega, pago)
+      description: |
+        PROPUESTA 0.4.6 (aprobada 2026-11-18). Cambios parciales: solo se actualiza lo que llega. Valida el correo, el
+        teléfono en formato internacional E.164 (`+573001234567`), el largo de la dirección, que la opción de entrega
+        esté activa y que el método de pago esté activo en la tienda (`bank_transfer` y `cash_on_delivery`;
+        `hosted_redirect` llega con la pasarela). Cada cambio vuelve a comprobar la compra mínima (422
+        `minimum_order_not_met`) y renueva las 2 horas de vigencia. `policiesVersion` se registra tal como llega; se valida
+        al completar el checkout. El costo de envío de una opción es 0 si el subtotal alcanza el envío gratis de la
+        tienda. Un borrador vencido responde 404 `not_found`.
       operationId: updateCheckoutDraft
       x-roles: [public]
       security: []
@@ -5570,11 +6470,23 @@ paths:
               schema:
                 $ref: '#/components/schemas/CheckoutDraft'
         '404':
-          $ref: '#/components/responses/StoreUnavailableError'
+          $ref: '#/components/responses/StoreNotFoundError'
+        '422':
+          description: |
+            Algún dato no es válido (code `validation_failed`, con `details.fields`) o el subtotal no alcanza la compra
+            mínima (code `minimum_order_not_met`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
 
   /store/checkouts/{id}/delivery-options:
     get:
       summary: Obtener opciones de envío con costo y plazo
+      description: |
+        PROPUESTA 0.4.6 (aprobada 2026-11-18). Solo las opciones activas que definió el negocio (`/store-settings/delivery-options`);
+        ningún costo se inventa. Si el subtotal con impuestos del carrito alcanza el envío gratis de la tienda, `costCop`
+        es 0 en todas.
       operationId: getCheckoutDeliveryOptions
       x-roles: [public]
       security: []
@@ -5615,11 +6527,15 @@ paths:
                   nextCursor:
                     type: [string, "null"]
         '404':
-          $ref: '#/components/responses/StoreUnavailableError'
+          $ref: '#/components/responses/StoreNotFoundError'
 
   /store/checkouts/{id}/payment-methods:
     get:
       summary: Listar métodos de pago disponibles para la tienda
+      description: |
+        PROPUESTA 0.4.6 (aprobada 2026-11-18). Hasta la pasarela (B13) solo `bank_transfer` y `cash_on_delivery`, y solo si
+        están activos en `/store-settings/payments/manual`. En la transferencia, `instructions` incluye banco, cuenta, titular
+        y el texto del negocio.
       operationId: getCheckoutPaymentMethods
       x-roles: [public]
       security: []
@@ -5660,11 +6576,19 @@ paths:
                   nextCursor:
                     type: [string, "null"]
         '404':
-          $ref: '#/components/responses/StoreUnavailableError'
+          $ref: '#/components/responses/StoreNotFoundError'
 
   /store/checkouts/{id}/complete:
     post:
       summary: Completar checkout de forma idempotente
+      description: |
+        PROPUESTA 0.4.7 (aprobada 2026-11-18). Crea el pedido a partir del borrador y del carrito, con precios, impuestos,
+        envío y disponibilidad que decide el servidor. Es idempotente por checkout: repetir la llamada (con cualquier
+        `Idempotency-Key`) devuelve el mismo pedido. Valida que el borrador tenga contacto, dirección, entrega y pago,
+        que las dos aceptaciones sean `true` y que `policiesVersion` sea la vigente (409 `policies_changed`). El pedido
+        nace `pending_confirmation`; con transferencia el pago queda `pending` y con contra entrega `pay_on_delivery`:
+        el pago solo pasa a `paid` por la pasarela. `orderAccessToken` sirve para consultar el pedido sin cuenta
+        (`/store/orders/{id}/access-sessions`). Descuenta el inventario de los productos que lo controlan.
       operationId: completeCheckout
       x-roles: [public]
       security: []
@@ -5688,23 +6612,36 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [order]
+                required: [order, orderAccessToken]
                 properties:
                   order:
                     $ref: '#/components/schemas/Order'
+                  orderAccessToken:
+                    type: string
+                    description: Secreto para consultar este pedido sin cuenta. Es el mismo en cada repetición de la llamada.
+                    example: oat_12345abcde
                   paymentUrl:
                     type: [string, "null"]
                     example: https://pasarela.ejemplo.co/pay/ord_9001
                   paymentInstructions:
                     type: [string, "null"]
         '409':
-          description: Conflicto de inventario, precio cambiado o cobertura no disponible
+          description: |
+            Conflicto con el catálogo de hoy: `price_changed` (el precio de una línea cambió; al tocar la línea del carrito
+            el comprador acepta el actual), `product_unavailable`, `insufficient_stock` / `out_of_stock` (con
+            `details.available`) o `policies_changed` (las políticas cambiaron; hay que volver a aceptarlas).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '422':
+          description: Faltan datos del borrador o aceptaciones (code validation_failed, con details.fields) o no se alcanza la compra mínima (code minimum_order_not_met).
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
         '404':
-          $ref: '#/components/responses/StoreUnavailableError'
+          $ref: '#/components/responses/StoreNotFoundError'
 
   # PEDIDOS DESDE LA TIENDA
   /store/orders/{id}/access-sessions:
@@ -5771,7 +6708,7 @@ paths:
         '404':
           $ref: '#/components/responses/StoreUnavailableError'
 
-  # RESERVAS DESDE LA TIENDA (PROPUESTA 0.3.0, pendiente de aprobación)
+  # RESERVAS DESDE LA TIENDA (PROPUESTA 0.3.0, aprobada 2026-11-18)
   /store/services/{slug}/availability:
     get:
       summary: Consultar los horarios disponibles de un servicio
@@ -6365,6 +7302,139 @@ paths:
           $ref: '#/components/responses/StoreUnavailableError'
 
   # ---------------------------------------------------------------------------
+  # PIPELINE (CRM)
+  # ---------------------------------------------------------------------------
+  /crm/opportunities:
+    get:
+      summary: Listar oportunidades con filtros y paginación por cursor
+      operationId: listOpportunities
+      x-roles: [owner, admin, agent, viewer]
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [new, active, won, lost]
+        - name: intent
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [catalog, shipping, payment, complaint, other]
+        - name: conversationId
+          in: query
+          required: false
+          description: Filtra por la conversación de origen (el índice único de la oportunidad); lo usa la ficha del chat.
+          schema:
+            type: string
+            example: conv_1001
+        - name: q
+          in: query
+          required: false
+          description: Busca por nombre o teléfono del contacto.
+          schema:
+            type: string
+            example: María
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: Lista paginada de oportunidades, ordenada por `updatedAt` descendente.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Opportunity'
+                  nextCursor:
+                    type: [string, "null"]
+                    example: cur_opp_20
+        '402':
+          $ref: '#/components/responses/402Error'
+
+  /crm/opportunities/{id}:
+    get:
+      summary: Obtener una oportunidad
+      operationId: getOpportunity
+      x-roles: [owner, admin, agent, viewer]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: opp_8001
+      responses:
+        '200':
+          description: Oportunidad
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Opportunity'
+        '402':
+          $ref: '#/components/responses/402Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+
+  /crm/opportunities/{id}/status:
+    put:
+      summary: Marcar una oportunidad como perdida
+      operationId: updateOpportunityStatus
+      x-roles: [owner, admin, agent]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: opp_8001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status:
+                  type: string
+                  enum: [lost]
+                  example: lost
+      responses:
+        '200':
+          description: Oportunidad actualizada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Opportunity'
+        '402':
+          $ref: '#/components/responses/402Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          description: Transición de estado no permitida (por ejemplo, una oportunidad `won` no se edita).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+
+  # ---------------------------------------------------------------------------
   # TIEMPO REAL (PANEL DE ADMINISTRACIÓN)
   # ---------------------------------------------------------------------------
   /events:
@@ -6396,6 +7466,1066 @@ paths:
                 type: string
                 x-event-payload: '#/components/schemas/PanelOrderEvent'
 
+  # ---------------------------------------------------------------------------
+  # CONTROL PLANE (superadministración). Audiencia `cp`, separada del panel y la tienda.
+  # Cada operación declara `x-cp-permission` (permiso del catálogo de packages/auth-rbac, o `public` / `session`):
+  # el servidor valida sesión, permiso y alcance. Ocultar algo en apps/admin es solo UX.
+  # Las mutaciones críticas llevan `Idempotency-Key` y las ediciones de borradores o flags, `If-Match` (409 ante conflicto).
+  # ---------------------------------------------------------------------------
+  /cp/auth/login:
+    post:
+      summary: Control Plane, primer paso de acceso (correo y contraseña)
+      operationId: cpAuthLogin
+      security: []
+      x-cp-permission: public
+      x-consumer: "apps/admin: pantalla de acceso; API: valida credenciales y exige MFA siempre. Nunca revela si el correo existe."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                  maxLength: 254
+                password:
+                  type: string
+                  minLength: 1
+                  maxLength: 256
+      responses:
+        '200':
+          description: Credenciales correctas; falta el segundo factor.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [mfaToken, expiresIn]
+                properties:
+                  mfaToken:
+                    type: string
+                    description: Token de un solo uso, solo válido para `/cp/auth/mfa/verify`.
+                  expiresIn:
+                    type: integer
+                    description: Segundos de vigencia del `mfaToken`.
+                    example: 300
+        '401':
+          $ref: '#/components/responses/401Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+        '429':
+          $ref: '#/components/responses/429Error'
+
+  /cp/auth/mfa/verify:
+    post:
+      summary: Control Plane, segundo factor TOTP
+      operationId: cpAuthMfaVerify
+      security: []
+      x-cp-permission: public
+      x-consumer: "apps/admin: pantalla de acceso, paso del código; API: verifica el TOTP, emite el access token `cp` y fija el refresh en cookie HttpOnly."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mfaToken, code]
+              properties:
+                mfaToken:
+                  type: string
+                code:
+                  type: string
+                  pattern: '^[0-9]{6}$'
+      responses:
+        '200':
+          description: Sesión del Control Plane iniciada. El refresh viaja en la cookie `__Host-cp_refresh` (HttpOnly, Secure, SameSite=Strict).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpSession'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '429':
+          $ref: '#/components/responses/429Error'
+
+  /cp/auth/refresh:
+    post:
+      summary: Control Plane, rotar el refresh y renovar el access token
+      operationId: cpAuthRefresh
+      security:
+        - CpRefreshCookie: []
+      x-cp-permission: public
+      x-consumer: "apps/admin: restauración de sesión; API: rota el refresh token (el anterior queda revocado) y emite un access token de 10 min."
+      responses:
+        '200':
+          description: Sesión renovada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpSession'
+        '401':
+          $ref: '#/components/responses/401Error'
+
+  /cp/auth/logout:
+    post:
+      summary: Control Plane, cerrar sesión y revocar el refresh
+      operationId: cpAuthLogout
+      x-cp-permission: session
+      x-consumer: "apps/admin: menú de cuenta; API: revoca el refresh token y borra la cookie."
+      responses:
+        '204':
+          description: Sesión cerrada.
+        '401':
+          $ref: '#/components/responses/401Error'
+
+  /cp/auth/me:
+    get:
+      summary: Control Plane, cuenta autenticada y sus permisos efectivos
+      operationId: cpAuthMe
+      x-cp-permission: session
+      x-consumer: "apps/admin: guardas de ruta y navegación (solo UX); API: devuelve el rol y los permisos que el servidor aplica."
+      responses:
+        '200':
+          description: Cuenta del Control Plane.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpAccount'
+        '401':
+          $ref: '#/components/responses/401Error'
+
+  /cp/accounts:
+    get:
+      summary: Control Plane, cuentas con acceso al Control Plane
+      operationId: cpAccountsList
+      x-cp-permission: 'cprole:manage'
+      x-consumer: "apps/admin: Configuración, cuentas; API: lista las cuentas del Control Plane."
+      responses:
+        '200':
+          description: Cuentas del Control Plane.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CpAccount'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+
+  /cp/accounts/{accountId}/role:
+    put:
+      summary: Control Plane, cambiar el rol de una cuenta del Control Plane
+      operationId: cpAccountRoleSet
+      x-cp-permission: 'cprole:manage'
+      x-consumer: "apps/admin: Configuración, cuentas; API: cambia rol y permisos extra; deja registro en el Audit Log. Nadie cambia su propio rol."
+      parameters:
+        - name: accountId
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/CpIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [role]
+              properties:
+                role:
+                  $ref: '#/components/schemas/CpRole'
+                extraPermissions:
+                  type: array
+                  description: Solo permisos concedibles (el servidor rechaza `cprole:manage`, `tenant:suspend`, `billing:write`, `flags:write` y `user:role_grant_admin`).
+                  items:
+                    $ref: '#/components/schemas/CpPermission'
+      responses:
+        '200':
+          description: Cuenta actualizada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpAccount'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /cp/metrics/overview:
+    get:
+      summary: Control Plane, KPIs globales y serie temporal
+      operationId: cpMetricsOverview
+      x-cp-permission: 'metrics:read_aggregate'
+      x-consumer: "apps/admin: Dashboard; API: agregados sin datos de personas. Los rangos y filtros son los mismos en KPIs y gráficas."
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: tenantId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/CpTenantStatus'
+      responses:
+        '200':
+          description: Métricas del rango pedido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpMetricsOverview'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /cp/tenants:
+    get:
+      summary: Control Plane, listar negocios
+      operationId: cpTenantsList
+      x-cp-permission: 'tenant:read'
+      x-consumer: "apps/admin: Negocios; API: búsqueda, filtro y paginación en servidor."
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 100
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/CpTenantStatus'
+        - name: sort
+          in: query
+          required: false
+          description: PROPUESTA (ajustable). Orden en el servidor sobre todo el resultado, antes de paginar.
+          schema:
+            type: string
+            enum: [name, createdAt, usersCount, status]
+            default: createdAt
+        - name: dir
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: desc
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 25
+      responses:
+        '200':
+          description: Página de negocios.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, page, pageSize, total]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CpTenant'
+                  page:
+                    type: integer
+                  pageSize:
+                    type: integer
+                  total:
+                    type: integer
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /cp/tenants/{tenantId}:
+    get:
+      summary: Control Plane, ficha de un negocio
+      operationId: cpTenantGet
+      x-cp-permission: 'tenant:read'
+      x-consumer: "apps/admin: ficha del negocio; API: devuelve el negocio sin datos de sus clientes."
+      parameters:
+        - name: tenantId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Negocio.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpTenant'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+
+  /cp/tenants/{tenantId}/suspend:
+    post:
+      summary: Control Plane, suspender un negocio
+      operationId: cpTenantSuspend
+      x-cp-permission: 'tenant:suspend'
+      x-consumer: "apps/admin: ficha del negocio, acción crítica con confirmación; API: idempotente, deja registro en el Audit Log."
+      parameters:
+        - name: tenantId
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/CpIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CpReasonBody'
+      responses:
+        '200':
+          description: 'Negocio suspendido (si ya lo estaba, misma respuesta con la misma clave).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpTenant'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /cp/tenants/{tenantId}/activate:
+    post:
+      summary: Control Plane, reactivar un negocio suspendido
+      operationId: cpTenantActivate
+      x-cp-permission: 'tenant:suspend'
+      x-consumer: "apps/admin: ficha del negocio; API: idempotente, deja registro en el Audit Log."
+      parameters:
+        - name: tenantId
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/CpIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CpReasonBody'
+      responses:
+        '200':
+          description: Negocio activo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpTenant'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /cp/users:
+    get:
+      summary: Control Plane, listar usuarios globales
+      operationId: cpUsersList
+      x-cp-permission: 'user:read'
+      x-consumer: "apps/admin: Usuarios; API: busca por correo o nombre; el correo se enmascara (el contrato nunca devuelve contraseñas ni tokens)."
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 100
+        - name: tenantId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/CpUserStatus'
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 25
+      responses:
+        '200':
+          description: Página de usuarios.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, page, pageSize, total]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CpUser'
+                  page:
+                    type: integer
+                  pageSize:
+                    type: integer
+                  total:
+                    type: integer
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+
+  /cp/users/{userId}/role:
+    put:
+      summary: Control Plane, cambiar el rol de un usuario en un negocio
+      operationId: cpUserRoleChange
+      x-cp-permission: 'user:role_change'
+      x-consumer: "apps/admin: ficha del usuario; API: otorgar owner o admin exige además user:role_grant_admin (solo SUPER_ADMIN). Registro en el Audit Log."
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/CpIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tenantId, role, reason]
+              properties:
+                tenantId:
+                  type: string
+                role:
+                  type: string
+                  enum: [owner, admin, agent, viewer]
+                reason:
+                  type: string
+                  minLength: 10
+                  maxLength: 500
+      responses:
+        '200':
+          description: Usuario actualizado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpUser'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /cp/users/invitations:
+    post:
+      summary: Control Plane, invitar a un usuario a un negocio
+      operationId: cpUserInvite
+      x-cp-permission: 'user:invite'
+      x-consumer: "apps/admin: Usuarios, invitar; API: envía la invitación y deja registro en el Audit Log."
+      parameters:
+        - $ref: '#/components/parameters/CpIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tenantId, email, role]
+              properties:
+                tenantId:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                  maxLength: 254
+                role:
+                  type: string
+                  enum: [owner, admin, agent, viewer]
+      responses:
+        '202':
+          description: Invitación en curso.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [invitationId]
+                properties:
+                  invitationId:
+                    type: string
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /cp/users/{userId}/reset-access:
+    post:
+      summary: Control Plane, restablecer el acceso de un usuario
+      operationId: cpUserResetAccess
+      x-cp-permission: 'user:reset_access'
+      x-consumer: "apps/admin: ficha del usuario, acción crítica con confirmación; API: revoca sesiones y envía el enlace de restablecimiento; el administrador nunca ve la contraseña."
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/CpIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CpReasonBody'
+      responses:
+        '202':
+          description: Restablecimiento en curso.
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /cp/impersonation:
+    post:
+      summary: Control Plane, iniciar una suplantación
+      operationId: cpImpersonationStart
+      x-cp-permission: 'impersonation:start'
+      x-consumer: "apps/admin: ficha del usuario; API: exige motivo, emite un token de corta vida (máx. 15 min, solo lectura por defecto) con `act` = quien actúa. No se puede suplantar una cuenta del Control Plane."
+      parameters:
+        - $ref: '#/components/parameters/CpIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [userId, tenantId, reason]
+              properties:
+                userId:
+                  type: string
+                tenantId:
+                  type: string
+                reason:
+                  type: string
+                  minLength: 10
+                  maxLength: 500
+                mode:
+                  type: string
+                  enum: [read_only, read_write]
+                  default: read_only
+                  description: 'El modo `read_write` solo lo admite SUPER_ADMIN.'
+      responses:
+        '201':
+          description: Suplantación iniciada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpImpersonation'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /cp/impersonation/current:
+    get:
+      summary: Control Plane, estado de la suplantación en curso
+      operationId: cpImpersonationCurrent
+      x-cp-permission: session
+      x-consumer: "apps/admin y panel suplantado: el banner persistente lee este estado del servidor, nunca del navegador."
+      responses:
+        '200':
+          description: Suplantación en curso.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpImpersonation'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+
+  /cp/impersonation/end:
+    post:
+      summary: Control Plane, terminar la suplantación y restaurar la sesión administrativa
+      operationId: cpImpersonationEnd
+      x-cp-permission: session
+      x-consumer: "Banner de suplantación: botón «Salir»; API: revoca el token suplantado y registra el cierre."
+      responses:
+        '204':
+          description: Suplantación terminada.
+        '401':
+          $ref: '#/components/responses/401Error'
+
+  /cp/flags:
+    get:
+      summary: Control Plane, feature flags y su configuración
+      operationId: cpFlagsList
+      x-cp-permission: 'flags:read'
+      x-consumer: "apps/admin: Flags; API: lista las banderas con su valor global y las excepciones por negocio o segmento."
+      responses:
+        '200':
+          description: Banderas.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CpFlag'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+
+  /cp/flags/{key}:
+    put:
+      summary: Control Plane, cambiar una bandera
+      operationId: cpFlagSet
+      x-cp-permission: 'flags:write'
+      x-consumer: "apps/admin: Flags; API: valida la clave contra el catálogo, controla la versión con If-Match y deja registro en el Audit Log."
+      parameters:
+        - name: key
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[a-z][a-z0-9_.-]{1,63}$'
+        - $ref: '#/components/parameters/CpIfMatch'
+        - $ref: '#/components/parameters/CpIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enabled]
+              properties:
+                enabled:
+                  type: boolean
+                overrides:
+                  type: array
+                  maxItems: 200
+                  items:
+                    $ref: '#/components/schemas/CpFlagOverride'
+      responses:
+        '200':
+          description: Bandera actualizada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpFlag'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /cp/audit:
+    get:
+      summary: Control Plane, Audit Log
+      operationId: cpAuditList
+      x-cp-permission: 'audit:read'
+      x-consumer: "apps/admin: Auditoría; API: registros de solo lectura (append-only, con hash encadenado), filtrables y paginados por cursor."
+      parameters:
+        - name: actorId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: action
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: resourceType
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: tenantId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+      responses:
+        '200':
+          description: Registros, del más reciente al más antiguo.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CpAuditEntry'
+                  nextCursor:
+                    type: [string, 'null']
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+
+  /cp/sandbox/health:
+    get:
+      summary: Control Plane, health checks del sistema
+      operationId: cpSandboxHealth
+      x-cp-permission: 'sandbox:use'
+      x-consumer: "apps/admin: Panel de pruebas, salud y eventos de diagnóstico."
+      responses:
+        '200':
+          description: Estado de cada componente.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, checks, environment]
+                properties:
+                  status:
+                    type: string
+                    enum: [ok, degraded, down]
+                  environment:
+                    type: string
+                    enum: [production, staging, sandbox]
+                  checks:
+                    type: array
+                    items:
+                      type: object
+                      required: [name, status, latencyMs]
+                      properties:
+                        name:
+                          type: string
+                        status:
+                          type: string
+                          enum: [ok, degraded, down]
+                        latencyMs:
+                          type: integer
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+
+  /cp/sandbox/scenarios:
+    get:
+      summary: Control Plane, escenarios de prueba activos de la cuenta
+      operationId: cpSandboxScenariosGet
+      x-cp-permission: 'sandbox:use'
+      x-consumer: "apps/admin: Panel de pruebas; API: devuelve los escenarios del sandbox de esta cuenta."
+      responses:
+        '200':
+          description: Escenarios activos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpSandboxScenarios'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+    put:
+      summary: Control Plane, activar escenarios de prueba
+      operationId: cpSandboxScenariosSet
+      x-cp-permission: 'sandbox:use'
+      x-consumer: "apps/admin: Panel de pruebas; API: los escenarios solo afectan al tenant sandbox etiquetado; nunca a datos de producción."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CpSandboxScenarios'
+      responses:
+        '200':
+          description: Escenarios aplicados.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpSandboxScenarios'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /cp/design/active:
+    get:
+      summary: Control Plane, versión de diseño publicada
+      operationId: cpDesignActive
+      x-cp-permission: 'design:read'
+      x-consumer: "apps/admin: Design Admin, versión activa; API: si no hay ninguna publicada devuelve los tokens por defecto (fallback determinista)."
+      responses:
+        '200':
+          description: Versión activa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpDesignVersion'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+
+  /cp/design/draft:
+    get:
+      summary: Control Plane, borrador de diseño de la cuenta
+      operationId: cpDesignDraftGet
+      x-cp-permission: 'design:read'
+      x-consumer: "apps/admin: Design Admin, borrador; API: devuelve el borrador con su versión (ETag)."
+      responses:
+        '200':
+          description: Borrador.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpDesignDraft'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+    put:
+      summary: Control Plane, guardar el borrador de diseño
+      operationId: cpDesignDraftPut
+      x-cp-permission: 'design:edit_draft'
+      x-consumer: "apps/admin: Design Admin; API: valida el esquema cerrado de tokens (contraste AA incluido) y controla la versión con If-Match."
+      parameters:
+        - $ref: '#/components/parameters/CpIfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CpDesignTokens'
+      responses:
+        '200':
+          description: Borrador guardado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpDesignDraft'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /cp/design/publish:
+    post:
+      summary: Control Plane, publicar el borrador de diseño
+      operationId: cpDesignPublish
+      x-cp-permission: 'design:publish'
+      x-consumer: "apps/admin: Design Admin; API: revalida el borrador, crea una versión inmutable y la activa. Idempotente; registro en el Audit Log."
+      parameters:
+        - $ref: '#/components/parameters/CpIfMatch'
+        - $ref: '#/components/parameters/CpIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [note]
+              properties:
+                note:
+                  type: string
+                  minLength: 3
+                  maxLength: 300
+      responses:
+        '201':
+          description: Versión publicada y activa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpDesignVersion'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /cp/design/versions:
+    get:
+      summary: Control Plane, historial de versiones de diseño
+      operationId: cpDesignVersions
+      x-cp-permission: 'design:read'
+      x-consumer: "apps/admin: Design Admin, historial; API: versiones inmutables, de la más reciente a la más antigua."
+      responses:
+        '200':
+          description: Versiones publicadas.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CpDesignVersion'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+
+  /cp/design/rollback:
+    post:
+      summary: Control Plane, volver a una versión de diseño anterior
+      operationId: cpDesignRollback
+      x-cp-permission: 'design:publish'
+      x-consumer: "apps/admin: Design Admin, historial; API: reactiva una versión existente (no la modifica) y deja registro en el Audit Log."
+      parameters:
+        - $ref: '#/components/parameters/CpIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [versionId, reason]
+              properties:
+                versionId:
+                  type: string
+                reason:
+                  type: string
+                  minLength: 10
+                  maxLength: 500
+      responses:
+        '200':
+          description: Versión reactivada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpDesignVersion'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+
 # ---------------------------------------------------------------------------
 # ESQUEMAS Y COMPONENTES
 # ---------------------------------------------------------------------------
@@ -6411,7 +8541,487 @@ components:
       name: __Host-signup_session
       description: Cookie HttpOnly, Secure, SameSite=Lax y de un solo uso. Usa Max-Age=900, Path=/ y no Domain; se consume al completar el alta.
 
+    CpRefreshCookie:
+      type: apiKey
+      in: cookie
+      name: __Host-cp_refresh
+      description: Cookie HttpOnly, Secure, SameSite=Strict del Control Plane. Se rota en cada uso.
+
+  parameters:
+    CpIdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Clave única por intento (UUID). Repetirla devuelve el mismo resultado sin repetir el efecto.
+      schema:
+        type: string
+        minLength: 16
+        maxLength: 128
+    CpIfMatch:
+      name: If-Match
+      in: header
+      required: true
+      description: Versión que el cliente editó. Si cambió, el servidor responde 409 `version_conflict`.
+      schema:
+        type: string
+
   schemas:
+    # ---- Control Plane (audiencia `cp`). Los enums CpRole y CpPermission deben coincidir con packages/auth-rbac. ----
+    CpRole:
+      type: string
+      enum: [SUPER_ADMIN, OPS_ADMIN, SUPPORT_ADMIN, UI_QA_ADMIN, DEVELOPER, DESIGN_ADMIN]
+
+    CpPermission:
+      type: string
+      enum:
+        - 'metrics:read'
+        - 'metrics:read_aggregate'
+        - 'tenant:read'
+        - 'tenant:suspend'
+        - 'user:read'
+        - 'user:role_change'
+        - 'user:role_grant_admin'
+        - 'user:invite'
+        - 'user:reset_access'
+        - 'impersonation:start'
+        - 'billing:read'
+        - 'billing:write'
+        - 'sandbox:use'
+        - 'uilab:read'
+        - 'design:read'
+        - 'design:edit_draft'
+        - 'design:publish'
+        - 'flags:read'
+        - 'flags:write'
+        - 'audit:read'
+        - 'cprole:manage'
+
+    CpAccount:
+      type: object
+      required: [id, email, fullName, role, permissions, mfaEnabled]
+      properties:
+        id:
+          type: string
+          example: cpa_01
+        email:
+          type: string
+          format: email
+        fullName:
+          type: string
+        role:
+          $ref: '#/components/schemas/CpRole'
+        permissions:
+          type: array
+          description: Permisos efectivos (rol más extras concedibles). El servidor aplica estos; la UI solo los refleja.
+          items:
+            $ref: '#/components/schemas/CpPermission'
+        mfaEnabled:
+          type: boolean
+
+    CpSession:
+      type: object
+      required: [accessToken, expiresIn, account]
+      properties:
+        accessToken:
+          type: string
+          description: Token de corta vida con audiencia `cp`. Solo en memoria.
+        expiresIn:
+          type: integer
+          description: Segundos de vigencia. PROPUESTA (ajustable) 600.
+          example: 600
+        account:
+          $ref: '#/components/schemas/CpAccount'
+
+    CpReasonBody:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          minLength: 10
+          maxLength: 500
+
+    CpTenantStatus:
+      type: string
+      enum: [active, trial, suspended]
+
+    CpTenant:
+      type: object
+      required: [id, name, slug, status, plan, usersCount, openOrdersCount, ownerContactMasked, suspendedAt, suspendedReason, suspendedByRole, createdAt]
+      properties:
+        id:
+          type: string
+          example: ten_8811
+        name:
+          type: string
+        slug:
+          type: string
+        status:
+          $ref: '#/components/schemas/CpTenantStatus'
+        plan:
+          type: string
+          example: pro
+        usersCount:
+          type: integer
+        suspendedAt:
+          type: [string, 'null']
+          format: date-time
+        suspendedReason:
+          type: [string, 'null']
+          description: Motivo del último cambio a «suspendido» (10 a 500 caracteres). `null` si no está suspendido.
+        suspendedByRole:
+          description: Rol de la cuenta que suspendió (nunca su id ni su nombre). `null` si no está suspendido.
+          oneOf:
+            - $ref: '#/components/schemas/CpRole'
+            - type: 'null'
+        openOrdersCount:
+          type: integer
+          minimum: 0
+          description: Pedidos sin cerrar (por confirmar, confirmados, en preparación o enviados). Solo la cantidad, sin datos de personas.
+        ownerContactMasked:
+          type: [string, 'null']
+          description: Correo del propietario enmascarado (`m***@dominio`). El Control Plane no ofrece revelarlo en esta fase.
+        createdAt:
+          type: string
+          format: date-time
+
+    CpUserStatus:
+      type: string
+      enum: [active, invited, suspended]
+
+    CpUser:
+      type: object
+      required: [id, emailMasked, fullName, status, memberships]
+      properties:
+        id:
+          type: string
+        emailMasked:
+          type: string
+          example: m***@ejemplo.co
+        fullName:
+          type: string
+        status:
+          $ref: '#/components/schemas/CpUserStatus'
+        memberships:
+          type: array
+          items:
+            type: object
+            required: [tenantId, tenantName, role]
+            properties:
+              tenantId:
+                type: string
+              tenantName:
+                type: string
+              role:
+                type: string
+                enum: [owner, admin, agent, viewer]
+        lastActiveAt:
+          type: [string, 'null']
+          format: date-time
+
+    CpImpersonation:
+      type: object
+      required: [id, userId, tenantId, actor, reason, mode, startedAt, expiresAt]
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        tenantId:
+          type: string
+        actor:
+          type: object
+          required: [accountId, role]
+          properties:
+            accountId:
+              type: string
+            role:
+              $ref: '#/components/schemas/CpRole'
+        reason:
+          type: string
+        mode:
+          type: string
+          enum: [read_only, read_write]
+        startedAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        accessToken:
+          type: string
+          description: Token del usuario suplantado (claim `act`). Solo viene al iniciar; solo en memoria.
+
+    CpMetricsOverview:
+      type: object
+      required: [range, kpis, series, health]
+      properties:
+        range:
+          type: object
+          required: [from, to]
+          properties:
+            from:
+              type: string
+              format: date
+            to:
+              type: string
+              format: date
+        kpis:
+          type: object
+          required: [dailyActiveUsers, monthlyActiveUsers, newSignups, retentionRate, activeTenants, suspendedTenants, usage]
+          properties:
+            dailyActiveUsers:
+              type: integer
+            monthlyActiveUsers:
+              type: integer
+            newSignups:
+              type: integer
+            retentionRate:
+              type: number
+              minimum: 0
+              maximum: 1
+            activeTenants:
+              type: integer
+            suspendedTenants:
+              type: integer
+            usage:
+              type: object
+              required: [messages, orders]
+              properties:
+                messages:
+                  type: integer
+                orders:
+                  type: integer
+        series:
+          type: array
+          items:
+            type: object
+            required: [date, activeUsers, signups, messages]
+            properties:
+              date:
+                type: string
+                format: date
+              activeUsers:
+                type: integer
+              signups:
+                type: integer
+              messages:
+                type: integer
+        health:
+          type: string
+          enum: [ok, degraded, down]
+
+    CpFlagOverride:
+      type: object
+      required: [scope, enabled]
+      properties:
+        scope:
+          type: object
+          required: [kind, id]
+          properties:
+            kind:
+              type: string
+              enum: [tenant, segment]
+            id:
+              type: string
+        enabled:
+          type: boolean
+
+    CpFlag:
+      type: object
+      required: [key, description, enabled, overrides, version]
+      properties:
+        key:
+          type: string
+          example: store.templates.showcase
+        description:
+          type: string
+        enabled:
+          type: boolean
+        overrides:
+          type: array
+          items:
+            $ref: '#/components/schemas/CpFlagOverride'
+        version:
+          type: integer
+          description: Versión para If-Match.
+        updatedAt:
+          type: string
+          format: date-time
+
+    CpAuditEntry:
+      type: object
+      required: [id, at, actor, action, resource, origin, summary, prevHash, hash]
+      properties:
+        id:
+          type: string
+        at:
+          type: string
+          format: date-time
+        actor:
+          type: object
+          required: [accountId, role]
+          properties:
+            accountId:
+              type: string
+            role:
+              $ref: '#/components/schemas/CpRole'
+        action:
+          type: string
+          example: tenant.suspend
+        resource:
+          type: object
+          required: [type, id]
+          properties:
+            type:
+              type: string
+            id:
+              type: string
+            tenantId:
+              type: [string, 'null']
+        origin:
+          type: object
+          required: [ip, userAgent]
+          properties:
+            ip:
+              type: string
+            userAgent:
+              type: string
+        impersonationId:
+          type: [string, 'null']
+        reason:
+          type: [string, 'null']
+        summary:
+          type: string
+          description: Resumen legible del cambio, sin datos personales ni secretos.
+        prevHash:
+          type: string
+          description: Hash del registro anterior; la cadena detecta alteraciones.
+        hash:
+          type: string
+
+    CpSandboxScenarios:
+      type: object
+      required: [emptyState, forceError, latencyMs, quotaExceeded, flagOverrides]
+      properties:
+        emptyState:
+          type: boolean
+        forceError:
+          type: boolean
+        latencyMs:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        quotaExceeded:
+          type: boolean
+        flagOverrides:
+          type: object
+          additionalProperties:
+            type: boolean
+
+    CpDesignTokens:
+      type: object
+      description: Conjunto cerrado de tokens editables. Nunca CSS libre; el servidor valida valores, formato y contraste AA.
+      additionalProperties: false
+      required: [palette, fontPair, spacing, radius, shadow, density, components]
+      properties:
+        palette:
+          type: object
+          additionalProperties: false
+          required: [primary, accent, success, warning, danger]
+          properties:
+            primary:
+              $ref: '#/components/schemas/CpHexColor'
+            accent:
+              $ref: '#/components/schemas/CpHexColor'
+            success:
+              $ref: '#/components/schemas/CpHexColor'
+            warning:
+              $ref: '#/components/schemas/CpHexColor'
+            danger:
+              $ref: '#/components/schemas/CpHexColor'
+        fontPair:
+          type: string
+          description: Par tipográfico de una lista cerrada y autoalojada.
+          enum: [system, inter-inter, manrope-inter, sora-inter]
+        spacing:
+          type: string
+          enum: [compact, comfortable, spacious]
+        radius:
+          type: string
+          enum: [none, sm, md, lg, xl]
+        shadow:
+          type: string
+          enum: [none, soft, medium]
+        density:
+          type: string
+          enum: [compact, comfortable]
+        components:
+          type: object
+          additionalProperties: false
+          properties:
+            button:
+              $ref: '#/components/schemas/CpComponentVariant'
+            input:
+              $ref: '#/components/schemas/CpComponentVariant'
+            table:
+              $ref: '#/components/schemas/CpComponentVariant'
+            card:
+              $ref: '#/components/schemas/CpComponentVariant'
+
+    CpHexColor:
+      type: string
+      pattern: '^#[0-9a-fA-F]{6}$'
+      example: '#4f46e5'
+
+    CpComponentVariant:
+      type: object
+      additionalProperties: false
+      properties:
+        radius:
+          type: string
+          enum: [inherit, none, sm, md, lg, xl]
+        density:
+          type: string
+          enum: [inherit, compact, comfortable]
+
+    CpDesignDraft:
+      type: object
+      required: [tokens, version, updatedAt, baseVersionId]
+      properties:
+        tokens:
+          $ref: '#/components/schemas/CpDesignTokens'
+        version:
+          type: integer
+          description: Versión para If-Match.
+        updatedAt:
+          type: string
+          format: date-time
+        baseVersionId:
+          type: [string, 'null']
+          description: Versión publicada sobre la que se editó.
+
+    CpDesignVersion:
+      type: object
+      required: [id, tokens, note, publishedAt, active, isDefault]
+      properties:
+        id:
+          type: string
+        tokens:
+          $ref: '#/components/schemas/CpDesignTokens'
+        note:
+          type: string
+        publishedAt:
+          type: string
+          format: date-time
+        publishedBy:
+          type: [string, 'null']
+        active:
+          type: boolean
+        isDefault:
+          type: boolean
+          description: Verdadero si es el valor por defecto compilado (no hay versión publicada).
+
     CatalogProductStatus:
       type: string
       enum: [draft, active, archived]
@@ -6440,6 +9050,40 @@ components:
         productCount:
           type: integer
           minimum: 0
+
+    CatalogImageUpload:
+      type: object
+      required: [url, width, height]
+      properties:
+        url:
+          type: string
+          example: https://cdn.ejemplo.co/ten_01/catalog/img_01.webp
+        width:
+          type: integer
+        height:
+          type: integer
+
+    CatalogCategoryInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        image:
+          oneOf:
+            - $ref: '#/components/schemas/StoreCategoryImage'
+            - type: 'null'
+
+    CatalogCollectionInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
 
     CatalogProductImage:
       type: object
@@ -6485,6 +9129,12 @@ components:
       type: object
       required: [title, sku, priceCop, compareAtPriceCop, quantity, options]
       properties:
+        id:
+          type: string
+          description: |
+            PROPUESTA 0.4.3, aprobada 2026-11-18. Al actualizar un producto, el `id` de una variante existente la
+            conserva (su identificador no cambia, así que el carrito y los ajustes de inventario siguen valiendo);
+            una variante sin `id` es nueva y las que no se envían se eliminan. Un `id` que no es del producto: 422.
         title:
           type: string
           minLength: 1
@@ -6507,6 +9157,28 @@ components:
           items:
             type: string
             maxLength: 100
+
+    CatalogProductTax:
+      type: object
+      description: |
+        Impuesto del producto (PROPUESTA 0.4.5, aprobada 2026-11-18). Lo define la persona a mano para cada producto, porque
+        la norma tributaria decide si lleva IVA y a qué tarifa. El precio del catálogo es siempre el precio final con el
+        impuesto incluido. `kind` queda fijo en `iva`; otros países podrán sumar otros impuestos sin romper el contrato.
+        `applies: false` (producto excluido de IVA) fija la tarifa en 0; `applies: true` admite de 0 a 100 con hasta 2
+        decimales (0 es un producto exento).
+      required: [kind, applies, ratePercentage]
+      properties:
+        kind:
+          type: string
+          enum: [iva]
+        applies:
+          type: boolean
+          description: El producto lleva IVA. Si es false, la tarifa debe ser 0.
+        ratePercentage:
+          type: number
+          minimum: 0
+          maximum: 100
+          example: 19
 
     CatalogProductInput:
       type: object
@@ -6563,10 +9235,17 @@ components:
             $ref: '#/components/schemas/CatalogProductVariantInput'
         trackInventory:
           type: boolean
+        tax:
+          description: |
+            PROPUESTA 0.4.5. Un producto no puede pasar a `active` sin impuesto definido (422 en `tax`); los borradores pueden
+            no tenerlo. Si se omite al actualizar, se conserva el que tenía; `null` lo quita.
+          oneOf:
+            - $ref: '#/components/schemas/CatalogProductTax'
+            - type: 'null'
 
     CatalogProduct:
       type: object
-      required: [id, title, slug, descriptionHtml, status, categoryId, collectionIds, tags, images, seoTitle, seoDescription, optionNames, variants, trackInventory, createdAt, updatedAt]
+      required: [id, title, slug, descriptionHtml, status, categoryId, collectionIds, tags, images, seoTitle, seoDescription, optionNames, variants, trackInventory, tax, createdAt, updatedAt]
       properties:
         id:
           type: string
@@ -6606,6 +9285,11 @@ components:
             $ref: '#/components/schemas/CatalogProductVariant'
         trackInventory:
           type: boolean
+        tax:
+          description: Impuesto del producto (PROPUESTA 0.4.5); `null` si aún no se definió. Sin él, la tienda pública no lo muestra.
+          oneOf:
+            - $ref: '#/components/schemas/CatalogProductTax'
+            - type: 'null'
         createdAt:
           type: string
           format: date-time
@@ -6723,6 +9407,36 @@ components:
           type: string
           example: https://cdn.ejemplo.co/rut/RUT_2026.pdf
           description: URL de la copia del RUT (la entrega el servidor al subirla)
+        sellingCountries:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            type: string
+            enum: [CO, MX, CL, PE, AR, EC]
+          example: [CO, PE]
+          description: |
+            Añadido 2026-11-18 (derecho comercial; PROPUESTA ajustable). Países a los que el negocio acepta vender. Solo
+            existen los países con matriz normativa validada; si falta, equivale a `[CO]`. El servidor decide: rechaza un
+            país con campos legales pendientes (`422`, `details.missing`) y nunca acepta pedidos de un país no habilitado.
+        privacyNoticeUrl:
+          type: string
+          format: uri
+          pattern: '^https://'
+          example: https://modaestilo.mx/aviso-de-privacidad
+          description: México (`MX`). Aviso de Privacidad Integral. Obligatorio para habilitar `MX`.
+        complaintsBookUrl:
+          type: string
+          format: uri
+          pattern: '^https://'
+          example: https://modaestilo.pe/libro-de-reclamaciones
+          description: Perú (`PE`). Libro de Reclamaciones Virtual, visible en la tienda. Obligatorio para habilitar `PE`.
+        withdrawalButtonUrl:
+          type: string
+          format: uri
+          pattern: '^https://'
+          example: https://modaestilo.com.ar/boton-de-arrepentimiento
+          description: Argentina (`AR`). Botón de Arrepentimiento, visible en la tienda. Obligatorio para habilitar `AR`.
 
     StorePolicies:
       type: object
@@ -6771,6 +9485,8 @@ components:
                 description: |
                   `legal_data` exige razón social, NIT, dirección, teléfono y correo de atención. La copia del RUT
                   no cuenta: es opcional (aprobado 2026-11-05) y el panel solo recuerda subirla.
+                  `delivery_method` (PROPUESTA 0.4.6, aprobada 2026-11-18) se cumple con al menos una opción de entrega
+                  activa en `/store-settings/delivery-options`.
               isMet:
                 type: boolean
 
@@ -7783,6 +10499,56 @@ components:
             type: string
           example: ["cliente_nuevo", "interesado_chaquetas"]
 
+    Opportunity:
+      type: object
+      description: >
+        Oportunidad derivada de una conversación (pipeline mínimo). El servidor la crea al nacer la
+        conversación y clasifica `intent`, deriva `signal` y calcula `nextAction`; `status` lo
+        transiciona el servidor (`won` cuando hay un pedido ligado con `paymentStatus: paid`; `lost`
+        solo por `PUT /crm/opportunities/{id}/status`). El front solo la refleja y nunca la calcula;
+        el estado no se duplica en `Conversation`.
+      required: [id, conversationId, contactId, contactName, contactPhone, intent, signal, nextAction, status, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          example: opp_8001
+        conversationId:
+          type: string
+          example: conv_1001
+        contactId:
+          type: string
+          example: con_5001
+        contactName:
+          type: string
+          example: María Paula Torres
+        contactPhone:
+          type: string
+          description: >
+            Mismo trato de privacidad que `Order.contactPhone`: el panel lo enmascara según `see_full_pii`.
+          example: "+573001234567"
+        intent:
+          type: string
+          enum: [catalog, shipping, payment, complaint, other]
+          example: catalog
+        signal:
+          type: string
+          enum: [handoff_reason, tag, unreplied, none]
+          example: tag
+        nextAction:
+          type: string
+          enum: [reply, charge, await_payment, none]
+          example: reply
+        status:
+          type: string
+          enum: [new, active, won, lost]
+          example: active
+        createdAt:
+          type: string
+          example: "2026-10-22T14:30:00Z"
+        updatedAt:
+          type: string
+          example: "2026-10-23T09:00:00Z"
+
     Message:
       type: object
       required: [id, conversationId, direction, author, type, content, createdAt]
@@ -7817,12 +10583,32 @@ components:
           example: Hola, quiero saber más sobre la chaqueta de cuero negra.
         mediaUrl:
           type: [string, "null"]
+          description: |
+            Adjunto entrante (foto, audio, video o PDF) guardado en la carpeta privada del negocio. Es una dirección
+            temporal (5 minutos) que se firma en cada lectura: no se guarda ni se comparte, se vuelve a pedir la lista.
+            `null` si el mensaje no trae archivo o si no se pudo descargar (el mensaje se conserva igual).
         deliveryStatus:
           type: [string, "null"]
           enum: [pending, sent, delivered, read, failed]
           example: read
         failureCode:
           type: [string, "null"]
+        sources:
+          type: array
+          description: |
+            Datos reales de la tienda que el bot usó para responder. Solo viene en mensajes con `author: bot`;
+            ausente o vacío en mensajes de cliente, agente o sistema. El panel y la tienda lo pintan como pie
+            de la respuesta (patrón de citas); sin fuentes no se pinta nada.
+          items:
+            $ref: '#/components/schemas/BotSource'
+        confidence:
+          type: [integer, "null"]
+          minimum: 0
+          maximum: 100
+          description: |
+            Confianza de la respuesta del bot, de 0 a 100. Solo en mensajes con `author: bot`; `null` o ausente
+            en el resto. El servidor es la fuente de verdad; el front la muestra tal cual, nunca la calcula.
+          example: 94
         orderEvent:
           description: Datos estructurados del aviso. Solo viene cuando `type` es `order_event`; en los demás mensajes es `null` o no viene.
           oneOf:
@@ -7878,7 +10664,7 @@ components:
           enum: [pending, authorized, paid, failed, expired, pay_on_delivery, refunded, partially_refunded, null]
           example: pending
 
-    # --- AGENDA Y RESERVAS (PROPUESTA 0.3.0, pendiente de aprobación de negocio y técnica) ---
+    # --- AGENDA Y RESERVAS (PROPUESTA 0.3.0, aprobada 2026-11-18) ---
     BookingStatus:
       type: string
       description: |
@@ -9146,6 +11932,18 @@ components:
         paidAt:
           type: [string, "null"]
           example: "2026-10-22T15:05:00Z"
+        refundedCop:
+          type: integer
+          minimum: 0
+          description: |
+            PROPUESTA 0.4.9. Pesos ya devueltos y confirmados (0 si ninguno). Con `partially_refunded`, lo que aporta el pedido a
+            los totales del contacto es `totalCop - refundedCop`.
+        paymentAlert:
+          type: [string, "null"]
+          enum: [paid_on_cancelled, duplicate_payment, null]
+          description: |
+            PROPUESTA 0.4.8. Solo en el detalle del panel (`GET /orders/{id}`): hay un incidente de pago sin resolver en este
+            pedido (se pagó estando cancelado, o se cobró dos veces) y alguien debe reembolsarlo. `null` u omitido si no hay.
         termsAcceptedAt:
           type: [string, "null"]
           format: date-time
@@ -9160,6 +11958,142 @@ components:
           type: [integer, "null"]
           description: Versión de las políticas aceptada en el checkout.
           example: 1
+
+    PaymentIncidentKind:
+      type: string
+      enum: [paid_on_cancelled, duplicate_payment, amount_mismatch, unconfirmed]
+      description: |
+        `paid_on_cancelled`: se pagó un pedido cancelado o devuelto (reembolso). `duplicate_payment`: segundo cobro aprobado de un
+        pedido ya pagado (reembolso). `amount_mismatch`: un evento firmado con monto o moneda distintos al cobro. `unconfirmed`: la
+        pasarela no confirmó la transacción que decía el evento. Los dos últimos no mueven dinero en SalePilot: se revisan en la pasarela.
+
+    PaymentIncidentStatus:
+      type: string
+      enum: [open, refund_requested, resolved]
+
+    PaymentIncident:
+      type: object
+      description: Dinero que no encaja con un pedido y necesita revisión. Sin datos personales.
+      required: [id, orderId, orderNumber, kind, status, reference, transactionId, createdAt, resolvedAt]
+      properties:
+        id:
+          type: string
+          example: pin_01J9ZK3Q8M
+        orderId:
+          type: [string, "null"]
+          example: ord_9001
+        orderNumber:
+          type: [string, "null"]
+          example: PED-000123
+        kind:
+          $ref: '#/components/schemas/PaymentIncidentKind'
+        status:
+          $ref: '#/components/schemas/PaymentIncidentStatus'
+        reference:
+          type: string
+          description: Referencia del cobro en la pasarela.
+          example: PED-000123-3fa9c01b
+        transactionId:
+          type: string
+          description: Identificador de la transacción en la pasarela, para buscarla en su panel.
+          example: 11004-1700000000-12345
+        createdAt:
+          type: string
+          format: date-time
+        resolvedAt:
+          type: [string, "null"]
+          format: date-time
+
+    OrderRefundInput:
+      type: object
+      required: [reason]
+      properties:
+        amountCop:
+          type: integer
+          minimum: 1
+          description: Pesos enteros por devolver. Sin este campo se devuelve todo lo que queda.
+          example: 50000
+        reason:
+          type: string
+          minLength: 3
+          maxLength: 200
+          description: Motivo, obligatorio. Queda en el historial.
+          example: Producto devuelto en mal estado
+
+    OrderRefundStatus:
+      type: string
+      enum: [requested, confirmed, rejected]
+      description: |
+        `requested`: pedido a la pasarela, aún sin confirmar (el monto sigue reservado). `confirmed`: devuelto.
+        `rejected`: no se devolvió (la pasarela lo rechazó o el owner lo descartó); el monto se libera.
+
+    OrderRefund:
+      type: object
+      description: Un reembolso de un pedido. Sin datos personales.
+      required: [id, amountCop, reason, status, isTotal, requestedAt, resolvedAt]
+      properties:
+        id:
+          type: string
+          example: rfd_01J9ZK3Q8M
+        amountCop:
+          type: integer
+          example: 50000
+        reason:
+          type: string
+        status:
+          $ref: '#/components/schemas/OrderRefundStatus'
+        isTotal:
+          type: boolean
+          description: Devuelve todo lo que quedaba al pedirlo.
+        requestedAt:
+          type: string
+          format: date-time
+        resolvedAt:
+          type: [string, "null"]
+          format: date-time
+
+    PaymentRefundRequest:
+      type: object
+      description: |
+        El reembolso se pidió a la pasarela. El estado del pedido cambia solo cuando se confirma (ver
+        `POST /orders/{id}/refund`); hasta entonces el pedido sigue `paid` o `partially_refunded`.
+      required: [refundId, status, amountCop, refundableCop, requestedAt]
+      properties:
+        refundId:
+          type: string
+          example: rfd_01J9ZK3Q8M
+        status:
+          $ref: '#/components/schemas/OrderRefundStatus'
+        amountCop:
+          type: integer
+          example: 50000
+        refundableCop:
+          type: integer
+          minimum: 0
+          description: Lo que queda por devolver después de reservar este reembolso.
+          example: 149000
+        requestedAt:
+          type: string
+          format: date-time
+
+    OrderPaymentLink:
+      type: object
+      description: |
+        Enlace de pago alojado de un pedido, para ofrecerlo dentro del chat sin capturar datos de tarjeta.
+        El servidor genera la URL en la pasarela conectada del negocio; el estado del pago se refleja por
+        separado en el pedido y en `Message.orderEvent` (`payment_changed`), nunca lo confirma el bot.
+      required: [url, expiresAt, order]
+      properties:
+        url:
+          type: string
+          example: https://pasarela.ejemplo.co/pay/ord_9001
+        expiresAt:
+          type: string
+          format: date-time
+          description: Momento en que el enlace deja de aceptar pago; el servidor es la fuente de verdad del vencimiento.
+          example: "2026-10-22T15:30:00Z"
+        order:
+          $ref: '#/components/schemas/Order'
 
     BotSuggestionRequest:
       type: object
@@ -9656,6 +12590,19 @@ components:
           type: boolean
           description: Simula que el cliente pide una persona fuera del horario del equipo humano.
 
+    BotSource:
+      type: object
+      description: Dato real de la tienda usado para responder (catálogo o política).
+      required: [type, id, label]
+      properties:
+        type:
+          type: string
+          enum: [product, policy]
+        id:
+          type: string
+        label:
+          type: string
+
     BotSimulationReply:
       type: object
       required: [text, handoff, sources]
@@ -9675,16 +12622,7 @@ components:
           type: array
           description: Datos reales de la tienda que se usaron para responder
           items:
-            type: object
-            required: [type, id, label]
-            properties:
-              type:
-                type: string
-                enum: [product, policy]
-              id:
-                type: string
-              label:
-                type: string
+            $ref: '#/components/schemas/BotSource'
         requestId:
           type: string
 
@@ -10518,6 +13456,76 @@ components:
           items:
             $ref: '#/components/schemas/StoreExtensionPublic'
 
+    StoreDeliveryOption:
+      type: object
+      required: [id, name, costCop, estimatedDays, isEnabled]
+      properties:
+        id:
+          type: string
+          example: del_01J9ZK3Q8M
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+          example: Envío nacional
+        costCop:
+          type: integer
+          minimum: 0
+          maximum: 100000000
+          description: Pesos enteros. El envío gratis de las reglas de compra lo deja en 0 para el comprador.
+          example: 12000
+        estimatedDays:
+          type: string
+          minLength: 1
+          maxLength: 60
+          description: Plazo en texto, tal como lo ve el comprador.
+          example: 2 a 4 días hábiles
+        isEnabled:
+          type: boolean
+
+    StoreDeliveryOptions:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/StoreDeliveryOption'
+
+    StoreDeliveryOptionsInput:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          maxItems: 5
+          items:
+            type: object
+            required: [name, costCop, estimatedDays, isEnabled]
+            properties:
+              id:
+                type: string
+                description: Sin `id` se crea una opción nueva; con `id` se conserva la existente.
+                example: del_01J9ZK3Q8M
+              name:
+                type: string
+                minLength: 1
+                maxLength: 80
+                example: Envío nacional
+              costCop:
+                type: integer
+                minimum: 0
+                maximum: 100000000
+                example: 12000
+              estimatedDays:
+                type: string
+                minLength: 1
+                maxLength: 60
+                example: 2 a 4 días hábiles
+              isEnabled:
+                type: boolean
+
     StorePurchaseRules:
       type: object
       required: [freeShippingFromCop, minimumOrderCop]
@@ -10586,6 +13594,24 @@ components:
               enum: [no_responsible_iva, responsible_iva, simple_regime]
               example: no_responsible_iva
               description: Régimen tributario en Colombia (Registro Único Tributario, DIAN)
+            sellingCountries:
+              type: array
+              items:
+                type: string
+                enum: [CO, MX, CL, PE, AR, EC]
+              description: Países habilitados para comprar en la tienda (solo los que cumplen sus requisitos legales).
+            privacyNoticeUrl:
+              type: string
+              format: uri
+              description: México. Aviso de Privacidad Integral.
+            complaintsBookUrl:
+              type: string
+              format: uri
+              description: Perú. Libro de Reclamaciones Virtual.
+            withdrawalButtonUrl:
+              type: string
+              format: uri
+              description: Argentina. Botón de Arrepentimiento.
         pqrChannelUrl:
           type: string
           example: https://modaestilo.co/pqr
@@ -10900,6 +13926,7 @@ components:
         - $ref: '#/components/schemas/AssistantQuickRepliesBlock'
         - $ref: '#/components/schemas/AssistantCartSummaryRequestBlock'
         - $ref: '#/components/schemas/AssistantHandoffNoticeBlock'
+        - $ref: '#/components/schemas/AssistantSourcesBlock'
 
     AssistantTextBlock:
       type: object
@@ -10993,7 +14020,61 @@ components:
           type: string
           example: Te estamos comunicando con un asesor humano.
 
+    AssistantSourcesBlock:
+      type: object
+      required: [type, sources]
+      description: |
+        Fuentes y confianza de la respuesta del asistente. Se emite como bloque final de una respuesta y el
+        front lo dibuja como pie de la burbuja (patrón de citas); sin este bloque no se pinta nada.
+      properties:
+        type:
+          type: string
+          const: sources
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/BotSource'
+        confidence:
+          type: integer
+          minimum: 0
+          maximum: 100
+          description: Confianza de la respuesta, de 0 a 100. El servidor es la fuente de verdad.
+
   responses:
+    AccountNotOperationalError:
+      description: |
+        PROPUESTA (ajustable, Control Plane fase 5). El negocio está suspendido por la plataforma: el acceso (login y
+        refresh) y todas las llamadas autenticadas del panel de ese negocio responden 403 `account_not_operational`.
+        No se borra ningún dato; el acceso vuelve al reactivar el negocio.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            code: account_not_operational
+            message: Tu cuenta no está operativa por ahora. Contacta a soporte para revisar el estado de tu negocio.
+            requestId: req_account_not_operational
+
+    StoreSuspendedError:
+      description: |
+        PROPUESTA (ajustable, Control Plane fase 5). El negocio está suspendido por la plataforma: TODO `/store/*` responde
+        503 `store_suspended` («temporalmente no disponible»). `details.seller` trae solo el canal de atención que el
+        vendedor ya publica (nombre, correo y teléfono de atención); nunca datos de personas. No hay compra, carrito ni
+        checkout mientras dure la suspensión. Los pedidos ya hechos conservan sus derechos (Ley 1480).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            code: store_suspended
+            message: Esta tienda está temporalmente no disponible.
+            details:
+              seller:
+                name: Tienda de Ejemplo
+                supportEmail: atencion@ejemplo.co
+                phone: '+573001112233'
+            requestId: req_store_suspended
+
     StoreUnavailableError:
       description: La tienda no está publicada (borrador o suspendida) y no se puede visitar. Se oculta todo su contenido público; la superficie pública muestra «Esta tienda no está disponible».
       content:
@@ -11004,6 +14085,39 @@ components:
             code: store_unavailable
             message: Esta tienda aún no está disponible.
             requestId: req_store_unavailable
+
+    StoreNotFoundError:
+      description: |
+        La tienda no está publicada (code `store_unavailable`) o el recurso no existe, venció o es de otra tienda
+        (code `not_found`). El mismo `not_found` se usa para un id que no es de esta tienda: nunca se revela si existe.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            code: not_found
+            message: No encontramos lo que buscas.
+            requestId: req_store_not_found
+
+    StoreRateLimitedError:
+      description: |
+        PROPUESTA 0.4.6 (aprobada 2026-11-18). Crear carritos y borradores de checkout se limita por IP (60 por hora, ajustable
+        en el servidor). Retry-After indica los segundos hasta poder reintentar.
+      headers:
+        Retry-After:
+          description: Segundos antes de que se permita un nuevo intento.
+          schema:
+            type: integer
+            minimum: 1
+            example: 1800
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            code: rate_limit_exceeded
+            message: Has realizado demasiadas solicitudes. Intenta de nuevo más tarde.
+            requestId: req_store_rate_limited
 
     AuthCodeInvalidError:
       description: Código incorrecto o vencido. El mensaje es idéntico en ambos casos.

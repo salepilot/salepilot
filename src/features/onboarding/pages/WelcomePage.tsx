@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Button, Card, FormField, Input, Select, Skeleton, Icon } from '@/shared/ui';
+import { Button, Card, FormField, Input, Select, SectorPicker, Skeleton, Icon } from '@/shared/ui';
 import { withRequestId } from '@/shared/api/errors';
 import { useTranslation } from '@/shared/i18n';
 import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
@@ -26,7 +26,7 @@ export const WelcomePage = () => {
     formState: { errors },
   } = useForm<ProfileFormValues>({
     resolver: zodResolver(schema),
-    defaultValues: { sells: '', alreadySelling: ALREADY_SELLING.unanswered },
+    defaultValues: { sells: '', alreadySelling: ALREADY_SELLING.unanswered, sector: '' },
   });
 
   // El <h1> existe cuando termina la consulta del estado (antes solo hay un esqueleto): ahí recibe el foco.
@@ -70,7 +70,7 @@ export const WelcomePage = () => {
       <Card className="p-6 sm:p-8 space-y-5">
         <div className="text-center space-y-2">
           <p className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[var(--color-primary-light)] text-[var(--color-primary)]">
-            <Icon size={14} name="Sparkles" className="w-3.5 h-3.5" />
+            <Icon size="xs" name="Sparkles" />
             <span>{t('onboarding.welcome.badge')}</span>
           </p>
           <h1 ref={h1Ref} tabIndex={-1} className="text-2xl font-bold text-[var(--color-text)] tracking-tight outline-none">
@@ -101,13 +101,15 @@ export const WelcomePage = () => {
             />
           </FormField>
 
+          <SectorPicker register={register('sector')} error={errors.sector?.message} />
+
           <p className="text-xs text-[var(--color-text-muted)]">{t('onboarding.welcome.region')}</p>
 
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Button type="button" variant="ghost" onClick={goToGuide} disabled={saveProfile.isPending}>
+            <Button type="button" variant="ghost" onClick={goToGuide} disabled={saveProfile.isPending}><Icon name="SkipForward" size="sm" />
               {t('onboarding.welcome.skip')}
             </Button>
-            <Button type="submit" variant="primary" isLoading={saveProfile.isPending}>
+            <Button type="submit" variant="primary" isLoading={saveProfile.isPending}><Icon name="ArrowRight" size="sm" />
               {t('onboarding.welcome.continue')}
             </Button>
           </div>

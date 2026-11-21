@@ -2,6 +2,8 @@ import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { createTestQueryClient } from '@/test/test-utils';
 import { AppProviders } from '@/app/providers';
 import { createMoney } from '@/shared/api/money';
 import {
@@ -41,6 +43,7 @@ const mockCatalogProduct: CatalogProduct = {
     options: [],
   }],
   trackInventory: true,
+  tax: null,
   createdAt: '2026-10-25T10:00:00.000Z',
   updatedAt: '2026-10-25T10:00:00.000Z',
 };
@@ -69,6 +72,11 @@ const mockSampleOrder: OrderViewModel = {
   paymentMethod: 'hosted_redirect',
   createdAt: new Date('2026-10-25T10:00:00Z'),
 };
+
+/** CatalogProductForm consulta datos con React Query: necesita su provider. */
+const withQueryClient = (ui: React.ReactElement) => (
+  <QueryClientProvider client={createTestQueryClient()}>{ui}</QueryClientProvider>
+);
 
 describe('Feature: Orders Expanded Tests', () => {
   beforeEach(() => {
@@ -177,15 +185,13 @@ describe('Feature: Orders Expanded Tests', () => {
     });
 
     it('renders the shared product form for adding or editing a product', () => {
-      render(
-        <CatalogProductForm
+      render(withQueryClient(<CatalogProductForm
           onSave={vi.fn()}
           onCancel={vi.fn()}
           product={mockCatalogProduct}
           categories={[]}
           collections={[]}
-        />
-      );
+        />));
 
       expect(screen.getByDisplayValue('Zapatos')).toBeInTheDocument();
       expect(screen.getByDisplayValue('ZAP-01')).toBeInTheDocument();
@@ -193,7 +199,7 @@ describe('Feature: Orders Expanded Tests', () => {
 
     it('asks before discarding typed data and cancels straight away when untouched', async () => {
       const onCancel = vi.fn();
-      render(<CatalogProductForm onSave={vi.fn()} onCancel={onCancel} categories={[]} collections={[]} />);
+      render(withQueryClient(<CatalogProductForm onSave={vi.fn()} onCancel={onCancel} categories={[]} collections={[]} />));
 
       fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
       expect(onCancel).toHaveBeenCalledTimes(1);
@@ -216,7 +222,7 @@ describe('Feature: Orders Expanded Tests', () => {
 
     it('validates required fields and saves a valid product', async () => {
       const onSave = vi.fn();
-      render(<CatalogProductForm onSave={onSave} onCancel={vi.fn()} categories={[]} collections={[]} />);
+      render(withQueryClient(<CatalogProductForm onSave={onSave} onCancel={vi.fn()} categories={[]} collections={[]} />));
 
       fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
       expect(await screen.findByText(/Escribe al menos 2 caracteres/)).toBeInTheDocument();
@@ -253,6 +259,7 @@ describe('Feature: Orders Expanded Tests', () => {
           options: [],
         }],
         trackInventory: true,
+        tax: null,
       }));
     });
 

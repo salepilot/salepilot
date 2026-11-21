@@ -1,4 +1,4 @@
-import type { components } from '../api/schema';
+import type { components } from '@salepilot/contract';
 
 export type StoreProductDetail = components['schemas']['StoreProductDetail'];
 export type StoreProductSummary = components['schemas']['StoreProductSummary'];
