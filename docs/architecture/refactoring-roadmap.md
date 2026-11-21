@@ -1,0 +1,23 @@
+# Hoja de ruta de refactorización (Fase 4)
+
+Ids `H-n` = hallazgos de `audit-report.md`. Cada tarea es incremental y compatible; las pruebas se corren al final del plan (regla del proyecto). Orden = orden de ejecución.
+
+| ID | Pri. | Tarea | Módulo / archivos | Patrón | Riesgo | Pruebas | Criterio de aceptación |
+|---|---|---|---|---|---|---|---|
+| R1 | P0 | Envoltorio `tenantCollection` y migración de repositorios de negocio | `apps/api/src/infrastructure/mongo/`, `modules/*/infrastructure/mongo*Store.ts` (H-1) | Tenant-aware data access | Medio: ~315 consultas; migrar módulo a módulo | Aislamiento por módulo; las pruebas existentes de cada módulo | Ningún `modules/*/infrastructure` usa `Collection` sin el envoltorio salvo colecciones globales declaradas; regla de lint lo impide |
+| R2 | P0 | Cobertura de CI para `apps/*` y `packages/*` | `vitest.config.ts`, `.github/workflows/ci.yml` (H-2) | Regression testing | Bajo | CI en verde | Informe de cobertura incluye backend; umbral inicial = valor medido (propuesta ajustable) |
+| R3 | P1 | Fronteras por lint en `apps/api` | `apps/api/eslint.config.js` (H-3) | Modular monolith | Bajo | `npm -w apps/api run lint` | domain/application/infrastructure/http y módulos aislados por regla; `controlplane/application/guard.ts` sin Fastify |
+| R4 | P1 | Pruebas de `orders`, `plans`, `team`, `cart`, `conversations` | `modules/*/` (H-4) | Permission / entitlement / tenant tests | Bajo | Las propias | Cada módulo: aislamiento, permisos, guardas de plan e idempotencia donde aplique |
+| R5 | P1 | Carrito por tienda con lectura del formato antiguo | `src/shared/commerce/hooks.ts` (H-10) | Tenant-aware client storage | Bajo: expand-and-contract | `cart-first-add` y afines | Clave `store_cart_id:<slug>`; si existe la antigua se migra y se borra |
+| R6 | P1 | `google.ts` y lectura de imágenes por puerto tipado | `features/auth/model/google.ts`, `features/store-settings/model/appearancePreviewImages.ts` (H-11) | Ports & adapters | Bajo | Pruebas de acceso y de vista previa | Sin `fetch` directo en features fuera de `shared/api` |
+| R7 | P2 | Capacidad en el contrato en lugar de `plan !== 'free'`; tipar `PlanFeatures` | `Subscription.tsx:75`, `shared/entitlements/types.ts`, `api/openapi.yaml` (H-8, H-9) | Entitlements | Medio: cambio de contrato aditivo | `billing`, entitlements | Ningún componente compara plan por literal |
+| R8 | P2 | Dividir `payments/useCases.ts`, `compose.ts` y los 6 componentes >480 líneas | (H-5, H-12) | Single responsibility | Medio | Pruebas del módulo/pantalla | Archivos <400 líneas sin cambio de comportamiento |
+| R9 | P3 | `npm audit`, Lighthouse, entornos y despliegue en CI; limpieza de `reports/`; `en-US`; `noUncheckedIndexedAccess` | (H-15 a H-20) | CI/CD | Bajo | CI | Pipeline con las comprobaciones activas |
+
+## Cambios que requieren migración o cambio incompatible
+- R5: `localStorage` (expand-and-contract, sin pérdida de carritos).
+- R7: campo nuevo y aditivo en el contrato; no se elimina el existente hasta migrar el front.
+- Ninguna tarea toca el esquema de Mongo ni borra datos.
+
+## Fases posteriores
+Fase 5 = R1…R9 en ese orden, un commit por tarea al cerrar su plan. Fase 6 = `refactoring-validation.md` con typecheck, lint, pruebas por módulo y la suite completa (con autorización).

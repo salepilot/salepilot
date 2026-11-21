@@ -1,12 +1,13 @@
 # Panel de bots de ventas (front)
 
-## Decisiones de arquitectura (Sesión 0; completar antes de la Sesión 2)
-- Apps: <una app | monorepo con apps/admin y apps/store + packages/*>
-- Tienda: <SPA | SSR con <framework>>
-- Dominios de la tienda: <subdominio por negocio | dominio propio del cliente>
-- Mapa de superficies: panel en <host del panel>; tienda en <slug>.<dominio>; en local: panel en
-  localhost y tienda en <slug>.localhost (o un puerto por app)
-- Librerías que se conservan del front actual: <ver docs/decisiones.md>
+## Decisiones de arquitectura (cerradas; arquitectura completa en `docs/architecture/target-architecture.md`)
+- Apps: monorepo con workspaces de npm. Front del panel y la tienda en la raíz (`src/`), `apps/api` (Fastify + MongoDB),
+  `apps/admin` (control plane) y `packages/{auth-rbac,contract,ui}`.
+- Tienda: SPA (misma app del panel, separada por host).
+- Dominios de la tienda: subdominio por negocio; dominio propio después, con certificados automáticos.
+- Mapa de superficies: landing `salepilot.co`; panel `app.salepilot.co`; tienda `<slug>.salepilot.co`; en local
+  `app.localhost` y `<slug>.localhost` (detalle en `docs/decisiones.md`, sección 1).
+- Librerías que se conservan del front actual: ver `docs/decisiones.md`, sección 2.
 
 
 ### Metodología de Auditoría

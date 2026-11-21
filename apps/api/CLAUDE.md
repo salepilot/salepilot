@@ -14,6 +14,15 @@
   (Mongo y adaptadores) → http. Un módulo no importa los internos de otro.
 - Multitenant: tenantId en todo documento de negocio y en toda consulta; sale del token (panel) o del
   dominio (tienda), nunca del body. Índices compuestos que empiezan por tenantId.
+- Aislamiento por tenant estructural (no por disciplina): todo repositorio de negocio obtiene su colección con el
+  envoltorio de alcance de tenant (`infrastructure/mongo/tenantCollection.ts`), que antepone `tenantId` a todo filtro,
+  inserción y agregación; el acceso directo a `Collection` queda solo en colecciones globales declaradas (usuarios,
+  trabajos, limitador de tasa). Cada módulo con repositorio lleva una prueba de aislamiento (el tenant B no ve, edita ni
+  borra datos del A).
+- Fronteras por lint: `eslint-plugin-boundaries` en `apps/api` (domain no importa application, infrastructure ni http;
+  application no importa infrastructure ni http; un módulo no importa los internos de otro; se comunican por puertos
+  y contratos). Un `application` no importa Fastify: el middleware vive en `http`.
+- Cobertura: `apps/api`, `apps/admin` y `packages/*` entran en la medición de cobertura del CI.
 - Dinero: entero en centavos + moneda (COP). Fechas en UTC; rangos con la zona IANA del tenant
   (America/Bogota por defecto). Estados iguales a docs/contrato-insumos.md.
 - Errores siempre { code, message, details?, requestId } con el catálogo único de B2.
