@@ -246,10 +246,10 @@ export const CatalogProductForm = ({
               <Input {...register(`variants.${index}.sku`)} />
             </FormField>
             <FormField label={t('catalog.price')} error={errors.variants?.[index]?.priceCop ? t('catalog.validationPrice') : undefined} required>
-              <Input type="number" min={0} step={1} inputMode="numeric" {...register(`variants.${index}.priceCop`, { valueAsNumber: true })} />
+              <Input type="text" inputMode="decimal" autoComplete="off" {...register(`variants.${index}.priceCop`)} />
             </FormField>
             <FormField label={t('catalog.compareAtPrice')} error={errors.variants?.[index]?.compareAtPriceCop ? t('catalog.validationCompareAtPrice') : undefined}>
-              <Input type="number" min={0} step={1} inputMode="numeric" {...register(`variants.${index}.compareAtPriceCop`)} />
+              <Input type="text" inputMode="decimal" autoComplete="off" {...register(`variants.${index}.compareAtPriceCop`)} />
             </FormField>
             <FormField label={t('catalog.stock')} error={errors.variants?.[index]?.quantity ? t('catalog.validationStock') : undefined} required>
               <Input type="number" min={0} step={1} inputMode="numeric" {...register(`variants.${index}.quantity`, { valueAsNumber: true })} />

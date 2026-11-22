@@ -57,6 +57,12 @@ export const GLOBAL_COLLECTIONS = [
   'cp_mfa_challenges',
   'cp_audit',
   'cp_idempotency',
+  'plan_catalog',
+  'cp_flags',
+  'cp_sandbox',
+  'cp_design_drafts',
+  'cp_design_versions',
+  'cp_design_state',
 ] as const;
 
 /**

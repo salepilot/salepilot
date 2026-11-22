@@ -49,7 +49,7 @@ export const layout: NonNullable<TranslationDictionary['layout']> = {
     hours: 'Monday to Friday, 8:00 a.m. to 6:00 p.m. (Colombia time).',
     write: 'Write an email',
   },
-  createdBy: 'SalePilot, by Marvin Morelo Tapia',
+  createdBy: 'SalePilot',
   menuMeta: '{{owner}} · v{{version}}',
   moreOptions: 'More options',
   more: 'More',

@@ -1,3 +1,4 @@
+import { roundMoney } from '@/shared/commerce/money';
 import type { components } from '@/shared/api';
 import { db } from '../db';
 import { HOLDING_STATUSES, findSlot } from './engine';
@@ -110,7 +111,7 @@ export interface Amounts {
 export const amountsFor = (config: BookableServiceConfig, priceCop: number, participants: number): Amounts => {
   const totalCop = priceCop * participants;
   const depositCop =
-    config.paymentMode === 'online' ? totalCop : config.paymentMode === 'deposit' ? Math.round((totalCop * (config.depositPercent ?? 0)) / 100) : 0;
+    config.paymentMode === 'online' ? totalCop : config.paymentMode === 'deposit' ? roundMoney((totalCop * (config.depositPercent ?? 0)) / 100) : 0;
   // `none` no cobra por la tienda ni deja saldo pendiente; `on_site` sí es todo en el lugar.
   const balanceCop =
     config.paymentMode === 'on_site' ? totalCop : config.paymentMode === 'deposit' ? totalCop - depositCop : 0;

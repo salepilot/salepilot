@@ -66,6 +66,9 @@ const BookingNew = lazy(() => import('@/features/bookings').then((m) => ({ defau
 const Contacts = lazy(() => import('@/features/contacts').then((m) => ({ default: m.Contacts })));
 const ContactDetail = lazy(() => import('@/features/contacts').then((m) => ({ default: m.ContactDetail })));
 const CreateContactPage = lazy(() => import('@/features/contacts').then((m) => ({ default: m.CreateContactPage })));
+const Coupons = lazy(() => import('@/features/promotions').then((m) => ({ default: m.Coupons })));
+const CouponNew = lazy(() => import('@/features/promotions').then((m) => ({ default: m.CouponNew })));
+const CouponDetail = lazy(() => import('@/features/promotions').then((m) => ({ default: m.CouponDetail })));
 const SubscriptionPage = lazy(() => import('@/features/billing').then((m) => ({ default: m.SubscriptionPage })));
 const Settings = lazy(() => import('@/features/channels').then((m) => ({ default: m.Settings })));
 const ChannelsConnectPage = lazy(() => import('@/features/channels').then((m) => ({ default: m.ChannelsConnectPage })));
@@ -247,6 +250,9 @@ export const panelRoutes = createRoutesFromElements(
       <Route path={PANEL_PATHS.contacts} element={<ProtectedPage><Contacts /></ProtectedPage>} />
       <Route path={PANEL_PATHS.contactNew} element={<ProtectedPage><CreateContactPage /></ProtectedPage>} />
       <Route path={PANEL_PATHS.contact} element={<ProtectedPage><ContactDetail /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.promotions} element={<ProtectedPage><Coupons /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.promotionNew} element={<ProtectedPage access={ROUTE_ACCESS.promotionNew}><CouponNew /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.promotion} element={<ProtectedPage><CouponDetail /></ProtectedPage>} />
       <Route path={PANEL_PATHS.bot} element={<ProtectedPage access={ROUTE_ACCESS.bot}><Bots /></ProtectedPage>} />
       <Route path={PANEL_PATHS.channels} element={<ProtectedPage access={ROUTE_ACCESS.channels}><Settings /></ProtectedPage>} />
       <Route path={PANEL_PATHS.channelsConnect} element={<ProtectedPage access={ROUTE_ACCESS.channelsConnect}><ChannelsConnectPage /></ProtectedPage>} />

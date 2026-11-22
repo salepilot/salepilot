@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw';
 import type { components } from '@/shared/api';
+import { isMoneyAmount } from '@/shared/commerce/money';
 import { env } from '@/shared/config/env';
 import { readImageSize } from '@/shared/media/imageSize';
 import {
@@ -302,7 +303,7 @@ const toSuggestion = (preset: SuggestionPreset): AppearanceSuggestion => ({
 const PURCHASE_RULE_MAX_COP = 100_000_000;
 
 const isValidRuleAmount = (value: unknown): value is number | null =>
-  value === null || (typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= PURCHASE_RULE_MAX_COP);
+  value === null || (typeof value === 'number' && isMoneyAmount(value) && value <= PURCHASE_RULE_MAX_COP);
 
 export const storeSettingsHandlers = [
   http.get('/api/v1/store-settings', () => HttpResponse.json(toStoreSettings())),

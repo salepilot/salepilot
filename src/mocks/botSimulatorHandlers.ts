@@ -2,6 +2,7 @@ import { http, HttpResponse } from 'msw';
 import { z } from 'zod';
 import { db } from './db';
 import type { components } from '@/shared/api';
+import { formatCurrencyCOP } from '@/shared/i18n';
 
 type SimulationRequest = components['schemas']['BotSimulationRequest'];
 type SimulationReply = components['schemas']['BotSimulationReply'];
@@ -94,7 +95,7 @@ const buildStandardReply = (request: SimulationRequest): SimulationReply => {
     };
   }
   const variant = product.variants[0];
-  const price = variant ? ` desde ${new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(variant.priceCop)}` : '';
+  const price = variant ? ` desde ${formatCurrencyCOP(variant.priceCop)}` : '';
   return {
     text: `${TONE_INTRO[draft.tone]} Tenemos ${product.name}${price}. (Respuesta de IA simulada)`,
     handoff: false,

@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { 
-  formatCurrencyCOP, 
+  formatCurrencyCOP,
+  formatMoneyNumber,
+  toMetricCurrency,
   formatDateTime, 
   formatPlural, 
   formatRelativeTime 
@@ -12,6 +14,20 @@ describe('ES-CO Intl Formatters', () => {
     // Should include dots as thousand separators and NO decimals
     expect(formatted).toMatch(/\$?\s?1\.245\.000/);
     expect(formatted).not.toContain(',00');
+  });
+
+  it('muestra un monto entero sin decimales y uno con fracción con dos', () => {
+    expect(formatCurrencyCOP(28900).replace(/\s/g, ' ')).toMatch(/^\$ ?28\.900$/);
+    expect(formatCurrencyCOP(28900.5).replace(/\s/g, ' ')).toMatch(/^\$ ?28\.900,50$/);
+    expect(formatCurrencyCOP(28900.25).replace(/\s/g, ' ')).toMatch(/^\$ ?28\.900,25$/);
+    expect(formatMoneyNumber(28900.5)).toBe('28.900,50');
+    expect(formatMoneyNumber(28900)).toBe('28.900');
+  });
+
+  it('las cifras de métricas conservan la fracción en el valor exacto', () => {
+    expect(toMetricCurrency(28900.5).exactFull.replace(/\s/g, ' ')).toBe('$ 28.900,50');
+    expect(toMetricCurrency(1_234_567.5).display).toMatch(/1,2/);
+    expect(toMetricCurrency(1_234_567.5).exactFull.replace(/\s/g, ' ')).toBe('$ 1.234.567,50');
   });
 
   it('formats date and time in America/Bogota timezone', () => {

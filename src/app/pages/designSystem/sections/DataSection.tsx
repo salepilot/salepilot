@@ -35,6 +35,8 @@ import { DsBlock, DsSample } from '../DsBlock';
 
 const SAMPLE_PHONE = '+573001234567';
 const SAMPLE_AMOUNT = 1250000;
+/** Monto con fracción: se muestra con dos decimales; el entero, sin ellos. */
+const SAMPLE_AMOUNT_WITH_FRACTION = 28900.5;
 
 /** Cómo se muestra información: tarjetas, insignias, cifras, tablas y datos sensibles. */
 export const DataSection: React.FC = () => {
@@ -139,6 +141,7 @@ export const DataSection: React.FC = () => {
           <div className="flex flex-wrap items-baseline gap-6">
             <MoneyText amount={SAMPLE_AMOUNT} mode="exact" size="lg" />
             <MoneyText amount={SAMPLE_AMOUNT} mode="compact" size="lg" />
+            <MoneyText amount={SAMPLE_AMOUNT_WITH_FRACTION} mode="exact" size="lg" />
           </div>
         </DsSample>
       </DsBlock>

@@ -22,7 +22,7 @@ import { selectCaptcha, selectGoogle } from './helpers.js';
 import type { Platform } from './platform.js';
 
 export const composeAccess = async (p: Platform) => {
-  const { config, mongo, overrides, accessTokens, clock, httpFor, mail, background, channelStore } = p;
+  const { config, mongo, overrides, accessTokens, clock, httpFor, mail, background, channelStore, planCatalog } = p;
   const inviteTokens = createInviteTokens();
   const invitations = createMongoInvitationStore(mongo.db);
   const members = createMongoMemberStore(mongo.db);
@@ -31,6 +31,7 @@ export const composeAccess = async (p: Platform) => {
   const plansDeps: PlansDeps = {
     store: subscriptions,
     clock,
+    catalog: planCatalog,
     // Cada módulo que mide consumo se conecta aquí; lo que aún no se mide cuenta 0. Los puestos son los
     // integrantes no deshabilitados más las invitaciones vigentes (la misma cuenta que usa el equipo).
     usage: {
@@ -82,7 +83,7 @@ export const composeAccess = async (p: Platform) => {
       otherMailsSince: invitationMailsSince,
       signups: createMongoSignupStore(mongo.db),
       invitations: createInvitationGateway({ invitations, tokens: inviteTokens }),
-      subscriptions: createSubscriptionGateway({ store: subscriptions }),
+      subscriptions: createSubscriptionGateway({ store: subscriptions, catalog: planCatalog }),
       termsVersion: config.TERMS_VERSION,
       codeCrypto: createCodeCrypto(config.CODE_HASH_SECRET),
       mail,

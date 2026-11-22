@@ -21,6 +21,8 @@ export const CP_PERMISSIONS = [
   'design:publish',
   'flags:read',
   'flags:write',
+  'plans:read',
+  'plans:write',
   'audit:read',
   'cprole:manage',
 ] as const;
@@ -37,6 +39,7 @@ export const NON_GRANTABLE_PERMISSIONS: readonly CpPermission[] = [
   'tenant:suspend',
   'billing:write',
   'flags:write',
+  'plans:write',
   'user:role_grant_admin',
 ];
 
@@ -52,5 +55,6 @@ export const AUDITED_PERMISSIONS: readonly CpPermission[] = [
   'design:edit_draft',
   'design:publish',
   'flags:write',
+  'plans:write',
   'cprole:manage',
 ];

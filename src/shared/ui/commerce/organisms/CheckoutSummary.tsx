@@ -1,5 +1,6 @@
 import React from 'react';
 import { TextLink } from '../../atoms/TextLink';
+import { Icon } from '../../atoms/Icon';
 import { useTranslation } from '@/shared/i18n';
 import { MoneyText } from '../../molecules/MoneyText';
 import type { Cart } from '../../../commerce/types';
@@ -16,6 +17,12 @@ interface CheckoutSummaryProps {
   idPrefix?: string;
   /** Sin tarjeta propia: para anidarlo en el resumen plegable de móvil. */
   flat?: boolean;
+  /** Descuento del cupón en pesos enteros; la línea «Descuento» solo se muestra si es mayor que 0. */
+  discountCop?: number | undefined;
+  /** Código del cupón aplicado: acompaña a la línea de descuento. */
+  couponCode?: string | null | undefined;
+  /** Ruta del carrito: el cupón se aplica allí y el checkout solo lo muestra. Con cupón aplicado enlaza «Cambiar en el carrito». */
+  changeCouponHref?: string | undefined;
 }
 
 /** Resumen visible durante todo el checkout: nada de cargos ocultos antes de pagar. */
@@ -27,6 +34,9 @@ export const CheckoutSummary: React.FC<CheckoutSummaryProps> = ({
   withdrawalHref,
   idPrefix = 'checkout',
   flat = false,
+  discountCop = 0,
+  couponCode = null,
+  changeCouponHref,
 }) => {
   const { t } = useTranslation();
   const titleId = `${idPrefix}-summary-title`;
@@ -58,6 +68,20 @@ export const CheckoutSummary: React.FC<CheckoutSummaryProps> = ({
         ))}
       </ul>
 
+      {couponCode && (
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)] p-3 text-sm">
+          <p className="min-w-0 break-words font-semibold text-[var(--color-success-text)]">
+            <Icon name="Tag" size={14} className="mr-1 inline" />
+            {t('storefront.cart.coupon.readOnlyApplied', { code: couponCode })}
+          </p>
+          {changeCouponHref && (
+            <TextLink to={changeCouponHref} underline="always" className="shrink-0">
+              {t('storefront.cart.coupon.changeInCart')}
+            </TextLink>
+          )}
+        </div>
+      )}
+
       <dl className="space-y-2 text-sm">
         <div className="flex justify-between">
           <dt className="text-[var(--color-text-muted)]">{t('storefront.checkout.summarySubtotal')}</dt>
@@ -67,6 +91,17 @@ export const CheckoutSummary: React.FC<CheckoutSummaryProps> = ({
           <dt className="text-[var(--color-text-muted)]">{t('storefront.checkout.summaryTaxes')}</dt>
           <dd className="font-semibold text-[var(--color-text)]"><MoneyText amount={cart.taxAmountCop} size="sm" className="font-semibold" /></dd>
         </div>
+        {discountCop > 0 && (
+          <div className="flex justify-between gap-3">
+            <dt className="min-w-0 break-words text-[var(--color-text-muted)]">
+              {couponCode ? t('storefront.cart.coupon.discountLineWithCode', { code: couponCode }) : t('storefront.cart.coupon.discountLine')}
+            </dt>
+            <dd className="shrink-0 font-semibold text-[var(--color-success-text)]">
+              <span aria-hidden="true">{t('storefront.cart.coupon.minusSign')}</span>
+              <MoneyText amount={discountCop} size="sm" className="font-semibold" />
+            </dd>
+          </div>
+        )}
         <div className="flex justify-between">
           <dt className="text-[var(--color-text-muted)]">{t('storefront.checkout.summaryShipping')}</dt>
           <dd className="font-semibold text-[var(--color-text)]">

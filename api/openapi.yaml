@@ -2016,7 +2016,8 @@ paths:
                 required: [refundableCop, items]
                 properties:
                   refundableCop:
-                    type: integer
+                    type: number
+                    multipleOf: 0.01
                     minimum: 0
                     example: 150000
                   items:
@@ -4925,7 +4926,8 @@ paths:
                           type: integer
                           example: 12
                         revenueCop:
-                          type: integer
+                          type: number
+                          multipleOf: 0.01
                           example: 238000000
 
   # ---------------------------------------------------------------------------
@@ -5580,6 +5582,146 @@ paths:
         '404':
           $ref: '#/components/responses/StoreUnavailableError'
 
+  /promotions/coupons:
+    get:
+      summary: Listar cupones de descuento
+      description: |
+        PROPUESTA 0.5.0 (R13, ajustable). Cupones por código, sin promociones automáticas. `status` lo calcula el servidor:
+        `expired` si pasó `endsAt` y `exhausted` si `redemptionsCount` alcanzó `maxRedemptions`.
+      operationId: listCoupons
+      x-roles: [owner, admin, agent, viewer]
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            example: BIENVENIDA
+        - name: status
+          in: query
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/CouponStatus'
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: Lista paginada de cupones
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Coupon'
+                  nextCursor:
+                    type: [string, "null"]
+        '403':
+          $ref: '#/components/responses/403Error'
+
+    post:
+      summary: Crear un cupón de descuento
+      description: |
+        PROPUESTA 0.5.0 (R13, ajustable). `code` se guarda en mayúsculas y es único por tienda (409 `coupon_code_taken`).
+        Con `kind: percent`, `value` va de 1 a 90; con `kind: fixed`, es un monto en pesos enteros mayor que 0. El descuento
+        nunca supera el subtotal con impuestos y no cubre el envío. Nace `active`.
+      operationId: createCoupon
+      x-roles: [owner, admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CouponCreate'
+      responses:
+        '201':
+          description: Cupón creado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Coupon'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /promotions/coupons/{id}:
+    get:
+      summary: Obtener un cupón
+      operationId: getCoupon
+      x-roles: [owner, admin, agent, viewer]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: cpn_1001
+      responses:
+        '200':
+          description: Cupón
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Coupon'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+
+    patch:
+      summary: Actualizar un cupón (nombre, vigencia, tope de usos o pausa)
+      description: |
+        PROPUESTA 0.5.0 (R13, ajustable). `code`, `kind` y `value` no cambian: para otro valor se crea otro cupón, así un
+        pedido ya cobrado nunca queda con un descuento distinto del que vio la persona. Un cupón no se borra: se pausa
+        (`status: paused`) y conserva su historial de usos.
+      operationId: updateCoupon
+      x-roles: [owner, admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: cpn_1001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CouponUpdate'
+      responses:
+        '200':
+          description: Cupón actualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Coupon'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
   /catalog/products:
     get:
       summary: Listar productos administrables del catálogo
@@ -6064,9 +6206,11 @@ paths:
                     required: [minCop, maxCop]
                     properties:
                       minCop:
-                        type: integer
+                        type: number
+                        multipleOf: 0.01
                       maxCop:
-                        type: integer
+                        type: number
+                        multipleOf: 0.01
                   didYouMean:
                     type: [string, "null"]
                     description: Texto de búsqueda corregido, solo cuando q no tuvo resultados y existe una escritura cercana con resultados (p. ej. «tractr» → «tractor»). La superficie pública lo ofrece como enlace; el servidor no reemplaza la búsqueda por su cuenta.
@@ -6163,7 +6307,8 @@ paths:
                         slug:
                           type: string
                         priceCop:
-                          type: integer
+                          type: number
+                          multipleOf: 0.01
                         imageUrl:
                           type: string
                   categories:
@@ -6233,6 +6378,81 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+
+  /store/carts/{id}/coupon:
+    put:
+      summary: Aplicar un cupón al carrito
+      description: |
+        PROPUESTA 0.5.1 (R13, ajustable). El cupón vive en el carrito y el borrador de checkout lo hereda, así el descuento se
+        ve desde el carrito y el total final se confirma antes de pagar. Solo la persona escribe el código: ningún cupón se
+        aplica solo ni llega premarcado. El servidor recalcula `discountCop` y `totalCop` y devuelve el carrito. Un código
+        inexistente, pausado, vencido o agotado responde siempre 422 `coupon_invalid` (sin revelar cuál de los casos es). Si
+        el subtotal con impuestos no alcanza el mínimo del cupón, 422 `coupon_minimum_not_met` con
+        `details.minSubtotalCop` y `details.subtotalCop`. Solo hay un cupón por carrito: aplicar otro reemplaza al
+        anterior. Se limita por IP. El uso se cuenta al completar el checkout, no al aplicarlo.
+      operationId: applyCartCoupon
+      x-roles: [public]
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: cart_8822001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code:
+                  type: string
+                  minLength: 3
+                  maxLength: 24
+                  example: BIENVENIDA10
+      responses:
+        '200':
+          description: Carrito con el descuento aplicado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+        '404':
+          $ref: '#/components/responses/StoreNotFoundError'
+        '422':
+          description: Código no válido (`coupon_invalid`) o subtotal por debajo del mínimo (`coupon_minimum_not_met`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '429':
+          $ref: '#/components/responses/StoreRateLimitedError'
+
+    delete:
+      summary: Quitar el cupón del carrito
+      description: PROPUESTA 0.5.1 (R13, ajustable). Idempotente, sin cupón aplicado devuelve el carrito tal cual.
+      operationId: removeCartCoupon
+      x-roles: [public]
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            example: cart_8822001
+      responses:
+        '200':
+          description: Carrito sin cupón
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+        '404':
+          $ref: '#/components/responses/StoreNotFoundError'
 
   /store/carts/{id}/items:
     post:
@@ -6580,7 +6800,8 @@ paths:
                           type: string
                           example: Envío Nacional Transportadora
                         costCop:
-                          type: integer
+                          type: number
+                          multipleOf: 0.01
                           example: 1200000
                         estimatedDays:
                           type: string
@@ -8239,6 +8460,8 @@ paths:
           $ref: '#/components/responses/403Error'
         '404':
           $ref: '#/components/responses/404Error'
+        '409':
+          $ref: '#/components/responses/409Error'
         '422':
           $ref: '#/components/responses/422Error'
 
@@ -8442,7 +8665,7 @@ paths:
           application/json:
             schema:
               type: object
-              required: [enabled]
+              required: [enabled, reason]
               properties:
                 enabled:
                   type: boolean
@@ -8451,6 +8674,11 @@ paths:
                   maxItems: 200
                   items:
                     $ref: '#/components/schemas/CpFlagOverride'
+                reason:
+                  type: string
+                  minLength: 10
+                  maxLength: 500
+                  description: Motivo del cambio (obligatorio); queda en el Audit Log.
       responses:
         '200':
           description: Bandera actualizada.
@@ -8458,6 +8686,63 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CpFlag'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /cp/plans:
+    get:
+      summary: Control Plane, catálogo de planes y entitlements
+      operationId: cpPlansList
+      x-cp-permission: 'plans:read'
+      x-consumer: "apps/admin: Planes y límites; API: devuelve los tres planes con sus límites, funciones y precios resultantes, los parámetros comerciales y la versión del catálogo (If-Match)."
+      responses:
+        '200':
+          description: Catálogo vigente (los valores por defecto del servidor mientras nadie los haya cambiado).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpPlanCatalog'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+
+  /cp/plans/{planId}:
+    put:
+      summary: Control Plane, cambiar un plan (límites, funciones y parámetros comerciales)
+      operationId: cpPlanUpdate
+      x-cp-permission: 'plans:write'
+      x-consumer: "apps/admin: Planes y límites, edición con confirmación y motivo; API: valida rangos, controla la versión del catálogo con If-Match, es idempotente y deja registro en el Audit Log. El contrato público de planes (`listBillingPlans`) no cambia: solo refleja los nuevos valores."
+      parameters:
+        - $ref: '#/components/parameters/SalePilotClientHeader'
+        - name: planId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/CpPlanId'
+        - $ref: '#/components/parameters/CpIfMatch'
+        - $ref: '#/components/parameters/CpIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CpPlanUpdate'
+      responses:
+        '200':
+          description: Catálogo completo con el plan actualizado y la versión nueva.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpPlanCatalog'
         '401':
           $ref: '#/components/responses/401Error'
         '403':
@@ -8789,6 +9074,10 @@ paths:
           $ref: '#/components/responses/403Error'
         '404':
           $ref: '#/components/responses/404Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
 
 # ---------------------------------------------------------------------------
 # ESQUEMAS Y COMPONENTES
@@ -8867,6 +9156,8 @@ components:
         - 'design:publish'
         - 'flags:read'
         - 'flags:write'
+        - 'plans:read'
+        - 'plans:write'
         - 'audit:read'
         - 'cprole:manage'
 
@@ -9180,6 +9471,134 @@ components:
           type: string
           format: date-time
 
+    CpPlanId:
+      type: string
+      enum: [plan_free, plan_pro, plan_business]
+
+    CpPlanLimits:
+      type: object
+      description: Cupos por mes o por operación. Enteros de 0 a 10.000.000.000.
+      required: [messages_month, channels, seats, connectors, ai_tokens, import_rows_per_job, bookings_month, booking.professionals]
+      properties:
+        messages_month: { type: integer, minimum: 0, maximum: 10000000000 }
+        channels: { type: integer, minimum: 0, maximum: 10000000000 }
+        seats: { type: integer, minimum: 0, maximum: 10000000000 }
+        connectors: { type: integer, minimum: 0, maximum: 10000000000 }
+        ai_tokens: { type: integer, minimum: 0, maximum: 10000000000 }
+        import_rows_per_job: { type: integer, minimum: 0, maximum: 10000000000 }
+        bookings_month: { type: integer, minimum: 0, maximum: 10000000000 }
+        booking.professionals: { type: integer, minimum: 0, maximum: 10000000000 }
+
+    CpPlanFeatures:
+      type: object
+      required: [channels.instagram, bot.simulator, bot.simulator.ai, analytics.export, store.assistant, assistant.citations, payments.in_chat, bookings, bookings.recurrence, bookings.waitlist, bookings.deposits, crm.pipeline, connectors.custom_webhook]
+      properties:
+        channels.instagram: { type: boolean }
+        bot.simulator: { type: boolean }
+        bot.simulator.ai: { type: boolean }
+        analytics.export: { type: boolean }
+        store.assistant: { type: boolean }
+        assistant.citations: { type: boolean }
+        payments.in_chat: { type: boolean }
+        bookings: { type: boolean }
+        bookings.recurrence: { type: boolean }
+        bookings.waitlist: { type: boolean }
+        bookings.deposits: { type: boolean }
+        crm.pipeline: { type: boolean }
+        connectors.custom_webhook: { type: boolean }
+
+    CpPlanCommercial:
+      type: object
+      description: |
+        Parámetros comerciales de todo el catálogo. Multiplicadores con hasta 2 decimales. Precio de lanzamiento = costo × `launchMultiplier`; desde el mes
+        siguiente a `launchMonths` = precio de lanzamiento × `regularMultiplier`. Pago anual: descuento
+        `annualDiscountPercent` sobre 12 meses. Son internos: al cliente solo se le muestra el valor que se cobra.
+      required: [launchMultiplier, regularMultiplier, launchMonths, annualDiscountPercent, trialDays, trialDataRetentionDays]
+      properties:
+        launchMultiplier: { type: number, minimum: 1, maximum: 5, example: 1.3 }
+        regularMultiplier: { type: number, minimum: 1, maximum: 5, example: 1.5 }
+        launchMonths: { type: integer, minimum: 0, maximum: 12, example: 3 }
+        annualDiscountPercent: { type: integer, minimum: 0, maximum: 50, example: 20 }
+        trialDays: { type: integer, minimum: 0, maximum: 30, example: 3 }
+        trialDataRetentionDays: { type: integer, minimum: 30, maximum: 365, example: 90 }
+
+    CpPlan:
+      type: object
+      required: [id, name, costCopMonth, launchPriceCopMonth, regularPriceCopMonth, priceCopYear, regularPriceCopYear, limits, features]
+      properties:
+        id:
+          $ref: '#/components/schemas/CpPlanId'
+        name:
+          type: string
+        costCopMonth:
+          type: number
+          multipleOf: 0.01
+          minimum: 0
+          maximum: 100000000
+          description: Costo mensual por cliente (IA, infraestructura y soporte), COP sin decimales. Interno.
+        launchPriceCopMonth:
+          type: number
+          multipleOf: 0.01
+          description: Resultado, solo lectura. Costo × `launchMultiplier`.
+        regularPriceCopMonth:
+          type: number
+          multipleOf: 0.01
+          description: Resultado, solo lectura. Precio de lanzamiento × `regularMultiplier`.
+        priceCopYear:
+          type: number
+          multipleOf: 0.01
+          description: Resultado, solo lectura. Primer año pagado por adelantado.
+        regularPriceCopYear:
+          type: number
+          multipleOf: 0.01
+          description: Resultado, solo lectura. Renovación a 12 meses regulares.
+        limits:
+          $ref: '#/components/schemas/CpPlanLimits'
+        features:
+          $ref: '#/components/schemas/CpPlanFeatures'
+
+    CpPlanCatalog:
+      type: object
+      required: [items, commercial, version]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CpPlan'
+        commercial:
+          $ref: '#/components/schemas/CpPlanCommercial'
+        version:
+          type: integer
+          description: Versión del catálogo para If-Match (0 mientras rijan los valores por defecto).
+        updatedAt:
+          type: [string, 'null']
+          format: date-time
+        updatedByRole:
+          anyOf:
+            - $ref: '#/components/schemas/CpRole'
+            - type: 'null'
+
+    CpPlanUpdate:
+      type: object
+      required: [costCopMonth, limits, features, reason]
+      properties:
+        costCopMonth:
+          type: number
+          multipleOf: 0.01
+          minimum: 0
+          maximum: 100000000
+        limits:
+          $ref: '#/components/schemas/CpPlanLimits'
+        features:
+          $ref: '#/components/schemas/CpPlanFeatures'
+        commercial:
+          $ref: '#/components/schemas/CpPlanCommercial'
+        reason:
+          type: string
+          minLength: 10
+          maxLength: 500
+          description: Motivo obligatorio; queda en el Audit Log.
+
     CpAuditEntry:
       type: object
       required: [id, at, actor, action, resource, origin, summary, prevHash, hash]
@@ -9441,10 +9860,12 @@ components:
           type: string
           maxLength: 100
         priceCop:
-          type: integer
+          type: number
+          multipleOf: 0.01
           minimum: 0
         compareAtPriceCop:
-          type: [integer, "null"]
+          type: [number, "null"]
+          multipleOf: 0.01
           minimum: 0
         quantity:
           type: integer
@@ -9474,10 +9895,12 @@ components:
           type: string
           maxLength: 100
         priceCop:
-          type: integer
+          type: number
+          multipleOf: 0.01
           minimum: 0
         compareAtPriceCop:
-          type: [integer, "null"]
+          type: [number, "null"]
+          multipleOf: 0.01
           minimum: 0
         quantity:
           type: integer
@@ -11255,7 +11678,8 @@ components:
               type: string
               example: corte-de-cabello
             priceCop:
-              type: integer
+              type: number
+              multipleOf: 0.01
               description: Precio por persona del catálogo, con impuestos. Mismo formato que `Order.totalCop`; el total lo calcula el servidor.
               example: 4500000
             updatedAt:
@@ -11317,7 +11741,8 @@ components:
           description: Conversación de origen; `null` si llegó directo desde la tienda o el panel.
           example: conv_1001
         totalCop:
-          type: integer
+          type: number
+          multipleOf: 0.01
           description: Total con impuestos de toda la reserva (precio por persona × participantes).
           example: 4500000
         paymentMode:
@@ -11348,15 +11773,18 @@ components:
           minimum: 0
           example: 0
         depositCop:
-          type: integer
+          type: number
+          multipleOf: 0.01
           description: Parte que se paga en línea al reservar (0 si no se cobra por la tienda o se paga en el lugar; con pago en línea es el total y con depósito es el porcentaje).
           example: 0
         balanceCop:
-          type: integer
+          type: number
+          multipleOf: 0.01
           description: Parte que se paga en el lugar. 0 si el servicio no se cobra por la tienda o si todo se paga en línea.
           example: 4500000
         refundedCop:
-          type: integer
+          type: number
+          multipleOf: 0.01
           description: Lo ya devuelto. El servidor decide si procede un reembolso; el panel solo lo refleja.
           example: 0
         cancelledBy:
@@ -11602,7 +12030,8 @@ components:
           type: integer
           example: 1
         totalCop:
-          type: integer
+          type: number
+          multipleOf: 0.01
           example: 4500000
         paymentMode:
           $ref: '#/components/schemas/BookingPaymentMode'
@@ -11616,11 +12045,13 @@ components:
           type: [string, "null"]
           example: Camila Rojas
         depositCop:
-          type: integer
+          type: number
+          multipleOf: 0.01
           description: Lo que se paga en línea al reservar. 0 si el servicio no se cobra por la tienda o se paga en el lugar; con pago en línea es el total.
           example: 0
         balanceCop:
-          type: integer
+          type: number
+          multipleOf: 0.01
           description: Lo que se paga en el lugar. 0 si el servicio no se cobra por la tienda o si todo se paga en línea.
           example: 4500000
         canReschedule:
@@ -11793,18 +12224,22 @@ components:
           type: integer
           example: 1
         totalCop:
-          type: integer
+          type: number
+          multipleOf: 0.01
           description: Total con impuestos de toda la reserva.
           example: 4500000
         taxAmountCop:
-          type: integer
+          type: number
+          multipleOf: 0.01
           example: 718487
         depositCop:
-          type: integer
+          type: number
+          multipleOf: 0.01
           description: Lo que se paga en línea al reservar. 0 si no se cobra por la tienda o se paga en el lugar; con pago en línea es el total y con depósito es el porcentaje.
           example: 0
         balanceCop:
-          type: integer
+          type: number
+          multipleOf: 0.01
           description: Lo que se paga en el lugar. 0 si el servicio no se cobra por la tienda o si todo se paga en línea.
           example: 4500000
 
@@ -12149,7 +12584,8 @@ components:
             El front solo lo muestra; nunca lo calcula ni lo envía.
           example: 3
         totalSpentCop:
-          type: integer
+          type: number
+          multipleOf: 0.01
           description: |
             Dato derivado en pesos COP, calculado por el servidor con la misma regla que `totalOrdersCount`.
             Se recalcula completo (no se incrementa) cuando cambia un pedido del contacto o termina una importación de pedidos.
@@ -12209,22 +12645,38 @@ components:
                 type: integer
                 example: 1
               unitPriceCop:
-                type: integer
+                type: number
+                multipleOf: 0.01
                 example: 19900000
               totalPriceCop:
-                type: integer
+                type: number
+                multipleOf: 0.01
                 example: 19900000
         subtotalCop:
-          type: integer
+          type: number
+          multipleOf: 0.01
           example: 16722689
         taxAmountCop:
-          type: integer
+          type: number
+          multipleOf: 0.01
           example: 3177311
         shippingCostCop:
-          type: integer
+          type: number
+          multipleOf: 0.01
           example: 1200000
+        discountCop:
+          type: number
+          multipleOf: 0.01
+          minimum: 0
+          description: Añadido 0.5.0 (R13). Descuento de cupón en pesos enteros. Ausente o 0 en pedidos sin cupón; `totalCop` ya lo descuenta.
+          example: 0
+        couponCode:
+          type: [string, "null"]
+          description: Añadido 0.5.0 (R13). Código del cupón usado o `null`.
+          example: BIENVENIDA10
         totalCop:
-          type: integer
+          type: number
+          multipleOf: 0.01
           example: 21100000
         shippingAddress:
           type: object
@@ -12268,7 +12720,8 @@ components:
           type: [string, "null"]
           example: "2026-10-22T15:05:00Z"
         refundedCop:
-          type: integer
+          type: number
+          multipleOf: 0.01
           minimum: 0
           description: |
             PROPUESTA 0.4.9. Pesos ya devueltos y confirmados (0 si ninguno). Con `partially_refunded`, lo que aporta el pedido a
@@ -12344,7 +12797,8 @@ components:
       required: [reason]
       properties:
         amountCop:
-          type: integer
+          type: number
+          multipleOf: 0.01
           minimum: 1
           description: Pesos enteros por devolver. Sin este campo se devuelve todo lo que queda.
           example: 50000
@@ -12371,7 +12825,8 @@ components:
           type: string
           example: rfd_01J9ZK3Q8M
         amountCop:
-          type: integer
+          type: number
+          multipleOf: 0.01
           example: 50000
         reason:
           type: string
@@ -12400,10 +12855,12 @@ components:
         status:
           $ref: '#/components/schemas/OrderRefundStatus'
         amountCop:
-          type: integer
+          type: number
+          multipleOf: 0.01
           example: 50000
         refundableCop:
-          type: integer
+          type: number
+          multipleOf: 0.01
           minimum: 0
           description: Lo que queda por devolver después de reservar este reembolso.
           example: 149000
@@ -13328,19 +13785,23 @@ components:
           type: string
           example: Plan Pro
         priceCopMonth:
-          type: integer
+          type: number
+          multipleOf: 0.01
           description: Valor mensual que se cobra al contratar hoy (precio de lanzamiento durante los primeros `launchMonths` meses).
           example: 91000
         priceCopYear:
-          type: integer
+          type: number
+          multipleOf: 0.01
           description: Valor del primer año pagado por adelantado = (`launchMonths` × `priceCopMonth` + (12 − `launchMonths`) × `regularPriceCopMonth`) × (1 − `annualDiscountPercent`/100).
           example: 1201200
         regularPriceCopMonth:
-          type: integer
+          type: number
+          multipleOf: 0.01
           description: Valor mensual al que pasa el plan después de `launchMonths` meses. Igual a `priceCopMonth` si no hay periodo de lanzamiento.
           example: 136500
         regularPriceCopYear:
-          type: integer
+          type: number
+          multipleOf: 0.01
           description: Valor anual en la renovación (12 × `regularPriceCopMonth` × (1 − `annualDiscountPercent`/100)).
           example: 1310400
         launchMonths:
@@ -13415,11 +13876,13 @@ components:
           description: Periodo de cobro contratado; null sin plan de pago.
           example: month
         priceCop:
-          type: [integer, "null"]
+          type: [number, "null"]
+          multipleOf: 0.01
           description: Valor que paga hoy en cada periodo (COP); null sin plan de pago.
           example: 91000
         nextPriceCop:
-          type: [integer, "null"]
+          type: [number, "null"]
+          multipleOf: 0.01
           description: Valor al que pasará en `priceChangesAt`; null si no hay un cambio programado.
           example: 136500
         priceChangesAt:
@@ -13585,7 +14048,8 @@ components:
           type: string
           example: "2026-10-22T12:00:00Z"
         amountCop:
-          type: integer
+          type: number
+          multipleOf: 0.01
           example: 91000
         status:
           type: string
@@ -13876,7 +14340,8 @@ components:
           maxLength: 80
           example: Envío nacional
         costCop:
-          type: integer
+          type: number
+          multipleOf: 0.01
           minimum: 0
           maximum: 100000000
           description: Pesos enteros. El envío gratis de las reglas de compra lo deja en 0 para el comprador.
@@ -13921,7 +14386,8 @@ components:
                 maxLength: 80
                 example: Envío nacional
               costCop:
-                type: integer
+                type: number
+                multipleOf: 0.01
                 minimum: 0
                 maximum: 100000000
                 example: 12000
@@ -13938,7 +14404,8 @@ components:
       required: [freeShippingFromCop, minimumOrderCop]
       properties:
         freeShippingFromCop:
-          type: [integer, "null"]
+          type: [number, "null"]
+          multipleOf: 0.01
           minimum: 0
           maximum: 100000000
           description: |
@@ -13946,7 +14413,8 @@ components:
             null = sin envío gratis.
           example: 150000
         minimumOrderCop:
-          type: [integer, "null"]
+          type: [number, "null"]
+          multipleOf: 0.01
           minimum: 0
           maximum: 100000000
           description: |
@@ -14123,10 +14591,12 @@ components:
           type: string
           example: chaqueta-cuero-clasica
         priceCop:
-          type: integer
+          type: number
+          multipleOf: 0.01
           example: 19900000
         previousPriceCop:
-          type: [integer, "null"]
+          type: [number, "null"]
+          multipleOf: 0.01
           example: 24900000
         isAvailable:
           type: boolean
@@ -14163,17 +14633,20 @@ components:
           type: string
           maxLength: 320
         priceCop:
-          type: integer
+          type: number
+          multipleOf: 0.01
           example: 19900000
         previousPriceCop:
-          type: [integer, "null"]
+          type: [number, "null"]
+          multipleOf: 0.01
           example: 24900000
         taxBreakdown:
           type: object
           required: [includedTaxCop, taxRatePercentage]
           properties:
             includedTaxCop:
-              type: integer
+              type: number
+              multipleOf: 0.01
               example: 3177311
             taxRatePercentage:
               type: number
@@ -14210,7 +14683,8 @@ components:
                 additionalProperties:
                   type: string
               priceCop:
-                type: integer
+                type: number
+                multipleOf: 0.01
               isAvailable:
                 type: boolean
         relatedProducts:
@@ -14254,20 +14728,40 @@ components:
                 type: integer
                 example: 1
               unitPriceCop:
-                type: integer
+                type: number
+                multipleOf: 0.01
                 example: 19900000
               totalPriceCop:
-                type: integer
+                type: number
+                multipleOf: 0.01
                 example: 19900000
         subtotalCop:
-          type: integer
+          type: number
+          multipleOf: 0.01
           example: 16722689
         taxAmountCop:
-          type: integer
+          type: number
+          multipleOf: 0.01
           example: 3177311
         totalCop:
-          type: integer
+          type: number
+          multipleOf: 0.01
           example: 19900000
+        discountCop:
+          type: number
+          multipleOf: 0.01
+          minimum: 0
+          description: Descuento del cupón aplicado al carrito (0 sin cupón). Nunca supera el subtotal con impuestos y no cubre el envío. `totalCop` ya lo descuenta.
+          example: 0
+        couponCode:
+          type: [string, "null"]
+          description: Código del cupón aplicado o `null`.
+          example: BIENVENIDA10
+        couponNotice:
+          type: [string, "null"]
+          enum: [minimum_not_met, no_longer_valid, null]
+          description: Aviso cuando el servidor quitó el cupón tras un cambio del carrito (el subtotal bajó del mínimo o el cupón dejó de servir). `null` si no hubo cambio.
+          example: null
         warnings:
           type: array
           items:
@@ -14281,6 +14775,118 @@ components:
                 type: string
                 example: El precio de un producto en tu carrito se actualizó.
 
+    CouponStatus:
+      type: string
+      enum: [active, paused, expired, exhausted]
+      example: active
+
+    Coupon:
+      type: object
+      required: [id, code, name, kind, value, minSubtotalCop, maxRedemptions, redemptionsCount, startsAt, endsAt, status, createdAt]
+      properties:
+        id:
+          type: string
+          example: cpn_1001
+        code:
+          type: string
+          description: Código que escribe el comprador; mayúsculas, dígitos, guion y guion bajo.
+          example: BIENVENIDA10
+        name:
+          type: string
+          description: Nombre interno para el equipo; el comprador no lo ve.
+          example: Bienvenida 10 %
+        kind:
+          type: string
+          enum: [percent, fixed]
+          example: percent
+        value:
+          type: number
+          multipleOf: 0.01
+          description: Porcentaje de 0,01 a 90 (hasta dos decimales) si `kind` es `percent`; monto en pesos con hasta dos decimales si es `fixed`.
+          example: 10
+        minSubtotalCop:
+          type: [number, "null"]
+          multipleOf: 0.01
+          description: Subtotal con impuestos mínimo para usarlo. `null` sin mínimo.
+          example: 10000000
+        maxRedemptions:
+          type: [integer, "null"]
+          description: Tope total de usos. `null` sin tope.
+          example: 100
+        redemptionsCount:
+          type: integer
+          example: 12
+        startsAt:
+          type: [string, "null"]
+          format: date-time
+        endsAt:
+          type: [string, "null"]
+          format: date-time
+        status:
+          $ref: '#/components/schemas/CouponStatus'
+        createdAt:
+          type: string
+          format: date-time
+
+    CouponCreate:
+      type: object
+      required: [code, name, kind, value]
+      properties:
+        code:
+          type: string
+          minLength: 3
+          maxLength: 24
+          pattern: '^[A-Za-z0-9_-]+$'
+          example: BIENVENIDA10
+        name:
+          type: string
+          maxLength: 80
+          example: Bienvenida 10 %
+        kind:
+          type: string
+          enum: [percent, fixed]
+        value:
+          type: number
+          multipleOf: 0.01
+          minimum: 0.01
+        minSubtotalCop:
+          type: [number, "null"]
+          multipleOf: 0.01
+          minimum: 1
+        maxRedemptions:
+          type: [integer, "null"]
+          minimum: 1
+        startsAt:
+          type: [string, "null"]
+          format: date-time
+        endsAt:
+          type: [string, "null"]
+          format: date-time
+
+    CouponUpdate:
+      type: object
+      description: Cambios parciales. `code`, `kind` y `value` no se pueden cambiar.
+      properties:
+        name:
+          type: string
+          maxLength: 80
+        status:
+          type: string
+          enum: [active, paused]
+        minSubtotalCop:
+          type: [number, "null"]
+          multipleOf: 0.01
+          minimum: 1
+        maxRedemptions:
+          type: [integer, "null"]
+          minimum: 1
+        startsAt:
+          type: [string, "null"]
+          format: date-time
+        endsAt:
+          type: [string, "null"]
+          format: date-time
+
     CheckoutDraft:
       type: object
       required: [id, cartId, totalCop, status]
@@ -14292,8 +14898,20 @@ components:
           type: string
           example: cart_8822001
         totalCop:
-          type: integer
+          type: number
+          multipleOf: 0.01
+          description: Total a pagar con impuestos, envío y descuento ya aplicados.
           example: 21100000
+        discountCop:
+          type: number
+          multipleOf: 0.01
+          minimum: 0
+          description: Descuento del cupón en pesos enteros (0 sin cupón). Nunca supera el subtotal con impuestos.
+          example: 0
+        couponCode:
+          type: [string, "null"]
+          description: Código del cupón heredado del carrito o `null`.
+          example: BIENVENIDA10
         status:
           type: string
           enum: [open, completed, expired]

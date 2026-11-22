@@ -27,6 +27,11 @@ import { DS_SAMPLE_CART_LINES } from '../../organismSamples.constants';
 import { DsBlock, DsGroup, DsSample } from '../../DsBlock';
 
 /** Carrito, checkout y confirmación del pedido. */
+const DS_COUPON_CODE = 'BIENVENIDA10';
+const DS_COUPON_DISCOUNT_COP = 500000;
+/** Destino de «Cambiar en el carrito» en la vista de ejemplo. */
+const DS_CART_HREF = '#';
+
 export const StoreCheckoutGroup: React.FC = () => {
   const { t } = useTranslation();
   const { showInfo } = useToast();
@@ -69,6 +74,42 @@ export const StoreCheckoutGroup: React.FC = () => {
               taxIncluded
               shippingText={t('storefront.cart.freeShippingTag')}
               checkoutBlockedReason={t('storefront.cart.minimumBlocked')}
+              onCheckout={() => undefined}
+            />
+          </div>
+        </DsSample>
+        <DsSample title={t('designSystem.organismSamples.cartDiscountTitle')} description={t('designSystem.organismSamples.cartDiscountDescription')}>
+          <div className="max-w-sm">
+            <CartSummary
+              subtotal={mapToMoney(subtotal + DS_COUPON_DISCOUNT_COP)}
+              total={mapToMoney(subtotal)}
+              taxIncluded
+              discountCop={DS_COUPON_DISCOUNT_COP}
+              couponCode={DS_COUPON_CODE}
+              onCheckout={() => undefined}
+            />
+          </div>
+        </DsSample>
+        <DsSample title={t('designSystem.organismSamples.cartNoticeTitle')} description={t('designSystem.organismSamples.cartNoticeDescription')}>
+          <div className="max-w-sm">
+            <CartSummary
+              subtotal={mapToMoney(subtotal)}
+              total={mapToMoney(subtotal)}
+              taxIncluded
+              couponNotice={t('storefront.cart.coupon.noticeMinimumNotMet')}
+              onCheckout={() => undefined}
+            />
+          </div>
+        </DsSample>
+        <DsSample title={t('designSystem.organismSamples.cartInlineTitle')} description={t('designSystem.organismSamples.cartInlineDescription')}>
+          <div className="max-w-sm">
+            <CartSummary
+              variant="inline"
+              subtotal={mapToMoney(subtotal + DS_COUPON_DISCOUNT_COP)}
+              total={mapToMoney(subtotal)}
+              taxIncluded
+              discountCop={DS_COUPON_DISCOUNT_COP}
+              couponCode={DS_COUPON_CODE}
               onCheckout={() => undefined}
             />
           </div>
@@ -144,6 +185,17 @@ export const StoreCheckoutGroup: React.FC = () => {
             {...(demoState !== CHECKOUT_DEMO_STATE.cart ? { deliveryEta: DS_SAMPLE.deliveryEta } : {})}
           />
         </div>
+        <div className="max-w-md">
+          <CheckoutSummary
+            cart={DS_CHECKOUT_CART}
+            shippingCostCop={shipping}
+            discountCop={DS_COUPON_DISCOUNT_COP}
+            couponCode={DS_COUPON_CODE}
+            changeCouponHref={DS_CART_HREF}
+            totalCop={Math.max((total ?? 0) - DS_COUPON_DISCOUNT_COP, 0)}
+            {...(demoState !== CHECKOUT_DEMO_STATE.cart ? { deliveryEta: DS_SAMPLE.deliveryEta } : {})}
+          />
+        </div>
       </DsBlock>
 
       <DsBlock title={DS_COMPONENT_TITLES.orderSummary} description={t('designSystem.commerce.orderDescription')} layers={[DS_LAYERS.organism]}>
@@ -153,6 +205,18 @@ export const StoreCheckoutGroup: React.FC = () => {
             taxAmountCop={1436000}
             shippingCostCop={12000}
             totalCop={9002000}
+            paymentStatusLabel={t('designSystem.commerce.orderPayment')}
+            shippingAddress={DS_ORDER_ADDRESS}
+          />
+        </div>
+        <div className="max-w-md">
+          <OrderSummary
+            items={DS_ORDER_ITEMS}
+            taxAmountCop={1436000}
+            shippingCostCop={12000}
+            discountCop={DS_COUPON_DISCOUNT_COP}
+            couponCode={DS_COUPON_CODE}
+            totalCop={9002000 - DS_COUPON_DISCOUNT_COP}
             paymentStatusLabel={t('designSystem.commerce.orderPayment')}
             shippingAddress={DS_ORDER_ADDRESS}
           />

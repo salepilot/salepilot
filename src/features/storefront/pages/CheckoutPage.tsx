@@ -86,9 +86,7 @@ export const CheckoutPage: React.FC = () => {
   const selectedDelivery = deliveryOptions.find((option) => option.id === selectedDeliveryId);
   // Solo se muestra el total del servidor si corresponde al envío que está elegido ahora.
   const serverTotalForSelectedDelivery =
-    selectedDelivery !== undefined && serverTotal?.deliveryOptionId === selectedDelivery.id
-      ? serverTotal.totalCop
-      : null;
+    serverTotal !== null && serverTotal.deliveryOptionId === (selectedDelivery?.id ?? null) ? serverTotal.totalCop : null;
   // Mismo criterio que CheckoutSummary: antes de elegir envío se muestra el total del carrito.
   const summaryTotalCop = serverTotalForSelectedDelivery ?? (selectedDelivery ? null : cart?.totalCop ?? null);
 
@@ -164,6 +162,14 @@ export const CheckoutPage: React.FC = () => {
         setValue('acceptTerms', false);
         setValue('acceptDataProcessing', false);
         void refetchConfig();
+      }
+      if (error instanceof ApiError && error.code === 'coupon_invalid') {
+        // El cupón dejó de servir: el servidor lo quitó del carrito; se relee y el total vuelve a confirmarse.
+        void refetchCart();
+        if (selectedDelivery) {
+          setServerTotal(null);
+          requestTotal(selectedDelivery.id);
+        }
       }
       setSubmitError(error);
     }
@@ -263,6 +269,9 @@ export const CheckoutPage: React.FC = () => {
                   shippingCostCop={selectedDelivery ? selectedDelivery.costCop : null}
                   totalCop={serverTotalForSelectedDelivery}
                   deliveryEta={selectedDelivery?.estimatedDays}
+                  discountCop={cart?.discountCop ?? 0}
+                  couponCode={cart?.couponCode ?? null}
+                  changeCouponHref={storePath.cart()}
                 />
               </div>
             )}
@@ -314,6 +323,9 @@ export const CheckoutPage: React.FC = () => {
               shippingCostCop={selectedDelivery ? selectedDelivery.costCop : null}
               totalCop={serverTotalForSelectedDelivery}
               deliveryEta={selectedDelivery?.estimatedDays}
+              discountCop={cart?.discountCop ?? 0}
+              couponCode={cart?.couponCode ?? null}
+              changeCouponHref={storePath.cart()}
             />
           )}
 

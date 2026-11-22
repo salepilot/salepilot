@@ -24,7 +24,7 @@
   y contratos). Un `application` no importa Fastify: el middleware vive en `http`.
 - Cobertura: `apps/api`, `apps/admin` y `packages/*` entran en la medición de cobertura del CI.
 - Dinero: entero en centavos + moneda (COP). Fechas en UTC; rangos con la zona IANA del tenant
-  (America/Bogota por defecto). Estados iguales a docs/contrato-insumos.md.
+  (America/Bogota por defecto). Estados iguales a `api/openapi.yaml`.
 - Errores siempre { code, message, details?, requestId } con el catálogo único de B2.
 - Seguridad: argon2id; JWT corto con clave asimétrica; refresh opaco rotado en cookie httpOnly;
   x-roles aplicado por un único middleware; webhooks con firma verificada sobre el cuerpo crudo;

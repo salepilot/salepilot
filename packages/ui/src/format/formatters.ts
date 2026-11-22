@@ -5,9 +5,23 @@ import { CALENDAR_TIME_ZONE, CURRENCY, LOCALE, TIME_ZONE } from './format.consta
  * (p. ej. «hace 5 min») viven en el catálogo de cada app.
  */
 
-/** COP sin decimales (CLAUDE.md): maximumFractionDigits 0. */
+/**
+ * Copia mínima de `hasMoneyFraction` de `src/shared/commerce/money.ts` (este paquete no puede importar de `src/`):
+ * `true` si el monto tiene parte decimal tras redondear a centésimas (mitad hacia arriba).
+ */
+const hasMoneyFraction = (amount: number): boolean => !Number.isInteger(Math.round((amount + Number.EPSILON) * 100) / 100);
+
+const wholeCurrencyFormat = new Intl.NumberFormat(LOCALE, { style: 'currency', currency: CURRENCY, maximumFractionDigits: 0, minimumFractionDigits: 0 });
+const fractionCurrencyFormat = new Intl.NumberFormat(LOCALE, { style: 'currency', currency: CURRENCY, maximumFractionDigits: 2, minimumFractionDigits: 2 });
+const fractionNumberFormat = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** COP: entero sin decimales («$28.900»); con fracción, dos decimales («$28.900,50»). Mismo contrato que el panel. */
 export const formatCurrencyCOP = (amount: number): string =>
-  new Intl.NumberFormat(LOCALE, { style: 'currency', currency: CURRENCY, maximumFractionDigits: 0, minimumFractionDigits: 0 }).format(amount);
+  (hasMoneyFraction(amount) ? fractionCurrencyFormat : wholeCurrencyFormat).format(amount);
+
+/** Importe sin símbolo con la misma regla que `formatCurrencyCOP`. */
+export const formatMoneyNumber = (amount: number): string =>
+  hasMoneyFraction(amount) ? fractionNumberFormat.format(amount) : integerFormat.format(amount);
 
 /** Fecha y hora en America/Bogota. Una fecha inválida produce cadena vacía. */
 export const formatDateTime = (date: Date | string | number, options?: Intl.DateTimeFormatOptions): string => {

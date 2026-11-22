@@ -15,6 +15,14 @@ const ComingSoonPage = lazy(() => import('./pages/ComingSoonPage'));
 const DashboardPage = lazy(() => import('@/features/dashboard/pages/DashboardPage'));
 const TenantsPage = lazy(() => import('@/features/tenants/pages/TenantsPage'));
 const TenantDetailPage = lazy(() => import('@/features/tenants/pages/TenantDetailPage'));
+const PlansPage = lazy(() => import('@/features/plans/pages/PlansPage'));
+const PlanEditorPage = lazy(() => import('@/features/plans/pages/PlanEditorPage'));
+const UsersPage = lazy(() => import('@/features/users/pages/UsersPage'));
+const FlagsPage = lazy(() => import('@/features/flags/pages/FlagsPage'));
+const AuditPage = lazy(() => import('@/features/audit/pages/AuditPage'));
+const SandboxPage = lazy(() => import('@/features/sandbox/pages/SandboxPage'));
+const DesignAdminPage = lazy(() => import('@/features/design/pages/DesignAdminPage'));
+const UiLabPage = lazy(() => import('@/features/ui-lab/pages/UiLabPage'));
 const AccountsPage = lazy(() => import('@/features/accounts/pages/AccountsPage'));
 const AccountSecurityPage = lazy(() => import('@/features/auth/pages/AccountSecurityPage'));
 
@@ -46,6 +54,20 @@ export const AppRoutes = () => (
                   <DashboardPage />
                 ) : section.id === 'tenants' ? (
                   <TenantsPage />
+                ) : section.id === 'plans' ? (
+                  <PlansPage />
+                ) : section.id === 'users' ? (
+                  <UsersPage />
+                ) : section.id === 'flags' ? (
+                  <FlagsPage />
+                ) : section.id === 'audit' ? (
+                  <AuditPage />
+                ) : section.id === 'sandbox' ? (
+                  <SandboxPage />
+                ) : section.id === 'designAdmin' ? (
+                  <DesignAdminPage />
+                ) : section.id === 'uiLab' ? (
+                  <UiLabPage />
                 ) : section.id === 'accounts' ? (
                   <AccountsPage />
                 ) : (
@@ -61,6 +83,15 @@ export const AppRoutes = () => (
           element={
             <RequirePermission permission={ROUTE_PERMISSIONS[CP_PATHS.tenants] ?? 'tenant:read'}>
               <TenantDetailPage />
+            </RequirePermission>
+          }
+        />
+        {/* El editor de un plan hereda el permiso de /planes (plans:read); guardar exige además plans:write en el servidor. */}
+        <Route
+          path={`${CP_PATHS.plans}/:planId`}
+          element={
+            <RequirePermission permission={ROUTE_PERMISSIONS[CP_PATHS.plans] ?? 'plans:read'}>
+              <PlanEditorPage />
             </RequirePermission>
           }
         />

@@ -122,7 +122,7 @@ export const ordersUi: NonNullable<TranslationDictionary['ordersUi']> = {
       successTotal: 'Refund requested from the gateway. The order will change to "Refunded" once the gateway confirms it.',
       ambiguous: 'We don\'t know whether the gateway received the refund. Don\'t repeat it with different details: check the history and the gateway dashboard. If you retry with the same details, it won\'t be refunded twice.',
       errorAmountRequired: 'Enter the amount to refund.',
-      errorAmountInvalid: 'Enter a whole amount in pesos, greater than zero.',
+      errorAmountInvalid: 'Enter an amount in pesos greater than zero, with up to 2 decimals.',
       errorAmountMax: 'The amount can\'t exceed {{max}}.',
       errorReasonShort: 'Enter the reason (at least 3 characters).',
       errorReasonLong: 'Use 200 characters at most.',

@@ -1,5 +1,6 @@
 # Contrato de acceso 0.2 (aprobada)
 
+> **Estado (R13, 2026-11-22):** vigente. D10 ya está en `api/openapi.yaml`; solo `GET /legal/documents` (D2) sigue pendiente.
 **Estado:** aprobada el 2026-10-28 (registrada en `docs/decisiones.md`). Ya se pueden regenerar
 tipos y mocks. Siguen abiertos `GET /legal/documents`, las invitaciones (D10) y los textos legales
 y de correo (sección 10). Fuente técnica: `api/openapi.yaml` (versión `0.2 aprobada`).
@@ -213,7 +214,7 @@ Zod solo en los campos que usa.
 | D6 (nombre de la cookie) | Sí (ejemplos) |
 | D7 (`expiresIn`) | Sí (`AuthSession`, `refresh`, `switch-tenant`) |
 | D8, D9, D12 | No aplican al esquema (reglas de comportamiento) |
-| D10 | **Pendiente** |
+| D10 | Sí (`POST /team/invitations/accept`) |
 | D11, D16 | Parcial |
 
 ## 10. Pendientes que sí requieren a una persona
@@ -224,7 +225,7 @@ Zod solo en los campos que usa.
 | P2 | Textos y versión de Términos y Privacidad (la IA no los redacta) | Legal | Textos publicados con número de versión y fecha; sin ellos el registro público no se abre |
 | P3 | Texto del correo de código y de recuperación | Negocio | Textos entregados a backend |
 | P4 | Confirmar vigencias (D6/D7) y política de rotación | Backend | Valores fijados en configuración y en `expiresIn` |
-| P5 | Diseño del endpoint de invitaciones (D10) y de `GET /legal/documents` (D2) | Backend y front | Añadidos a `openapi.yaml` y firmados |
+| P5 | Invitaciones (D10): hecho en `openapi.yaml`. `GET /legal/documents` (D2): sigue pendiente de diseño y firma | Backend y front | `GET /legal/documents` añadido a `openapi.yaml` y firmado |
 | P6 | Reglas CSRF/CORS (D12) acordadas e implementadas | Backend | Seis pruebas en staging: (1) login con código y refresh tras recargar; (2) retorno de Google sin tokens en la URL; (3) logout borra la cookie y el refresh siguiente falla; (4) mutación sin cabecera o con otro `Origin` ⇒ 403; (5) `signup/complete` repetido no duplica el negocio; (6) la cookie de registro vence a los 15 min y se consume una vez |
 | P7 | Países de v2: lista, moneda y decimales, impuestos y facturación, pasarela, formato de teléfono, zona horaria, textos legales y plazos de retracto por país, y soporte | Negocio | Lista aprobada; hasta entonces `country`/`currency` quedan en `CO`/`COP`. Antes de v2 el contrato cambia `country` y `currency` de enum a cadenas ISO y el front deriva formatos del negocio activo |
 

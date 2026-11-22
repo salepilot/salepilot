@@ -1,3 +1,4 @@
+import { roundMoney } from '@/shared/commerce/money';
 import type { components } from '@/shared/api';
 import { CONTACT_COUNT, contactIdAt, contactNameAt, contactPhoneAt } from './contactIdentity';
 import { productsFixture } from './products';
@@ -39,7 +40,7 @@ export const ordersFixture: OrderFixture[] = Array.from({ length: 50 }, (_, inde
   const itemsTotal = unitPriceCop * quantity;
   const shippingCostCop = 12000;
   const totalCop = itemsTotal + shippingCostCop;
-  const taxAmountCop = Math.round(itemsTotal - itemsTotal / IVA_RATE);
+  const taxAmountCop = roundMoney(itemsTotal - itemsTotal / IVA_RATE);
   const createdAt = new Date(Date.now() - index * 86400000).toISOString();
   const shipped = orderStatus === 'shipped' || orderStatus === 'delivered';
 

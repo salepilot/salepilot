@@ -1,5 +1,7 @@
 # Hoja de ruta de refactorización (Fase 4)
 
+> **Estado: cerrado (R12, 2026-11-22).** Documento de referencia histórica de la refactorización; no es trabajo abierto. El seguimiento vigente está en `docs/pendientes.md`.
+
 Ids `H-n` = hallazgos de `audit-report.md`. Cada tarea es incremental y compatible; las pruebas se corren al final del plan (regla del proyecto). Orden = orden de ejecución.
 
 | ID | Pri. | Tarea | Módulo / archivos | Patrón | Riesgo | Pruebas | Criterio de aceptación |

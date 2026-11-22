@@ -193,7 +193,7 @@ export const UserMenu = ({ userName, fullName, email, roleLabel, canOpenPlan, is
             </button>
           </div>
 
-          <p className="px-3 pt-1 text-xs text-[var(--color-text-subtle)]">
+          <p className="px-3 pt-1 text-xs text-[var(--color-text-subtle)] text-center font-bold">
             {t('layout.menuMeta', { owner: t('layout.createdBy'), version: APP_VERSION })}
           </p>
         </div>

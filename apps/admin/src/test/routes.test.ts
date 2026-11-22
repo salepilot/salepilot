@@ -19,8 +19,20 @@ describe('mapa ruta → permiso', () => {
 });
 
 describe('regla «Modo desarrollo»', () => {
-  it('solo el panel, los negocios y las cuentas tienen pantalla; el resto es de fase futura', () => {
-    expect(CP_SECTIONS.filter((section) => section.phase === 'ready').map((section) => section.id)).toEqual(['dashboard', 'tenants', 'accounts']);
+  it('todas las secciones tienen pantalla (Design Admin y Laboratorio UI pasaron a «ready»); ninguna es de fase futura', () => {
+    expect(CP_SECTIONS.filter((section) => section.phase === 'ready').map((section) => section.id)).toEqual([
+      'dashboard',
+      'tenants',
+      'users',
+      'flags',
+      'plans',
+      'sandbox',
+      'uiLab',
+      'designAdmin',
+      'audit',
+      'accounts',
+    ]);
+    expect(CP_SECTIONS.filter((section) => section.phase === 'future')).toEqual([]);
   });
 
   it('las secciones de fase futura solo están disponibles en desarrollo', () => {

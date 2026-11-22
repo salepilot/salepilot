@@ -207,14 +207,14 @@ describe('Importar pedidos históricos (plantilla y validación)', () => {
       orderRow({ order_number: 'HIST-002', contact_phone: '+570000000000' }),
       orderRow({ order_number: 'HIST-003', order_status: 'enviado' }),
       orderRow({ order_number: 'HIST-004', paid_at: '' }),
-      orderRow({ order_number: 'HIST-005', item_unit_price_cop: '99.5' }),
+      orderRow({ order_number: 'HIST-005', item_unit_price_cop: '99.555' }),
     ]);
     expect(created.data).toMatchObject({ status: 'invalid', invalidRows: 4, validRows: 0 });
     const messages = created.data.errors.map((error: { message: string }) => error.message).join(' ');
     expect(messages).toMatch(/contacto no existe/i);
     expect(messages).toMatch(/estado del pedido/i);
     expect(messages).toMatch(/fecha de pago/i);
-    expect(messages).toMatch(/sin decimales/i);
+    expect(messages).toMatch(/hasta 2 decimales/i);
   });
 
   it('exige que las filas de un mismo pedido describan el mismo pedido', async () => {

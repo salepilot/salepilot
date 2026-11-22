@@ -14,6 +14,7 @@ const OPS_PERMISSIONS: readonly CpPermission[] = [
   'sandbox:use',
   'uilab:read',
   'flags:read',
+  'plans:read',
   'audit:read',
 ];
 

@@ -35,6 +35,7 @@ export const NAV_ITEMS: NavItem[] = [
   { path: panelPath.bookings(), labelKey: 'layout.nav.bookings', icon: 'CalendarDays', group: 'operation' },
   { path: panelPath.contacts(), labelKey: 'layout.nav.contacts', icon: 'Users', group: 'operation' },
   { path: panelPath.catalog(), labelKey: 'layout.nav.catalog', icon: 'Package', group: 'business' },
+  { path: panelPath.promotions(), labelKey: 'promotions.nav', icon: 'TicketPercent', group: 'business' },
   { path: panelPath.storeSettings(), labelKey: 'layout.nav.store', icon: 'Store', group: 'business', access: ROUTE_ACCESS.storeSettings },
   { path: panelPath.bot(), labelKey: 'layout.nav.bot', icon: 'Bot', group: 'business', access: ROUTE_ACCESS.bot, badge: 'ai' },
   { path: panelPath.channels(), labelKey: 'layout.nav.channels', icon: 'Radio', group: 'business', access: ROUTE_ACCESS.channels, badge: 'channels' },

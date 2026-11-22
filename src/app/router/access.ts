@@ -58,5 +58,7 @@ export const ROUTE_ACCESS = {
   paymentIncidents: { permission: 'payments:refund' },
   bookingNew: { action: 'manage_bookings' },
   catalogEdit: { action: 'edit_catalog' },
+  /** Crear cupones: owner y admin (acción propia; `edit_catalog` deja pasar a agent y manager, que no pueden escribir cupones). */
+  promotionNew: { action: 'manage_promotions' },
 } as const satisfies Record<string, RouteAccess>;
 

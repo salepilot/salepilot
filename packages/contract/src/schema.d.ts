@@ -2672,6 +2672,56 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/promotions/coupons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Listar cupones de descuento
+         * @description PROPUESTA 0.5.0 (R13, ajustable). Cupones por código, sin promociones automáticas. `status` lo calcula el servidor:
+         *     `expired` si pasó `endsAt` y `exhausted` si `redemptionsCount` alcanzó `maxRedemptions`.
+         */
+        get: operations["listCoupons"];
+        put?: never;
+        /**
+         * Crear un cupón de descuento
+         * @description PROPUESTA 0.5.0 (R13, ajustable). `code` se guarda en mayúsculas y es único por tienda (409 `coupon_code_taken`).
+         *     Con `kind: percent`, `value` va de 1 a 90; con `kind: fixed`, es un monto en pesos enteros mayor que 0. El descuento
+         *     nunca supera el subtotal con impuestos y no cubre el envío. Nace `active`.
+         */
+        post: operations["createCoupon"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/promotions/coupons/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Obtener un cupón */
+        get: operations["getCoupon"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Actualizar un cupón (nombre, vigencia, tope de usos o pausa)
+         * @description PROPUESTA 0.5.0 (R13, ajustable). `code`, `kind` y `value` no cambian: para otro valor se crea otro cupón, así un
+         *     pedido ya cobrado nunca queda con un descuento distinto del que vio la persona. Un cupón no se borra: se pausa
+         *     (`status: paused`) y conserva su historial de usos.
+         */
+        patch: operations["updateCoupon"];
+        trace?: never;
+    };
     "/catalog/products": {
         parameters: {
             query?: never;
@@ -2966,6 +3016,36 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/store/carts/{id}/coupon": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Aplicar un cupón al carrito
+         * @description PROPUESTA 0.5.1 (R13, ajustable). El cupón vive en el carrito y el borrador de checkout lo hereda, así el descuento se
+         *     ve desde el carrito y el total final se confirma antes de pagar. Solo la persona escribe el código: ningún cupón se
+         *     aplica solo ni llega premarcado. El servidor recalcula `discountCop` y `totalCop` y devuelve el carrito. Un código
+         *     inexistente, pausado, vencido o agotado responde siempre 422 `coupon_invalid` (sin revelar cuál de los casos es). Si
+         *     el subtotal con impuestos no alcanza el mínimo del cupón, 422 `coupon_minimum_not_met` con
+         *     `details.minSubtotalCop` y `details.subtotalCop`. Solo hay un cupón por carrito: aplicar otro reemplaza al
+         *     anterior. Se limita por IP. El uso se cuenta al completar el checkout, no al aplicarlo.
+         */
+        put: operations["applyCartCoupon"];
+        post?: never;
+        /**
+         * Quitar el cupón del carrito
+         * @description PROPUESTA 0.5.1 (R13, ajustable). Idempotente, sin cupón aplicado devuelve el carrito tal cual.
+         */
+        delete: operations["removeCartCoupon"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3975,6 +4055,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cp/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Control Plane, catálogo de planes y entitlements */
+        get: operations["cpPlansList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/plans/{planId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Control Plane, cambiar un plan (límites, funciones y parámetros comerciales) */
+        put: operations["cpPlanUpdate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cp/audit": {
         parameters: {
             query?: never;
@@ -4120,7 +4234,7 @@ export interface components {
         /** @enum {string} */
         CpRole: "SUPER_ADMIN" | "OPS_ADMIN" | "SUPPORT_ADMIN" | "UI_QA_ADMIN" | "DEVELOPER" | "DESIGN_ADMIN";
         /** @enum {string} */
-        CpPermission: "metrics:read" | "metrics:read_aggregate" | "tenant:read" | "tenant:suspend" | "user:read" | "user:role_change" | "user:role_grant_admin" | "user:invite" | "user:reset_access" | "impersonation:start" | "billing:read" | "billing:write" | "sandbox:use" | "uilab:read" | "design:read" | "design:edit_draft" | "design:publish" | "flags:read" | "flags:write" | "audit:read" | "cprole:manage";
+        CpPermission: "metrics:read" | "metrics:read_aggregate" | "tenant:read" | "tenant:suspend" | "user:read" | "user:role_change" | "user:role_grant_admin" | "user:invite" | "user:reset_access" | "impersonation:start" | "billing:read" | "billing:write" | "sandbox:use" | "uilab:read" | "design:read" | "design:edit_draft" | "design:publish" | "flags:read" | "flags:write" | "plans:read" | "plans:write" | "audit:read" | "cprole:manage";
         CpAccount: {
             /** @example cpa_01 */
             id: string;
@@ -4304,6 +4418,86 @@ export interface components {
             version: number;
             /** Format: date-time */
             updatedAt?: string;
+        };
+        /** @enum {string} */
+        CpPlanId: "plan_free" | "plan_pro" | "plan_business";
+        /** @description Cupos por mes o por operación. Enteros de 0 a 10.000.000.000. */
+        CpPlanLimits: {
+            messages_month: number;
+            channels: number;
+            seats: number;
+            connectors: number;
+            ai_tokens: number;
+            import_rows_per_job: number;
+            bookings_month: number;
+            "booking.professionals": number;
+        };
+        CpPlanFeatures: {
+            "channels.instagram": boolean;
+            "bot.simulator": boolean;
+            "bot.simulator.ai": boolean;
+            "analytics.export": boolean;
+            "store.assistant": boolean;
+            "assistant.citations": boolean;
+            "payments.in_chat": boolean;
+            bookings: boolean;
+            "bookings.recurrence": boolean;
+            "bookings.waitlist": boolean;
+            "bookings.deposits": boolean;
+            "crm.pipeline": boolean;
+            "connectors.custom_webhook": boolean;
+        };
+        /**
+         * @description Parámetros comerciales de todo el catálogo. Multiplicadores con hasta 2 decimales. Precio de lanzamiento = costo × `launchMultiplier`; desde el mes
+         *     siguiente a `launchMonths` = precio de lanzamiento × `regularMultiplier`. Pago anual: descuento
+         *     `annualDiscountPercent` sobre 12 meses. Son internos: al cliente solo se le muestra el valor que se cobra.
+         */
+        CpPlanCommercial: {
+            /** @example 1.3 */
+            launchMultiplier: number;
+            /** @example 1.5 */
+            regularMultiplier: number;
+            /** @example 3 */
+            launchMonths: number;
+            /** @example 20 */
+            annualDiscountPercent: number;
+            /** @example 3 */
+            trialDays: number;
+            /** @example 90 */
+            trialDataRetentionDays: number;
+        };
+        CpPlan: {
+            id: components["schemas"]["CpPlanId"];
+            name: string;
+            /** @description Costo mensual por cliente (IA, infraestructura y soporte), COP sin decimales. Interno. */
+            costCopMonth: number;
+            /** @description Resultado, solo lectura. Costo × `launchMultiplier`. */
+            launchPriceCopMonth: number;
+            /** @description Resultado, solo lectura. Precio de lanzamiento × `regularMultiplier`. */
+            regularPriceCopMonth: number;
+            /** @description Resultado, solo lectura. Primer año pagado por adelantado. */
+            priceCopYear: number;
+            /** @description Resultado, solo lectura. Renovación a 12 meses regulares. */
+            regularPriceCopYear: number;
+            limits: components["schemas"]["CpPlanLimits"];
+            features: components["schemas"]["CpPlanFeatures"];
+        };
+        CpPlanCatalog: {
+            items: components["schemas"]["CpPlan"][];
+            commercial: components["schemas"]["CpPlanCommercial"];
+            /** @description Versión del catálogo para If-Match (0 mientras rijan los valores por defecto). */
+            version: number;
+            /** Format: date-time */
+            updatedAt?: string | null;
+            updatedByRole?: components["schemas"]["CpRole"] | null;
+        };
+        CpPlanUpdate: {
+            costCopMonth: number;
+            limits: components["schemas"]["CpPlanLimits"];
+            features: components["schemas"]["CpPlanFeatures"];
+            commercial?: components["schemas"]["CpPlanCommercial"];
+            /** @description Motivo obligatorio; queda en el Audit Log. */
+            reason: string;
         };
         CpAuditEntry: {
             id: string;
@@ -6391,6 +6585,16 @@ export interface components {
             taxAmountCop: number;
             /** @example 1200000 */
             shippingCostCop: number;
+            /**
+             * @description Añadido 0.5.0 (R13). Descuento de cupón en pesos enteros. Ausente o 0 en pedidos sin cupón; `totalCop` ya lo descuenta.
+             * @example 0
+             */
+            discountCop?: number;
+            /**
+             * @description Añadido 0.5.0 (R13). Código del cupón usado o `null`.
+             * @example BIENVENIDA10
+             */
+            couponCode?: string | null;
             /** @example 21100000 */
             totalCop: number;
             shippingAddress: {
@@ -7805,6 +8009,22 @@ export interface components {
             taxAmountCop: number;
             /** @example 19900000 */
             totalCop: number;
+            /**
+             * @description Descuento del cupón aplicado al carrito (0 sin cupón). Nunca supera el subtotal con impuestos y no cubre el envío. `totalCop` ya lo descuenta.
+             * @example 0
+             */
+            discountCop?: number;
+            /**
+             * @description Código del cupón aplicado o `null`.
+             * @example BIENVENIDA10
+             */
+            couponCode?: string | null;
+            /**
+             * @description Aviso cuando el servidor quitó el cupón tras un cambio del carrito (el subtotal bajó del mínimo o el cupón dejó de servir). `null` si no hubo cambio.
+             * @example null
+             * @enum {string|null}
+             */
+            couponNotice?: "minimum_not_met" | "no_longer_valid" | null;
             warnings: {
                 /** @example price_changed */
                 code: string;
@@ -7812,13 +8032,101 @@ export interface components {
                 message: string;
             }[];
         };
+        /**
+         * @example active
+         * @enum {string}
+         */
+        CouponStatus: "active" | "paused" | "expired" | "exhausted";
+        Coupon: {
+            /** @example cpn_1001 */
+            id: string;
+            /**
+             * @description Código que escribe el comprador; mayúsculas, dígitos, guion y guion bajo.
+             * @example BIENVENIDA10
+             */
+            code: string;
+            /**
+             * @description Nombre interno para el equipo; el comprador no lo ve.
+             * @example Bienvenida 10 %
+             */
+            name: string;
+            /**
+             * @example percent
+             * @enum {string}
+             */
+            kind: "percent" | "fixed";
+            /**
+             * @description Porcentaje de 0,01 a 90 (hasta dos decimales) si `kind` es `percent`; monto en pesos con hasta dos decimales si es `fixed`.
+             * @example 10
+             */
+            value: number;
+            /**
+             * @description Subtotal con impuestos mínimo para usarlo. `null` sin mínimo.
+             * @example 10000000
+             */
+            minSubtotalCop: number | null;
+            /**
+             * @description Tope total de usos. `null` sin tope.
+             * @example 100
+             */
+            maxRedemptions: number | null;
+            /** @example 12 */
+            redemptionsCount: number;
+            /** Format: date-time */
+            startsAt: string | null;
+            /** Format: date-time */
+            endsAt: string | null;
+            status: components["schemas"]["CouponStatus"];
+            /** Format: date-time */
+            createdAt: string;
+        };
+        CouponCreate: {
+            /** @example BIENVENIDA10 */
+            code: string;
+            /** @example Bienvenida 10 % */
+            name: string;
+            /** @enum {string} */
+            kind: "percent" | "fixed";
+            value: number;
+            minSubtotalCop?: number | null;
+            maxRedemptions?: number | null;
+            /** Format: date-time */
+            startsAt?: string | null;
+            /** Format: date-time */
+            endsAt?: string | null;
+        };
+        /** @description Cambios parciales. `code`, `kind` y `value` no se pueden cambiar. */
+        CouponUpdate: {
+            name?: string;
+            /** @enum {string} */
+            status?: "active" | "paused";
+            minSubtotalCop?: number | null;
+            maxRedemptions?: number | null;
+            /** Format: date-time */
+            startsAt?: string | null;
+            /** Format: date-time */
+            endsAt?: string | null;
+        };
         CheckoutDraft: {
             /** @example chk_330011 */
             id: string;
             /** @example cart_8822001 */
             cartId: string;
-            /** @example 21100000 */
+            /**
+             * @description Total a pagar con impuestos, envío y descuento ya aplicados.
+             * @example 21100000
+             */
             totalCop: number;
+            /**
+             * @description Descuento del cupón en pesos enteros (0 sin cupón). Nunca supera el subtotal con impuestos.
+             * @example 0
+             */
+            discountCop?: number;
+            /**
+             * @description Código del cupón heredado del carrito o `null`.
+             * @example BIENVENIDA10
+             */
+            couponCode?: string | null;
             /**
              * @example open
              * @enum {string}
@@ -13269,6 +13577,115 @@ export interface operations {
             404: components["responses"]["StoreUnavailableError"];
         };
     };
+    listCoupons: {
+        parameters: {
+            query?: {
+                q?: string;
+                status?: components["schemas"]["CouponStatus"][];
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lista paginada de cupones */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["Coupon"][];
+                        nextCursor: string | null;
+                    };
+                };
+            };
+            403: components["responses"]["403Error"];
+        };
+    };
+    createCoupon: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CouponCreate"];
+            };
+        };
+        responses: {
+            /** @description Cupón creado */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Coupon"];
+                };
+            };
+            403: components["responses"]["403Error"];
+            409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    getCoupon: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cupón */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Coupon"];
+                };
+            };
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+        };
+    };
+    updateCoupon: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CouponUpdate"];
+            };
+        };
+        responses: {
+            /** @description Cupón actualizado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Coupon"];
+                };
+            };
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
     listCatalogProducts: {
         parameters: {
             query?: {
@@ -13861,6 +14278,69 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
+        };
+    };
+    applyCartCoupon: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @example BIENVENIDA10 */
+                    code: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Carrito con el descuento aplicado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Cart"];
+                };
+            };
+            404: components["responses"]["StoreNotFoundError"];
+            /** @description Código no válido (`coupon_invalid`) o subtotal por debajo del mínimo (`coupon_minimum_not_met`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            429: components["responses"]["StoreRateLimitedError"];
+        };
+    };
+    removeCartCoupon: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Carrito sin cupón */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Cart"];
+                };
+            };
+            404: components["responses"]["StoreNotFoundError"];
         };
     };
     addCartItem: {
@@ -15578,6 +16058,7 @@ export interface operations {
             401: components["responses"]["401Error"];
             403: components["responses"]["403Error"];
             404: components["responses"]["404Error"];
+            409: components["responses"]["409Error"];
             422: components["responses"]["422Error"];
         };
     };
@@ -15786,6 +16267,8 @@ export interface operations {
                 "application/json": {
                     enabled: boolean;
                     overrides?: components["schemas"]["CpFlagOverride"][];
+                    /** @description Motivo del cambio (obligatorio); queda en el Audit Log. */
+                    reason: string;
                 };
             };
         };
@@ -15797,6 +16280,66 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CpFlag"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    cpPlansList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Catálogo vigente (los valores por defecto del servidor mientras nadie los haya cambiado). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpPlanCatalog"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+        };
+    };
+    cpPlanUpdate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Defensa anti-CSRF del Control Plane (R10-CP-05). Toda mutación `/cp/*` la exige; un sitio ajeno no puede fijar una cabecera personalizada sin una preflight CORS que el servidor rechaza. Sin ella el servidor responde 403. */
+                "X-Requested-With": components["parameters"]["SalePilotClientHeader"];
+                /** @description Versión que el cliente editó. Si cambió, el servidor responde 409 `version_conflict`. */
+                "If-Match": components["parameters"]["CpIfMatch"];
+                /** @description Clave única por intento (UUID). Repetirla devuelve el mismo resultado sin repetir el efecto. */
+                "Idempotency-Key": components["parameters"]["CpIdempotencyKey"];
+            };
+            path: {
+                planId: components["schemas"]["CpPlanId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CpPlanUpdate"];
+            };
+        };
+        responses: {
+            /** @description Catálogo completo con el plan actualizado y la versión nueva. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpPlanCatalog"];
                 };
             };
             401: components["responses"]["401Error"];
@@ -16097,6 +16640,8 @@ export interface operations {
             401: components["responses"]["401Error"];
             403: components["responses"]["403Error"];
             404: components["responses"]["404Error"];
+            409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
         };
     };
 }

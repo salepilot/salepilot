@@ -49,7 +49,7 @@ export const storeSettings: NonNullable<TranslationDictionary['storeSettings']> 
     minimum: 'Minimum purchase',
     minimumHint: 'Orders below this amount cannot be completed.',
     minimumAmount: 'Minimum order amount (COP)',
-    errAmount: 'Enter a whole amount in pesos, greater than 0 and up to {{max}}.',
+    errAmount: 'Enter an amount in pesos greater than 0 and up to {{max}}, with up to 2 decimals.',
     errFreeBelowMinimum: 'Free shipping must be equal to or greater than the minimum purchase.',
     save: 'Save rules',
     saved: 'Rules saved. The store is already applying them.',

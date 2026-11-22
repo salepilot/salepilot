@@ -54,6 +54,8 @@ export const evaluatePermission = (
       return isViewer ? roleDenied('entitlements.reasons.bookingsViewer', 'agent') : { allowed: true };
     case 'manage_booking_setup':
       return role === 'admin' || role === 'owner' ? { allowed: true } : roleDenied('entitlements.reasons.bookingSetupRole', 'admin');
+    case 'manage_promotions':
+      return role === 'admin' || role === 'owner' ? { allowed: true } : roleDenied('promotions.reasons.writeRole', 'admin');
     case 'delete_product':
       return role === 'admin' || role === 'owner' ? { allowed: true } : roleDenied('entitlements.reasons.deleteProductRole', 'admin');
     case 'reply_chats':

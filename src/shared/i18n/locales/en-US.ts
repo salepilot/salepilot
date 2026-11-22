@@ -52,6 +52,7 @@ import { designSystem } from './en-US/designSystem';
 import { errors } from './en-US/errors';
 import { sectors } from './en-US/sectors';
 import { opportunity } from './en-US/opportunity';
+import { promotions } from './en-US/promotions';
 
 /** en-US se compone por secciones (R12b): cada archivo de `en-US/` es una sección de es-CO. */
 export const enUS: TranslationDictionary = {
@@ -108,4 +109,5 @@ export const enUS: TranslationDictionary = {
   errors,
   sectors,
   opportunity,
+  promotions,
 };

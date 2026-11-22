@@ -106,7 +106,7 @@ describe('Reglas de compra: servidor simulado', () => {
 
   it.each([
     ['negativo', { freeShippingFromCop: -1, minimumOrderCop: null }],
-    ['con decimales', { freeShippingFromCop: 1000.5, minimumOrderCop: null }],
+    ['con más de dos decimales', { freeShippingFromCop: 1000.555, minimumOrderCop: null }],
     ['sobre el tope', { freeShippingFromCop: null, minimumOrderCop: 100_000_001 }],
     ['envío gratis menor que el mínimo', { freeShippingFromCop: 20000, minimumOrderCop: 50000 }],
   ])('rechaza un valor %s', async (_name, body) => {
@@ -187,7 +187,7 @@ describe('Mi tienda: pestaña «Compra y envío»', () => {
     fireEvent.click(await screen.findByRole('switch', { name: /envío gratis desde un valor/i }, SLOW));
     fireEvent.click(screen.getByRole('switch', { name: /compra mínima/i }));
     fireEvent.click(screen.getByRole('button', { name: /guardar reglas/i }));
-    expect((await screen.findAllByText(/escribe un valor entero en pesos/i)).length).toBe(2);
+    expect((await screen.findAllByText(/escribe un valor en pesos mayor que 0/i)).length).toBe(2);
 
     fireEvent.change(screen.getByLabelText(/pedido desde/i), { target: { value: '20000' } });
     fireEvent.change(screen.getByLabelText(/valor mínimo del pedido/i), { target: { value: '50000' } });

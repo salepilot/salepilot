@@ -59,6 +59,13 @@ import {
   EyeOff,
   KeyRound,
   Smartphone,
+  SlidersHorizontal,
+  Pencil,
+  Inbox,
+  Plus,
+  Save,
+  Undo2,
+  Upload,
 } from 'lucide-react';
 import { registerIcons } from '../atoms/iconRegistry';
 
@@ -124,4 +131,11 @@ registerIcons({
   EyeOff,
   KeyRound,
   Smartphone,
+  SlidersHorizontal,
+  Pencil,
+  Inbox,
+  Plus,
+  Save,
+  Undo2,
+  Upload,
 });

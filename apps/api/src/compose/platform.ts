@@ -32,6 +32,11 @@ import type { FileStorage } from '../shared/files/storage.js';
 import { ensureCatalogProductIndexes } from '../modules/catalog/infrastructure/mongoProductStore.js';
 import { ensureCatalogTaxonomyIndexes } from '../modules/catalog/infrastructure/mongoTaxonomyStore.js';
 import { ensurePlansIndexes } from '../modules/plans/infrastructure/mongoSubscriptionStore.js';
+import { createCatalogService, type CatalogService } from '../modules/plans/application/catalogService.js';
+import { createMongoCatalogStore } from '../modules/plans/infrastructure/mongoCatalogStore.js';
+
+/** Cuánto reutiliza cada instancia la lectura del catálogo de planes; un cambio local la invalida al instante. */
+const PLAN_CATALOG_CACHE_MS = 5_000;
 import { ensureTeamIndexes } from '../modules/team/infrastructure/mongoTeamStore.js';
 import type { ComposeOverrides } from './helpers.js';
 import { selectMail, selectStorage, type HttpFor } from './helpers.js';
@@ -51,6 +56,8 @@ export interface Platform {
   eventBus: ReturnType<typeof createEventBus>;
   kit: ReturnType<typeof createRouteKit>;
   storage: FileStorage;
+  /** Catálogo de planes vigente: lo leen los guardas de acceso y lo edita el Control Plane (misma instancia, misma caché). */
+  planCatalog: CatalogService;
 }
 
 /** Piezas transversales: reloj, cliente HTTP, correo, cifrado, limitador, bus de eventos, almacenamiento y guarda de rutas. */
@@ -107,5 +114,6 @@ export const createPlatform = async (config: AppConfig, mongo: MongoConnection, 
   // La guarda relee la pertenencia: un cambio de rol o una baja rigen ya, no al vencer el token de acceso.
   const kit = createRouteKit(loadContract(), accessTokens, createMongoMembershipCheck(mongo.db));
   const storage = overrides.files ?? selectStorage(config, httpFor);
-  return { config, mongo, overrides, accessTokens, clock, httpFor, mail, background, cipher, channelStore, limiter, eventBus, kit, storage };
+  const planCatalog = createCatalogService({ store: createMongoCatalogStore(mongo.db), clock, cacheTtlMs: PLAN_CATALOG_CACHE_MS });
+  return { config, mongo, overrides, accessTokens, clock, httpFor, mail, background, cipher, channelStore, limiter, eventBus, kit, storage, planCatalog };
 };

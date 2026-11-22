@@ -30,6 +30,22 @@ describe('MoneyText', () => {
     expect(screen.queryByText('$ 423.800', { selector: '.sr-only' })).toBeNull();
   });
 
+  it('muestra dos decimales solo cuando el monto tiene fracción', () => {
+    const { unmount } = render(<MoneyText amount={28_900.5} />);
+    expect(readable(screen.getByTitle('$ 28.900,50').textContent ?? '')).toBe('$ 28.900,50');
+    unmount();
+    render(<MoneyText amount={28_900} />);
+    expect(readable(screen.getByTitle('$ 28.900').textContent ?? '')).toBe('$ 28.900');
+  });
+
+  it('en modo compacto la abreviatura no oculta la fracción en title ni en lectores de pantalla', () => {
+    render(<MoneyText amount={4_238_000.5} mode="compact" />);
+
+    const value = screen.getByTitle('$ 4.238.000,50');
+    expect(readable(value.textContent ?? '')).toBe('$ 4,2 M');
+    expect(screen.getByText('$ 4.238.000,50', { selector: '.sr-only' })).toBeInTheDocument();
+  });
+
   it('mantiene el valor exacto en monedas distintas del peso', () => {
     render(<MoneyText amount={4_238_000} currency="USD" mode="compact" />);
 

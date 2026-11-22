@@ -13,6 +13,8 @@ import { storeBookingHandlers } from './bookings/storeBookingHandlers';
 import { catalogHandlers } from './catalogHandlers';
 import { storePaymentsHandlers, storeSettingsHandlers } from './storeSettingsHandlers';
 import { ordersHandlers } from './ordersHandlers';
+import { couponsHandlers } from './couponsHandlers';
+import { cartCouponHandlers } from './cartCouponHandlers';
 import { paymentRefundsHandlers } from './paymentRefundsHandlers';
 import { channelsHandlers } from './channelsHandlers';
 import { contactsTeamHandlers } from './contactsTeamHandlers';
@@ -60,6 +62,8 @@ export const handlers = [
   ...storeSettingsHandlers,
   ...paymentRefundsHandlers,
   ...ordersHandlers,
+  ...couponsHandlers,
+  ...cartCouponHandlers,
   ...channelsHandlers,
   ...contactsTeamHandlers,
   ...conversationsHandlers,

@@ -9,6 +9,7 @@ import {
 } from './fixtures/storeSettings';
 import { createBookingState, type BookingState } from './bookings/state';
 import { createPaymentIncidentsFixture } from './fixtures/paymentIncidents';
+import { createCouponsFixture } from './fixtures/coupons';
 import {
   tenantsFixture,
   productsFixture,
@@ -129,6 +130,10 @@ class MockDatabase {
   carts = new Map<string, components['schemas']['Cart']>();
   checkouts = new Map<string, components['schemas']['CheckoutDraft']>();
   idempotentOrders = new Map<string, Record<string, unknown>>();
+  /** Cupones de descuento de la tienda (PROPUESTA 0.5.0, R13). */
+  coupons: components['schemas']['Coupon'][] = createCouponsFixture();
+  /** Intentos fallidos de aplicar un código por borrador de checkout (el servidor real limita por IP). */
+  couponFailedAttempts = new Map<string, number>();
 
   reset() {
     this.tenants = [...tenantsFixture];
@@ -177,6 +182,8 @@ class MockDatabase {
     this.storePayments = createStorePaymentsFixture();
     this.bookings = createBookingState(this.products);
     this.idempotentOrders.clear();
+    this.coupons = createCouponsFixture();
+    this.couponFailedAttempts.clear();
   }
 }
 

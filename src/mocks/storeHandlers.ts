@@ -6,6 +6,9 @@ import { getDevState } from './devState';
 import { withSystemTemplates } from './fixtures/storeSystemTemplates';
 import { bookingInfoFor, isBookableProduct } from './bookings/storeBookingHandlers';
 import { matchCategories, normalize, searchProducts, suggestQuery } from './search';
+import { redeemCoupon } from './couponRules';
+import { IVA_RATE, grossOf, priceCart, withNotice } from './cartPricing';
+import { roundMoney } from '@/shared/commerce/money';
 
 /**
  * Mocks de la tienda pública (/store/*). Las respuestas siguen api/openapi.yaml
@@ -24,8 +27,6 @@ type StoreProductDetail = Schemas['StoreProductDetail'];
 
 const PAGE_SIZE = 12;
 const LOW_STOCK_LIMIT = 10;
-
-const IVA_RATE = 1.19;
 
 const DELIVERY_OPTIONS = [
   { id: 'del_standard', name: 'Envío nacional por transportadora', costCop: 12000, estimatedDays: '3 a 5 días hábiles' },
@@ -79,7 +80,7 @@ const toDetail = (p: ProductFixtureLike): StoreProductDetail => ({
   seoDescription: p.seoDescription,
   priceCop: p.priceCop,
   previousPriceCop: p.compareAtPriceCop ?? null,
-  taxBreakdown: { includedTaxCop: Math.round(p.priceCop - p.priceCop / IVA_RATE), taxRatePercentage: 19 },
+  taxBreakdown: { includedTaxCop: roundMoney(p.priceCop - p.priceCop / IVA_RATE), taxRatePercentage: 19 },
   availabilityStatus: !p.trackInventory
     ? 'in_stock'
     : p.stock <= 0 ? 'out_of_stock' : p.stock < LOW_STOCK_LIMIT ? 'low_stock' : 'in_stock',
@@ -144,10 +145,11 @@ const buildStoreConfig = (businessName: string): StoreConfig => {
   };
 };
 
-const recalculateCart = (cart: Cart): Cart => {
-  const total = cart.lines.reduce((acc, line) => acc + line.totalPriceCop, 0);
-  const tax = Math.round(total - total / IVA_RATE);
-  return { ...cart, totalCop: total, taxAmountCop: tax, subtotalCop: total - tax };
+/** Guarda el carrito recalculado (con el cupón revalidado) y lo devuelve con el aviso de esta vez. */
+const saveCart = (cart: Cart): Cart => {
+  const priced = priceCart(cart);
+  db.carts.set(cart.id, priced.cart);
+  return withNotice(priced);
 };
 
 const emptyCart = (id: string): Cart => ({
@@ -156,6 +158,9 @@ const emptyCart = (id: string): Cart => ({
   subtotalCop: 0,
   taxAmountCop: 0,
   totalCop: 0,
+  discountCop: 0,
+  couponCode: null,
+  couponNotice: null,
   warnings: [],
 });
 
@@ -218,7 +223,7 @@ const contactForPurchase = (contact: { fullName: string; phone?: string | undefi
 /** El envío es gratis cuando el subtotal del carrito alcanza el umbral que definió el propietario. */
 const isFreeShipping = (cart: Cart | undefined): boolean => {
   const threshold = db.storePurchaseRules.freeShippingFromCop;
-  return threshold !== null && cart !== undefined && cart.totalCop >= threshold;
+  return threshold !== null && cart !== undefined && grossOf(cart) >= threshold;
 };
 
 const deliveryCost = (option: { costCop: number } | undefined, cart: Cart | undefined): number =>
@@ -227,7 +232,7 @@ const deliveryCost = (option: { costCop: number } | undefined, cart: Cart | unde
 /** Pedido mínimo: el servidor lo valida al crear y al completar el checkout. */
 const minimumOrderError = (cart: Cart | undefined) => {
   const minimum = db.storePurchaseRules.minimumOrderCop;
-  if (minimum === null || cart === undefined || cart.totalCop >= minimum) return null;
+  if (minimum === null || cart === undefined || grossOf(cart) >= minimum) return null;
   return HttpResponse.json(
     {
       code: 'minimum_order_not_met',
@@ -239,10 +244,23 @@ const minimumOrderError = (cart: Cart | undefined) => {
   );
 };
 
-const checkoutTotal = (checkout: CheckoutDraft): number => {
-  const cart = db.carts.get(checkout.cartId);
-  const option = DELIVERY_OPTIONS.find((o) => o.id === checkout.deliveryOptionId);
-  return (cart?.totalCop ?? 0) + deliveryCost(option, cart);
+/**
+ * El borrador HEREDA el cupón del carrito: se recalcula y se revalida el carrito (el cupón puede dejar de servir) y de
+ * él salen `couponCode`, `discountCop` y el total (carrito ya descontado + envío elegido). El cliente nunca fija el
+ * descuento. El descuento no cubre el envío.
+ */
+const syncDraft = (draft: CheckoutDraft): CheckoutDraft => {
+  const stored = db.carts.get(draft.cartId);
+  if (!stored) return draft;
+  const priced = priceCart(stored);
+  db.carts.set(stored.id, priced.cart);
+  const option = DELIVERY_OPTIONS.find((o) => o.id === draft.deliveryOptionId);
+  return {
+    ...draft,
+    couponCode: priced.cart.couponCode ?? null,
+    discountCop: priced.cart.discountCop ?? 0,
+    totalCop: roundMoney(priced.cart.totalCop + deliveryCost(option, priced.cart)),
+  };
 };
 
 const sseEvent = (block: AssistantBlock): string => `data: ${JSON.stringify(block)}\n\n`;
@@ -639,7 +657,8 @@ export const storeHandlers = [
   // GET /store/carts/{id}
   http.get('/api/v1/store/carts/:id', ({ params }) => {
     const id = String(params.id);
-    return HttpResponse.json(db.carts.get(id) ?? emptyCart(id));
+    const stored = db.carts.get(id);
+    return HttpResponse.json(stored ? saveCart(stored) : emptyCart(id));
   }),
 
   // POST /store/carts/{id}/items
@@ -688,9 +707,7 @@ export const storeHandlers = [
             totalPriceCop: product.priceCop * quantity,
           },
         ];
-    const next = recalculateCart({ ...cart, lines });
-    db.carts.set(id, next);
-    return HttpResponse.json(next);
+    return HttpResponse.json(saveCart({ ...cart, lines }));
   }),
 
   // PATCH /store/carts/{id}/items/{itemId}
@@ -704,18 +721,14 @@ export const storeHandlers = [
         ? { ...l, quantity, totalPriceCop: quantity * l.unitPriceCop }
         : l,
     );
-    const next = recalculateCart({ ...cart, lines });
-    db.carts.set(next.id, next);
-    return HttpResponse.json(next);
+    return HttpResponse.json(saveCart({ ...cart, lines }));
   }),
 
   // DELETE /store/carts/{id}/items/{itemId}
   http.delete('/api/v1/store/carts/:id/items/:itemId', ({ params }) => {
     const cart = db.carts.get(String(params.id));
     if (!cart) return notFound('Carrito no encontrado');
-    const next = recalculateCart({ ...cart, lines: cart.lines.filter((l) => l.itemId !== params.itemId) });
-    db.carts.set(next.id, next);
-    return HttpResponse.json(next);
+    return HttpResponse.json(saveCart({ ...cart, lines: cart.lines.filter((l) => l.itemId !== params.itemId) }));
   }),
 
   // POST /store/checkouts
@@ -727,7 +740,7 @@ export const storeHandlers = [
     }
     const belowMinimum = minimumOrderError(cart);
     if (belowMinimum) return belowMinimum;
-    const draft: CheckoutDraft = { id: `chk_${Date.now()}`, cartId: cart.id, totalCop: cart.totalCop, status: 'open' };
+    const draft = syncDraft({ id: `chk_${Date.now()}`, cartId: cart.id, totalCop: cart.totalCop, status: 'open' });
     db.checkouts.set(draft.id, draft);
     return HttpResponse.json(draft, { status: 201 });
   }),
@@ -737,8 +750,17 @@ export const storeHandlers = [
     const current = db.checkouts.get(String(params.id));
     if (!current) return notFound('Checkout no encontrado');
     const body = (await request.json().catch(() => ({}))) as Partial<CheckoutDraft>;
-    const merged: CheckoutDraft = { ...current, ...body, id: current.id, cartId: current.cartId, status: current.status };
-    const next: CheckoutDraft = { ...merged, totalCop: checkoutTotal(merged) };
+    // El cupón es del carrito: el cuerpo del PATCH nunca puede fijar el descuento ni el total.
+    const merged: CheckoutDraft = {
+      ...current,
+      ...body,
+      id: current.id,
+      cartId: current.cartId,
+      status: current.status,
+      couponCode: current.couponCode ?? null,
+      discountCop: current.discountCop ?? 0,
+    };
+    const next = syncDraft(merged);
     db.checkouts.set(next.id, next);
     return HttpResponse.json(next);
   }),
@@ -831,8 +853,22 @@ export const storeHandlers = [
     const now = new Date().toISOString();
     const belowMinimum = minimumOrderError(cart);
     if (belowMinimum) return belowMinimum;
-    const shippingCostCop = deliveryCost(option, cart);
-    const totalCop = cart.totalCop + shippingCostCop;
+    // El cupón vive en el carrito y se vuelve a validar al completar: si dejó de servir (pausado, vencido, agotado,
+    // o el subtotal bajó del mínimo) no se cobra con descuento; se quita y la persona confirma el total vigente.
+    const hadCoupon = typeof cart.couponCode === 'string';
+    const priced = priceCart(cart);
+    db.carts.set(cart.id, priced.cart);
+    if (hadCoupon && priced.notice !== null) {
+      return HttpResponse.json(
+        { code: 'coupon_invalid', message: 'El cupón ya no es válido', requestId: 'req_coupon_invalid' },
+        { status: 422 },
+      );
+    }
+    const pricedCart = priced.cart;
+    const shippingCostCop = deliveryCost(option, pricedCart);
+    const discountCop = pricedCart.discountCop ?? 0;
+    const couponCode = pricedCart.couponCode ?? null;
+    const totalCop = roundMoney(pricedCart.totalCop + shippingCostCop);
     const order: Order = {
       id: `ord_${Date.now()}`,
       orderNumber: `PED-${String(Math.floor(Math.random() * 900000) + 100000)}`,
@@ -851,9 +887,10 @@ export const storeHandlers = [
         unitPriceCop: l.unitPriceCop,
         totalPriceCop: l.totalPriceCop,
       })),
-      subtotalCop: cart.subtotalCop,
-      taxAmountCop: cart.taxAmountCop,
+      subtotalCop: pricedCart.subtotalCop,
+      taxAmountCop: pricedCart.taxAmountCop,
       shippingCostCop,
+      ...(couponCode ? { discountCop, couponCode } : {}),
       totalCop,
       estimatedDelivery: option.estimatedDays,
       shippingAddress: {
@@ -871,6 +908,8 @@ export const storeHandlers = [
     // Mismo almacén que lee el panel (GET /orders): la compra aparece allí de inmediato.
     db.orders = [order, ...db.orders];
     discountStock(cart.lines);
+    // El uso del cupón se cuenta al completar el checkout, no al aplicar el código.
+    if (couponCode) redeemCoupon(couponCode);
     db.carts.set(cart.id, emptyCart(cart.id));
     db.checkouts.set(checkout.id, { ...checkout, status: 'completed' });
 

@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import type { CatalogProduct, CatalogProductInput } from '@/shared/api';
 import type { ImageUploadItem } from '@/shared/ui';
+import { moneyToInput, parseMoneyInput } from '@/shared/commerce/money';
 import { CATALOG_PRODUCT_STATUS } from '../api/catalog.constants';
 
 /** Máximo de imágenes por producto (contrato: `images` admite hasta 20). */
@@ -12,7 +13,8 @@ export interface VariantFormValues {
   id?: string | undefined;
   title: string;
   sku: string;
-  priceCop: number;
+  /** Precio en texto (coma o punto decimal, hasta 2 decimales); el esquema lo valida y `toProductInput` lo convierte. */
+  priceCop: string;
   compareAtPriceCop: string;
   quantity: number;
   options: string;
@@ -50,7 +52,7 @@ export interface ProductFormValues {
 export const emptyVariant = (title = ''): VariantFormValues => ({
   title,
   sku: '',
-  priceCop: 0,
+  priceCop: '0',
   compareAtPriceCop: '',
   quantity: 0,
   options: '',
@@ -83,8 +85,8 @@ export const productFormSchema = z.object({
     id: z.string().min(1).optional(),
     title: z.string().trim().min(1).max(100),
     sku: z.string().max(100),
-    priceCop: z.number().int().min(0),
-    compareAtPriceCop: z.string().regex(/^\d*$/),
+    priceCop: z.string().refine((value) => parseMoneyInput(value) !== null),
+    compareAtPriceCop: z.string().refine((value) => value.trim() === '' || parseMoneyInput(value) !== null),
     quantity: z.number().int().min(0),
     options: z.string(),
   })).min(1),
@@ -152,8 +154,8 @@ export const toFormValues = (defaultVariantTitle: string, product?: CatalogProdu
       id: variant.id,
       title: variant.title,
       sku: variant.sku,
-      priceCop: variant.priceCop,
-      compareAtPriceCop: variant.compareAtPriceCop === null ? '' : String(variant.compareAtPriceCop),
+      priceCop: moneyToInput(variant.priceCop),
+      compareAtPriceCop: variant.compareAtPriceCop === null ? '' : moneyToInput(variant.compareAtPriceCop),
       quantity: variant.quantity,
       options: variant.options.join('|'),
     })),
@@ -187,8 +189,8 @@ export const toProductInput = (values: ProductFormValues): CatalogProductInput =
     ...(variant.id ? { id: variant.id } : {}),
     title: variant.title.trim(),
     sku: variant.sku.trim(),
-    priceCop: variant.priceCop,
-    compareAtPriceCop: variant.compareAtPriceCop === '' ? null : Number(variant.compareAtPriceCop),
+    priceCop: parseMoneyInput(variant.priceCop) ?? 0,
+    compareAtPriceCop: variant.compareAtPriceCop.trim() === '' ? null : parseMoneyInput(variant.compareAtPriceCop),
     quantity: variant.quantity,
     options: splitList(variant.options),
   })),

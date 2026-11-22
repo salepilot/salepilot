@@ -1,6 +1,7 @@
 import React from 'react';
 import { MoneyText } from '@/shared/ui';
 import { createMoney } from '@/shared/api/money';
+import { roundMoney } from '@/shared/commerce/money';
 import { useTranslation } from '@/shared/i18n';
 import type { BillingInterval, PlanViewModel } from '../api/mappers';
 import { planPricing } from '../api/planPricing';
@@ -36,7 +37,7 @@ export const PlanPrice: React.FC<PlanPriceProps> = ({ plan, interval }) => {
         </p>
       )}
       {!isFree && isYearly && (
-        <p className="mt-1 text-xs text-[var(--color-text-muted)]">{t('billing.annualEquivalent', { price: createMoney(Math.round(price.amount / 12)).formatted })}</p>
+        <p className="mt-1 text-xs text-[var(--color-text-muted)]">{t('billing.annualEquivalent', { price: createMoney(roundMoney(price.amount / 12)).formatted })}</p>
       )}
     </div>
   );

@@ -56,5 +56,6 @@ export const common: NonNullable<TranslationDictionary['common']> = {
   copied: 'Copied',
   copiedOf: '{{label}} copied',
   close: 'Close',
+  validationMoneyAmount: 'Enter a valid amount with up to 2 decimals (comma or dot).',
   load_more: 'Show more',
 };

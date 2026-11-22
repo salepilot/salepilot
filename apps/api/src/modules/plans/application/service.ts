@@ -8,6 +8,7 @@ import {
 import {
   TIER_OF,
   cheapestTierWith,
+  type PlanCatalog,
   type FeatureKey,
   type Features,
   type LimitKey,
@@ -15,6 +16,7 @@ import {
 } from '../domain/catalog.js';
 import {
   accessOf,
+  trialEndsAtFrom,
   isPaid,
   toSubscriptionView,
   type Access,
@@ -27,6 +29,8 @@ export interface PlansDeps {
   store: SubscriptionStore;
   usage: UsageSource;
   clock: Clock;
+  /** Catálogo vigente (administrable desde el Control Plane). */
+  catalog: { current(): Promise<PlanCatalog> };
 }
 
 /**
@@ -39,11 +43,12 @@ export const loadSubscription = async (deps: PlansDeps, tenantId: string): Promi
     return existing;
   }
   const startedAt = (await deps.store.tenantCreatedAt(tenantId)) ?? deps.clock.now();
-  return deps.store.ensureTrial(tenantId, startedAt);
+  const catalog = await deps.catalog.current();
+  return deps.store.ensureTrial(tenantId, startedAt, trialEndsAtFrom(startedAt, catalog.commercial.trialDays));
 };
 
 export const getSubscriptionView = async (deps: PlansDeps, tenantId: string): Promise<SubscriptionView> =>
-  toSubscriptionView(await loadSubscription(deps, tenantId), deps.clock.now());
+  toSubscriptionView(await loadSubscription(deps, tenantId), deps.clock.now(), await deps.catalog.current());
 
 export interface EntitlementsView {
   features: Features;
@@ -54,7 +59,7 @@ export interface EntitlementsView {
 
 export const getEntitlementsView = async (deps: PlansDeps, tenantId: string): Promise<EntitlementsView> => {
   const now = deps.clock.now();
-  const access = accessOf(await loadSubscription(deps, tenantId), now);
+  const access = accessOf(await loadSubscription(deps, tenantId), now, await deps.catalog.current());
   const measured = await deps.usage.current(tenantId, now);
   const usage: Record<LimitKey, number> = {
     messages_month: measured['messages_month'] ?? 0,
@@ -70,8 +75,8 @@ export const getEntitlementsView = async (deps: PlansDeps, tenantId: string): Pr
   return { features: access.features, limits: access.limits, usage, usageResetsAt: null };
 };
 
-const expiredError = (record: SubscriptionRecord, now: Date): AppError => {
-  const view = toSubscriptionView(record, now);
+const expiredError = (record: SubscriptionRecord, now: Date, catalog: PlanCatalog): AppError => {
+  const view = toSubscriptionView(record, now, catalog);
   return trialExpired({
     trialEndedAt: view.trialEndsAt,
     gracePeriodEndsAt: view.gracePeriodEndsAt,
@@ -95,39 +100,40 @@ export interface EntitlementGuards {
 }
 
 export const createEntitlementGuards = (deps: PlansDeps): EntitlementGuards => {
-  const accessFor = async (tenantId: string): Promise<{ record: SubscriptionRecord; access: Access }> => {
+  const accessFor = async (tenantId: string): Promise<{ record: SubscriptionRecord; access: Access; catalog: PlanCatalog }> => {
     const record = await loadSubscription(deps, tenantId);
-    return { record, access: accessOf(record, deps.clock.now()) };
+    const catalog = await deps.catalog.current();
+    return { record, access: accessOf(record, deps.clock.now(), catalog), catalog };
   };
 
   return {
     limitOf: async (tenantId, key) => (await accessFor(tenantId)).access.limits[key],
 
     requireWritable: async (tenantId) => {
-      const { record, access } = await accessFor(tenantId);
+      const { record, access, catalog } = await accessFor(tenantId);
       if (!access.writable) {
-        throw expiredError(record, deps.clock.now());
+        throw expiredError(record, deps.clock.now(), catalog);
       }
     },
 
     requireFeature: async (tenantId, feature) => {
-      const { record, access } = await accessFor(tenantId);
+      const { record, access, catalog } = await accessFor(tenantId);
       if (!access.writable) {
-        throw expiredError(record, deps.clock.now());
+        throw expiredError(record, deps.clock.now(), catalog);
       }
       if (!access.features[feature]) {
         throw featureNotInPlan({
           feature,
-          requiredPlan: cheapestTierWith(feature),
+          requiredPlan: cheapestTierWith(catalog, feature),
           currentPlan: TIER_OF[access.planId],
         });
       }
     },
 
     requireWithinLimit: async (tenantId, key, currentUsage) => {
-      const { record, access } = await accessFor(tenantId);
+      const { record, access, catalog } = await accessFor(tenantId);
       if (!access.writable) {
-        throw expiredError(record, deps.clock.now());
+        throw expiredError(record, deps.clock.now(), catalog);
       }
       const planLimit = access.limits[key];
       if (currentUsage >= planLimit) {

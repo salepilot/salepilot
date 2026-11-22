@@ -99,7 +99,7 @@ describe('RefundOrderDialog (reembolso total o parcial)', () => {
       expect(await screen.findByText('Escribe el monto a devolver.')).toBeInTheDocument();
 
       fireEvent.change(amountField(), { target: { value: 'a1b2,5-' } });
-      expect(amountField()).toHaveValue('125');
+      expect(amountField()).toHaveValue('12,5');
 
       fireEvent.change(amountField(), { target: { value: '100001' } });
       fireEvent.click(submitButton());
@@ -107,7 +107,7 @@ describe('RefundOrderDialog (reembolso total o parcial)', () => {
 
       fireEvent.change(amountField(), { target: { value: '0' } });
       fireEvent.click(submitButton());
-      expect(await screen.findByText('Escribe un monto entero en pesos, mayor que cero.')).toBeInTheDocument();
+      expect(await screen.findByText('Escribe un monto en pesos mayor que cero, con hasta 2 decimales.')).toBeInTheDocument();
       expect(sent).toHaveLength(0);
     });
 

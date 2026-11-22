@@ -1,5 +1,7 @@
 # Validación de la refactorización (Fase 6)
 
+> **Estado: cerrado (R12, 2026-11-22).** Documento de referencia histórica de la refactorización; no es trabajo abierto. El seguimiento vigente está en `docs/pendientes.md`.
+
 Fecha: 2026-11-21 (API y R1–R11) y 2026-11-22 (cierre R12) · Rama: `feat/plantillas-paginas-sistema` · Estado de las tareas: `docs/architecture/refactoring-roadmap.md`.
 
 Este documento solo recoge lo que se ejecutó y su resultado. Lo que no se pudo ejecutar está en «No verificado», sin mezclarlo con lo verificado.

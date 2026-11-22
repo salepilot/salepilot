@@ -110,6 +110,8 @@ export const OrderConfirmationPage: React.FC = () => {
               items={order.items}
               taxAmountCop={order.taxAmountCop}
               shippingCostCop={order.shippingCostCop}
+              discountCop={order.discountCop}
+              couponCode={order.couponCode ?? null}
               totalCop={order.totalCop}
               paymentStatusLabel={paymentLabel(order.paymentStatus)}
               shippingAddress={order.shippingAddress}

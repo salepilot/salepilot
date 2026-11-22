@@ -5,6 +5,8 @@ import { ApiError } from '@/shared/api';
 import { CHECKOUT_ERROR_CODES, UNDO_REMOVE_WINDOW_MS } from '../hooks/store.constants';
 import { classifyCartError, type CartErrorKind } from '../model/cartConflict';
 import { useStartCheckout } from '../hooks/useCheckout';
+import { useCartCoupon } from '../hooks/useCartCoupon';
+import { CheckoutCouponBox } from '../components/checkout/CheckoutCouponBox';
 import { CartSuggestions } from '../components/CartSuggestions';
 import { CartPurchaseRules } from '../components/CartPurchaseRules';
 import { ExtensionSlot } from '../components/ExtensionSlot';
@@ -26,8 +28,10 @@ import { useStorePageTemplate } from '../hooks/useStorePageTemplate';
 import { analytics } from '@/shared/analytics';
 import { mapToMoney } from '@/shared/commerce/mappers';
 import { useTranslation } from '@/shared/i18n';
-import { useOnlineStatus } from '@/shared/hooks';
-import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
+import { useMediaQuery, useOnlineStatus } from '@/shared/hooks';
+import { roundMoney } from '@/shared/commerce/money';
+import type { CartCouponNotice } from '@/shared/commerce/types';
+import { DESKTOP_NAV_MEDIA_QUERY, RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 
 const CartBody: React.FC = () => {
   const { t } = useTranslation();
@@ -64,7 +68,13 @@ const CartBody: React.FC = () => {
   } | null>(null);
 
   const isOnline = useOnlineStatus();
+  const isDesktop = useMediaQuery(DESKTOP_NAV_MEDIA_QUERY);
   const startCheckout = useStartCheckout();
+  const { applyCoupon, removeCoupon } = useCartCoupon(cartId);
+  /** Por qué el servidor quitó el cupón tras el último cambio del carrito; se avisa una vez y se cierra al aplicar otro. */
+  const [couponNotice, setCouponNotice] = useState<CartCouponNotice | null>(null);
+  // El aviso también puede llegar en la lectura del carrito (un cambio del servidor, no de esta pantalla).
+  const shownCouponNotice = couponNotice ?? cart?.couponNotice ?? null;
   const isProcessingCheckout = startCheckout.isPending;
 
   // Track view_cart analytics
@@ -106,7 +116,8 @@ const CartBody: React.FC = () => {
   const handleQuantityChange = async (lineId: string, newQuantity: number) => {
     try {
       setConflictNotice(null);
-      await updateQuantity({ itemId: lineId, quantity: newQuantity });
+      const updated = await updateQuantity({ itemId: lineId, quantity: newQuantity });
+      setCouponNotice(updated.couponNotice ?? null);
     } catch (err: unknown) {
       setConflictNotice(noticeFor(classifyCartError(err)));
     }
@@ -128,7 +139,8 @@ const CartBody: React.FC = () => {
 
     try {
       setConflictNotice(null);
-      await removeItem({ itemId: lineId, productId });
+      const updated = await removeItem({ itemId: lineId, productId });
+      setCouponNotice(updated.couponNotice ?? null);
 
       // Clear old timer if any
       if (removedUndoItem?.timerId) {
@@ -179,7 +191,10 @@ const CartBody: React.FC = () => {
   };
 
   // Las reglas las define el propietario y las aplica el servidor; aquí solo se explican y se evita un intento inútil.
-  const rulesStatus = evaluatePurchaseRules(cart?.totalCop ?? 0, config?.purchaseRules);
+  // Las reglas miran el subtotal con impuestos antes del cupón: un descuento no quita el envío gratis ni el pedido mínimo.
+  const discountCop = cart?.discountCop ?? 0;
+  const grossCop = roundMoney((cart?.totalCop ?? 0) + discountCop);
+  const rulesStatus = evaluatePurchaseRules(grossCop, config?.purchaseRules);
   // Sin conexión no se inicia el pago: se dice por qué (R10-TI-04).
   const blockedReason = rulesStatus.belowMinimum
     ? t('storefront.cart.minimumBlocked')
@@ -231,8 +246,39 @@ const CartBody: React.FC = () => {
   }
 
   const lines = cart?.lines || [];
-  const subtotalMoney = mapToMoney(cart?.subtotalCop || 0);
+  // Con cupón el subtotal se muestra con impuestos para que subtotal − descuento = total.
+  const subtotalMoney = mapToMoney(discountCop > 0 ? grossCop : cart?.subtotalCop || 0);
   const totalMoney = mapToMoney(cart?.totalCop || 0);
+
+  const handleApplyCoupon = async (code: string) => {
+    await applyCoupon.mutateAsync(code);
+    setCouponNotice(null);
+  };
+  const handleRemoveCoupon = async () => {
+    await removeCoupon.mutateAsync();
+  };
+  const couponBox = (
+    <CheckoutCouponBox appliedCode={cart?.couponCode ?? null} onApply={handleApplyCoupon} onRemove={handleRemoveCoupon} />
+  );
+  const couponNoticeText =
+    shownCouponNotice === 'minimum_not_met'
+      ? t('storefront.cart.coupon.noticeMinimumNotMet')
+      : shownCouponNotice === 'no_longer_valid'
+        ? t('storefront.cart.coupon.noticeNoLongerValid')
+        : null;
+  const summaryProps = {
+    subtotal: subtotalMoney,
+    total: totalMoney,
+    taxIncluded: config?.taxIncluded === true,
+    onCheckout: handleGoToCheckout,
+    isProcessing: isProcessingCheckout,
+    checkoutBlockedReason: blockedReason,
+    discountCop,
+    couponCode: cart?.couponCode ?? null,
+    couponSlot: couponBox,
+    couponNotice: couponNoticeText,
+    ...(rulesStatus.hasFreeShipping ? { shippingText: t('storefront.cart.freeShippingTag') } : {}),
+  };
 
   // 2. Empty Cart State (only when empty and no active undo banner)
   if (lines.length === 0 && !removedUndoItem) {
@@ -333,21 +379,13 @@ const CartBody: React.FC = () => {
 
           <CartPurchaseRules status={rulesStatus} />
 
+          {!isDesktop && <CartSummary {...summaryProps} variant="inline" />}
+
           <LegalNotice />
         </div>
 
-        {/* Desktop Side Summary Column */}
-        <div className="hidden lg:block">
-          <CartSummary
-            subtotal={subtotalMoney}
-            total={totalMoney}
-            taxIncluded={config?.taxIncluded === true}
-            onCheckout={handleGoToCheckout}
-            isProcessing={isProcessingCheckout}
-            checkoutBlockedReason={blockedReason}
-            {...(rulesStatus.hasFreeShipping ? { shippingText: t('storefront.cart.freeShippingTag') } : {})}
-          />
-        </div>
+        {/* Desktop Side Summary Column: en móvil el resumen va en el flujo y la barra fija lleva el pago */}
+        {isDesktop && <CartSummary {...summaryProps} />}
       </div>
 
       <ExtensionSlot slot="cart_end" />

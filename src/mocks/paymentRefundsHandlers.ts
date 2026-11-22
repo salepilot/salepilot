@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw';
 import type { components } from '@/shared/api';
+import { isMoneyAmount } from '@/shared/commerce/money';
 import { db } from './db';
 import { resolveMockRole } from './authHandlers';
 
@@ -124,8 +125,8 @@ export const paymentRefundsHandlers = [
     const fields: Array<{ field: string; error: string }> = [];
     if (!key || !IDEMPOTENCY_KEY.test(key)) fields.push({ field: 'Idempotency-Key', error: 'Envía una clave de idempotencia de 8 a 200 caracteres.' });
     if (reason.length < REASON_MIN || reason.length > REASON_MAX) fields.push({ field: 'reason', error: 'Escribe el motivo del reembolso (de 3 a 200 caracteres).' });
-    if (amountCop !== undefined && (typeof amountCop !== 'number' || !Number.isInteger(amountCop) || amountCop < 1)) {
-      fields.push({ field: 'amountCop', error: 'Escribe un monto entero en pesos, mayor que cero.' });
+    if (amountCop !== undefined && (typeof amountCop !== 'number' || !isMoneyAmount(amountCop) || amountCop <= 0)) {
+      fields.push({ field: 'amountCop', error: 'Escribe un monto en pesos mayor que cero, con hasta 2 decimales.' });
     }
     if (fields.length > 0 || !key) {
       return apiError(422, 'validation_failed', 'Verifica los campos ingresados en el formulario.', { field: fields[0]?.field ?? '', error: fields[0]?.error ?? '', fields });

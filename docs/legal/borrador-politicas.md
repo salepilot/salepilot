@@ -65,7 +65,7 @@ La arquitectura de SalePilot opera bajo un **modelo dual de suscripciones y come
    - Personas naturales comerciantes que pertenezcan al régimen **Responsable de IVA** (antiguo Régimen Común) o superen ingresos brutos de 3.500 UVT anuales.
    - Contribuyentes inscritos en el **Régimen Simple de Tributación (RST)** (Art. 915 E.T.).
    - Estas entidades y comerciantes deben expedir a sus compradores el archivo contenedor electrónico (XML firmado digitalmente con validación previa de la DIAN y código CUFE) y la representación gráfica en PDF con código QR bidimensional.
-3. **Sujetos No Obligados a Facturar (Art. 616-2 E.T. y Art. 1.6.1.4.3 Decreto 1625 de 2016):**
+3. **Sujetos No Obligados a Facturar (Art. 616-2 E.T. y Art. 1.6.1.4.2 Decreto 1625 de 2016):**
    - Las personas naturales **No Responsables del IVA** (régimen simplificado) que cumplan la totalidad de los requisitos del Art. 437 Par. 3 del E.T.
    - **Aplicación al Creador de SalePilot:** Al ser Persona Natural No Responsable de IVA, la ley **lo exonera de la obligación de expedir factura electrónica**.
    - **Mecanismo de Deducibilidad:** Para deducir el gasto de la suscripción, los comerciantes adquirentes obligados a facturar deben generar el **Documento Soporte en Adquisiciones Efectuadas a Sujetos No Obligados a Expedir Factura de Venta o Documento Equivalente** de forma electrónica y transmitirlo a la DIAN.

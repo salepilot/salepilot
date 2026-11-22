@@ -76,12 +76,20 @@ export type ProductSummary = {
   requiresVariantSelection?: boolean | undefined;
 };
 
+export type CartCouponNotice = 'minimum_not_met' | 'no_longer_valid';
+
 export type Cart = {
   id: string;
   lines: CartLine[];
   subtotalCop: number;
+  /** Total con impuestos y con el descuento del cupón ya aplicado (sin envío). */
   totalCop: number;
   taxAmountCop: number;
+  /** Descuento del cupón del carrito (0 sin cupón). */
+  discountCop?: number | undefined;
+  couponCode?: string | null | undefined;
+  /** El servidor quitó el cupón tras un cambio del carrito: se avisa una sola vez. */
+  couponNotice?: CartCouponNotice | null | undefined;
 };
 
 export type CartLine = {

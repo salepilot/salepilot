@@ -19,6 +19,9 @@ interface OrderSummaryProps {
   items: readonly OrderSummaryItem[];
   taxAmountCop: number;
   shippingCostCop: number;
+  /** Descuento de cupón ya aplicado al total; la línea solo se muestra si es mayor que 0. */
+  discountCop?: number | undefined;
+  couponCode?: string | null | undefined;
   totalCop: number;
   /** Estado del pago ya traducido por la página. */
   paymentStatusLabel: string;
@@ -34,6 +37,8 @@ export const OrderSummary: React.FC<OrderSummaryProps> = ({
   items,
   taxAmountCop,
   shippingCostCop,
+  discountCop = 0,
+  couponCode = null,
   totalCop,
   paymentStatusLabel,
   shippingAddress,
@@ -74,6 +79,17 @@ export const OrderSummary: React.FC<OrderSummaryProps> = ({
             <dt className="text-[var(--color-text-muted)]">{t('storefront.checkout.summaryShipping')}</dt>
             <dd><MoneyText amount={shippingCostCop} size="sm" /></dd>
           </div>
+          {discountCop > 0 && (
+            <div className="flex justify-between gap-3">
+              <dt className="min-w-0 break-words text-[var(--color-text-muted)]">
+                {couponCode ? t('storefront.cart.coupon.discountLineWithCode', { code: couponCode }) : t('storefront.cart.coupon.discountLine')}
+              </dt>
+              <dd className="shrink-0 text-[var(--color-success-text)]">
+                <span aria-hidden="true">{t('storefront.cart.coupon.minusSign')}</span>
+                <MoneyText amount={discountCop} size="sm" />
+              </dd>
+            </div>
+          )}
           <div className="flex justify-between text-base font-bold">
             <dt>{t('storefront.checkout.summaryTotal')}</dt>
             <dd><MoneyText amount={totalCop} size="md" className="font-bold" /></dd>

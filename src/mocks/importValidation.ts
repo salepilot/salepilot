@@ -1,5 +1,6 @@
 // Mock del servidor: encabezados del CSV y mensajes de validación (la regla de textos literales ya está desactivada para src/mocks).
 import type { components } from '@/shared/api';
+import { roundMoney } from '@/shared/commerce/money';
 import { db } from './db';
 
 type Contact = components['schemas']['Contact'];
@@ -91,6 +92,8 @@ const emptyResult = (totalRows: number, errors: ImportRowIssue[]): ImportValidat
 const E164 = /^\+[1-9]\d{7,14}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const INTEGER = /^\d+$/;
+/** Monto en pesos del CSV: dígitos con punto decimal opcional (hasta 2 decimales); la coma separa columnas. */
+const MONEY = /^[0-9]+([.][0-9]{1,2})?$/;
 
 export const CONTACT_CHANNELS = ['whatsapp', 'instagram', 'messenger', 'webchat'] as const;
 const CONTACT_REQUIRED = ['full_name', 'phone'] as const;
@@ -222,9 +225,9 @@ export const validateOrdersCsv = (text: string): ImportValidation => {
     }
     if (!values.item_name || values.item_name.length > 180) problems.push('El producto necesita un nombre de hasta 180 caracteres.');
     if (!INTEGER.test(values.item_quantity ?? '') || Number(values.item_quantity) < 1) problems.push('La cantidad debe ser un entero mayor que 0.');
-    if (!INTEGER.test(values.item_unit_price_cop ?? '')) problems.push('El precio unitario debe ser un entero en pesos, sin decimales.');
+    if (!MONEY.test(values.item_unit_price_cop ?? '')) problems.push('El precio unitario debe ser un monto en pesos con hasta 2 decimales (punto decimal).');
     for (const column of ['shipping_cost_cop', 'tax_amount_cop'] as const) {
-      if (values[column] && !INTEGER.test(values[column] ?? '')) problems.push(`${column} debe ser un entero en pesos, sin decimales.`);
+      if (values[column] && !MONEY.test(values[column] ?? '')) problems.push(`${column} debe ser un monto en pesos con hasta 2 decimales (punto decimal).`);
     }
     if (problems.length > 0) fail(number, problems.join(' '));
     const group = groups.get(orderNumber) ?? [];
@@ -257,9 +260,9 @@ export const validateOrdersCsv = (text: string): ImportValidation => {
     const items = rows.map((row, index) => {
       const quantity = Number(row.values.item_quantity);
       const unitPriceCop = Number(row.values.item_unit_price_cop);
-      return { id: `imp_item_${orderNumber}_${index + 1}`, name: row.values.item_name ?? '', quantity, unitPriceCop, totalPriceCop: quantity * unitPriceCop };
+      return { id: `imp_item_${orderNumber}_${index + 1}`, name: row.values.item_name ?? '', quantity, unitPriceCop, totalPriceCop: roundMoney(quantity * unitPriceCop) };
     });
-    const itemsTotal = items.reduce((total, item) => total + item.totalPriceCop, 0);
+    const itemsTotal = roundMoney(items.reduce((total, item) => total + item.totalPriceCop, 0));
     const taxAmountCop = Number(first.tax_amount_cop || 0);
     const shippingCostCop = Number(first.shipping_cost_cop || 0);
     if (taxAmountCop > itemsTotal) {
@@ -279,10 +282,10 @@ export const validateOrdersCsv = (text: string): ImportValidation => {
       orderStatus,
       paymentStatus,
       items,
-      subtotalCop: itemsTotal - taxAmountCop,
+      subtotalCop: roundMoney(itemsTotal - taxAmountCop),
       taxAmountCop,
       shippingCostCop,
-      totalCop: itemsTotal + shippingCostCop,
+      totalCop: roundMoney(itemsTotal + shippingCostCop),
       shippingAddress: {
         addressLine: first.shipping_address_line ?? '',
         city: first.shipping_city ?? '',

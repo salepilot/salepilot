@@ -6,7 +6,7 @@
 - `past_due`: Pago pendiente o tarjeta rechazada; muestra la alerta para actualizar el método de pago.
 - `canceled`: Suscripción cancelada que conserva acceso hasta el final del periodo facturado.
 - `trial_expired`: Prueba finalizada sin elegir plan; bloquea funciones avanzadas y muestra opciones para elegir plan, continuar gratis o exportar datos.
-- `free`: Plan gratuito permanente con límites básicos (500 mensajes/mes, 1 canal, 1 usuario).
+- `free`: Plan gratuito permanente con límites básicos (500 mensajes/mes, 2 canales, 5 usuarios).
 
 ## 2. Mapa de Entitlements
 Valores alineados con los mocks (`src/mocks/fixtures/billing.ts`). Los de `ai_tokens` y `bot.simulator.ai` son una **propuesta pendiente de aprobación de negocio** (ver `decisiones.md` sec. 7); el servidor es la fuente de verdad.
@@ -14,8 +14,8 @@ Valores alineados con los mocks (`src/mocks/fixtures/billing.ts`). Los de `ai_to
 | Clave | Tipo | Prueba | Gratuito | Pro | Business |
 |---|---|---|---|---|---|
 | `messages_month` | límite | 5,000 | 500 | 5,000 | 25,000 |
-| `channels` | límite | 5 | 1 | 5 | 20 |
-| `seats` | límite | 5 | 1 | 5 | 20 |
+| `channels` | límite | 5 | 2 | 5 | 20 |
+| `seats` | límite | 10 | 5 | 10 | 20 |
 | `connectors` | límite | 5 | 1 | 5 | 20 |
 | `ai_tokens` | límite | 10,000,000 | 1,000,000 | 10,000,000 | 50,000,000 |
 | `channels.instagram` | función | true | false | true | true |

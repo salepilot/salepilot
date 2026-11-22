@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button, Dialog, FormField, Icon, Input, MoneyText, SegmentedControl, Textarea, useToast } from '@/shared/ui';
 import { formatCurrencyCOP, useTranslation } from '@/shared/i18n';
+import { parseMoneyInput } from '@/shared/commerce/money';
 import { withRequestId } from '@/shared/api/errors';
 import type { TranslationKey } from '@/shared/i18n/types';
 import { MAX_REFUND_PESOS, REFUND_REASON } from '../api/payments.constants';
@@ -22,8 +23,8 @@ interface RefundFormValues {
 
 type Translate = (key: TranslationKey, params?: Record<string, string | number>) => string;
 
-const DIGITS_ONLY = /\D/g;
-const WHOLE_NUMBER = /^\d+$/;
+/** Caracteres que no forman parte de un monto escrito (dígitos y coma o punto decimal). */
+const NOT_AMOUNT_CHAR = /[^\d.,]/g;
 
 /** Mismas reglas que el servidor; el servidor sigue siendo quien decide. */
 const createRefundSchema = (t: Translate, maxCop: number, orderNumber: string) =>
@@ -39,8 +40,8 @@ const createRefundSchema = (t: Translate, maxCop: number, orderNumber: string) =
       if (values.kind === 'partial') {
         const text = values.amount.trim();
         if (text === '') issue('amount', t('ordersUi.refund.dialog.errorAmountRequired'));
-        else if (!WHOLE_NUMBER.test(text) || Number(text) < 1 || Number(text) > MAX_REFUND_PESOS) issue('amount', t('ordersUi.refund.dialog.errorAmountInvalid'));
-        else if (Number(text) > maxCop) issue('amount', t('ordersUi.refund.dialog.errorAmountMax', { max: formatCurrencyCOP(maxCop) }));
+        else if (parseMoneyInput(text) === null || (parseMoneyInput(text) ?? 0) <= 0 || (parseMoneyInput(text) ?? 0) > MAX_REFUND_PESOS) issue('amount', t('ordersUi.refund.dialog.errorAmountInvalid'));
+        else if ((parseMoneyInput(text) ?? 0) > maxCop) issue('amount', t('ordersUi.refund.dialog.errorAmountMax', { max: formatCurrencyCOP(maxCop) }));
       }
       const reason = values.reason.trim();
       if (reason.length < REFUND_REASON.min) issue('reason', t('ordersUi.refund.dialog.errorReasonShort'));
@@ -103,11 +104,11 @@ const RefundOrderForm: React.FC<{ order: OrderViewModel; refundableCop: number; 
 
   const kind = useWatch({ control, name: 'kind' });
   const amountText = useWatch({ control, name: 'amount' });
-  const amount = kind === 'total' ? refundableCop : Number(amountText) || 0;
+  const amount = kind === 'total' ? refundableCop : parseMoneyInput(amountText) ?? 0;
   const amountRegistration = register('amount', {
     onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
-      // Solo dígitos: sin signos, decimales ni separadores.
-      event.target.value = event.target.value.replace(DIGITS_ONLY, '');
+      // Solo dígitos y coma o punto decimal: sin signos ni otros separadores.
+      event.target.value = event.target.value.replace(NOT_AMOUNT_CHAR, '');
     },
   });
 
@@ -119,7 +120,7 @@ const RefundOrderForm: React.FC<{ order: OrderViewModel; refundableCop: number; 
         orderId: order.id,
         idempotencyKey,
         reason: values.reason.trim(),
-        ...(values.kind === 'partial' ? { amountCop: Number(values.amount) } : {}),
+        ...(values.kind === 'partial' ? { amountCop: parseMoneyInput(values.amount) ?? 0 } : {}),
       });
       showSuccess(t(values.kind === 'total' ? 'ordersUi.refund.dialog.successTotal' : 'ordersUi.refund.dialog.success'));
       onClose();
@@ -164,7 +165,7 @@ const RefundOrderForm: React.FC<{ order: OrderViewModel; refundableCop: number; 
           error={errors.amount?.message}
           required
         >
-          <Input {...amountRegistration} inputMode="numeric" autoComplete="off" maxLength={11} />
+          <Input {...amountRegistration} inputMode="decimal" autoComplete="off" maxLength={14} />
         </FormField>
       ) : (
         <div className="flex items-center justify-between rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)] px-4 py-3">

@@ -1,3 +1,5 @@
+import type { PlanCatalog } from '../domain/catalog.js';
+import { trialEndsAtFrom } from '../domain/subscription.js';
 import type { SubscriptionStore } from './ports.js';
 
 /**
@@ -10,8 +12,9 @@ export interface SubscriptionGateway {
   startTrial(tenantId: string, now: Date): Promise<void>;
 }
 
-export const createSubscriptionGateway = (deps: { store: SubscriptionStore }): SubscriptionGateway => ({
+export const createSubscriptionGateway = (deps: { store: SubscriptionStore; catalog: { current(): Promise<PlanCatalog> } }): SubscriptionGateway => ({
   startTrial: async (tenantId, now) => {
-    await deps.store.ensureTrial(tenantId, now);
+    const catalog = await deps.catalog.current();
+    await deps.store.ensureTrial(tenantId, now, trialEndsAtFrom(now, catalog.commercial.trialDays));
   },
 });

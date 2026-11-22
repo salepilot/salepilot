@@ -12,6 +12,8 @@ import { connectMongo, type MongoConnection } from '../infrastructure/mongo/clie
 import { newId } from '../shared/ids.js';
 import { createAccessTokenService, hashPassword } from '../modules/auth/infrastructure/crypto.js';
 import { createMongoSubscriptionStore } from '../modules/plans/infrastructure/mongoSubscriptionStore.js';
+import { DEFAULT_CATALOG } from '../modules/plans/domain/catalog.js';
+import { trialEndsAtFrom } from '../modules/plans/domain/subscription.js';
 import { signMetaBody } from '../modules/channels/domain/rules.js';
 import { signEvent } from '../modules/payments/domain/rules.js';
 import { createMemoryFileStorage, type MemoryFileStorage } from '../infrastructure/files/memoryFileStorage.js';
@@ -562,7 +564,7 @@ export const startHarness = async (options: HarnessOptions = {}): Promise<Harnes
         passwordHash ??= await hashPassword(TEST_PASSWORD);
         await rawCollection(mongo.db, 'tenants').insertOne({ _id: tenantId, name: 'Negocio ' + tenantId.slice(-6), onboardingStatus: 'not_started' });
       }
-      await subscriptions.ensureTrial(tenantId, clock.now());
+      await subscriptions.ensureTrial(tenantId, clock.now(), trialEndsAtFrom(clock.now(), DEFAULT_CATALOG.commercial.trialDays));
       const issued: Record<Role, string> = { owner: '', admin: '', agent: '', viewer: '' };
       const userIds: Record<Role, string> = { owner: '', admin: '', agent: '', viewer: '' };
       for (const role of ROLE_LIST) {

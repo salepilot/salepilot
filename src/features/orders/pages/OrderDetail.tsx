@@ -216,6 +216,16 @@ export const OrderDetail: React.FC = () => {
                 <dt>{t('ordersUi.detail.shipping')}</dt>
                 <dd><MoneyText amount={order.shipping.amount} size="sm" /></dd>
               </div>
+              {(order.discountCop ?? 0) > 0 && (
+                <div className="flex justify-between gap-3 text-[var(--color-text-muted)]">
+                  <dt>
+                    {order.couponCode
+                      ? t('promotions.orderDiscount', { code: order.couponCode })
+                      : t('promotions.orderDiscountNoCode')}
+                  </dt>
+                  <dd><MoneyText amount={-(order.discountCop ?? 0)} mode="exact" size="sm" /></dd>
+                </div>
+              )}
               <div className="flex justify-between gap-3 pt-2 text-base font-bold text-[var(--color-text)]">
                 <dt>{t('ordersUi.detail.total')}</dt>
                 <dd className="text-[var(--color-primary)]">

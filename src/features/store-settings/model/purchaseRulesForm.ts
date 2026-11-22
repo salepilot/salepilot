@@ -1,11 +1,11 @@
 import { z } from 'zod';
 import { t } from '@/shared/i18n';
+import { moneyToInput, parseMoneyInput } from '@/shared/commerce/money';
 import type { StorePurchaseRules } from '../api/usePurchaseRules';
 
 /** Tope de cada monto, en pesos (PROPUESTA ajustable; el servidor vuelve a validar). */
 export const PURCHASE_RULE_MAX_COP = 100_000_000;
 
-const DIGITS_ONLY = /^\d+$/;
 /** Campo sobre el que se informa la relación entre ambas reglas. */
 const FREE_SHIPPING_FIELD = 'freeShippingFromCop';
 
@@ -22,11 +22,12 @@ export const purchaseRulesFormSchema = () =>
       const check = (enabled: boolean, field: 'freeShippingFromCop' | 'minimumOrderCop') => {
         if (!enabled) return null;
         const raw = values[field];
-        if (!DIGITS_ONLY.test(raw) || Number(raw) <= 0 || Number(raw) > PURCHASE_RULE_MAX_COP) {
+        const amount = parseMoneyInput(raw);
+        if (amount === null || amount <= 0 || amount > PURCHASE_RULE_MAX_COP) {
           context.addIssue({ code: 'custom', path: [field], message: t('storeSettings.purchaseRules.errAmount', { max: PURCHASE_RULE_MAX_COP }) });
           return null;
         }
-        return Number(raw);
+        return amount;
       };
       const free = check(values.freeShippingEnabled, 'freeShippingFromCop');
       const minimum = check(values.minimumEnabled, 'minimumOrderCop');
@@ -39,12 +40,12 @@ export type PurchaseRulesFormValues = z.infer<ReturnType<typeof purchaseRulesFor
 
 export const toPurchaseRulesFormValues = (rules: StorePurchaseRules): PurchaseRulesFormValues => ({
   freeShippingEnabled: rules.freeShippingFromCop !== null,
-  freeShippingFromCop: rules.freeShippingFromCop === null ? '' : String(rules.freeShippingFromCop),
+  freeShippingFromCop: rules.freeShippingFromCop === null ? '' : moneyToInput(rules.freeShippingFromCop),
   minimumEnabled: rules.minimumOrderCop !== null,
-  minimumOrderCop: rules.minimumOrderCop === null ? '' : String(rules.minimumOrderCop),
+  minimumOrderCop: rules.minimumOrderCop === null ? '' : moneyToInput(rules.minimumOrderCop),
 });
 
 export const toPurchaseRules = (values: PurchaseRulesFormValues): StorePurchaseRules => ({
-  freeShippingFromCop: values.freeShippingEnabled ? Number(values.freeShippingFromCop) : null,
-  minimumOrderCop: values.minimumEnabled ? Number(values.minimumOrderCop) : null,
+  freeShippingFromCop: values.freeShippingEnabled ? parseMoneyInput(values.freeShippingFromCop) ?? 0 : null,
+  minimumOrderCop: values.minimumEnabled ? parseMoneyInput(values.minimumOrderCop) ?? 0 : null,
 });

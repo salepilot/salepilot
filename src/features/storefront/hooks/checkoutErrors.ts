@@ -11,6 +11,7 @@ const CODE_MESSAGES: Record<string, TranslationKey> = {
   terms_not_accepted: 'storefront.checkout.codeTermsRequired',
   data_consent_required: 'storefront.checkout.codeDataConsentRequired',
   policies_changed: 'storefront.checkout.codePoliciesChanged',
+  coupon_invalid: 'storefront.checkout.codeCouponInvalid',
 };
 
 /** Clave i18n del mensaje para el cliente según el código de error del servidor. */

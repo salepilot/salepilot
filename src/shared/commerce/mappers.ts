@@ -81,6 +81,9 @@ export const mapCart = (dto: components['schemas']['Cart']): Cart => ({
   subtotalCop: dto.subtotalCop,
   totalCop: dto.totalCop,
   taxAmountCop: dto.taxAmountCop,
+  discountCop: dto.discountCop ?? 0,
+  couponCode: dto.couponCode ?? null,
+  couponNotice: dto.couponNotice ?? null,
   lines: dto.lines.map(line => ({
     id: line.itemId,
     productId: line.productId,

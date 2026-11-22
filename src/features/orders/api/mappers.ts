@@ -47,6 +47,9 @@ export interface OrderViewModel {
   shipping: Money;
   tax: Money;
   total: Money;
+  /** Descuento de cupón en pesos (0.5.0); ausente u 0 sin cupón. `total` ya lo descuenta. */
+  discountCop?: number | undefined;
+  couponCode?: string | undefined;
   orderStatus: OrderStatus;
   paymentStatus: PaymentStatus;
   paymentMethod: PaymentMethod;
@@ -91,6 +94,8 @@ export const mapOrderDtoToViewModel = (dto: Order): OrderViewModel => ({
   shipping: createMoney(dto.shippingCostCop, ORDER_CURRENCY),
   tax: createMoney(dto.taxAmountCop, ORDER_CURRENCY),
   total: createMoney(dto.totalCop, ORDER_CURRENCY),
+  discountCop: dto.discountCop ?? undefined,
+  couponCode: dto.couponCode ?? undefined,
   orderStatus: dto.orderStatus,
   paymentStatus: dto.paymentStatus,
   paymentMethod: dto.paymentMethodKind,

@@ -72,14 +72,11 @@ describe('acceso y shell del Control Plane', () => {
     expect(screen.queryByRole('link', { name: 'Negocios' })).not.toBeInTheDocument();
   });
 
-  it('fuera de desarrollo una sección de fase futura no existe: ni en el menú ni por URL directa (404)', async () => {
+  it('las secciones de diseño ya tienen pantalla: abren por URL directa, sin marca de «Solo desarrollo»', async () => {
     const user = makeUser();
-    renderAt('/acceso?volver=%2Fauditoria');
+    renderAt('/acceso?volver=%2Fdesign-admin');
     await signIn(user, 'super@salepilot.test');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Página no encontrada' })).toBeInTheDocument();
-    for (const name of ['Usuarios', 'Auditoría', 'Flags', 'Pruebas']) {
-      expect(screen.queryByRole('link', { name })).not.toBeInTheDocument();
-    }
+    expect(await screen.findByRole('heading', { level: 1, name: 'Design Admin' })).toBeInTheDocument();
     expect(screen.queryByText('Solo desarrollo')).not.toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: 'Negocios' }).length).toBeGreaterThan(0);
   });
@@ -89,8 +86,8 @@ describe('acceso y shell del Control Plane', () => {
     renderAt('/acceso');
     await signIn(user, 'design@salepilot.test');
     await screen.findByRole('heading', { level: 1, name: 'Inicio' });
-    // Design Admin es de una fase futura: fuera de desarrollo no se ofrece, y Negocios no lo permite su rol.
-    expect(screen.queryByRole('link', { name: 'Design Admin' })).not.toBeInTheDocument();
+    // Design Admin lo permite su rol; Negocios no.
+    for (const name of ['Design Admin', 'Laboratorio UI']) expect(screen.getAllByRole('link', { name }).length).toBeGreaterThan(0);
     expect(screen.queryByRole('link', { name: 'Negocios' })).not.toBeInTheDocument();
   });
 

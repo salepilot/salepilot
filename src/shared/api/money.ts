@@ -1,4 +1,4 @@
-import { formatCurrencyCOP, formatNumber } from '@/shared/i18n';
+import { formatCurrencyCOP, formatMoneyNumber } from '@/shared/i18n';
 
 export interface Money {
   readonly amount: number;
@@ -10,7 +10,7 @@ export const createMoney = (amount: number, currency: string = 'COP'): Money => 
   return {
     amount,
     currency,
-    formatted: currency === 'COP' ? formatCurrencyCOP(amount) : `${currency} ${formatNumber(amount)}`,
+    formatted: currency === 'COP' ? formatCurrencyCOP(amount) : `${currency} ${formatMoneyNumber(amount)}`,
   };
 };
 

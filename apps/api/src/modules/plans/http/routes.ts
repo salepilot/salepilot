@@ -1,13 +1,11 @@
 import type { JsonResponse, RouteModule } from '../../../http/contract/routeKit.js';
 import { billingUnavailable, unauthenticated } from '../../../shared/errors.js';
 import {
-  ANNUAL_DISCOUNT_PERCENT,
   FEATURE_KEYS,
-  LAUNCH_MONTHS,
-  PLAN_CATALOG,
   PLAN_IDS,
   priceCopYear,
   regularPriceCopYear,
+  type CommercialSettings,
   type Features,
   type PlanDefinition,
 } from '../domain/catalog.js';
@@ -27,15 +25,15 @@ const featureMap = (features: Features): Record<string, boolean> => {
   return map;
 };
 
-const toPlan = (plan: PlanDefinition): JsonResponse<'listBillingPlans', 200>['items'][number] => ({
+const toPlan = (plan: PlanDefinition, commercial: CommercialSettings): JsonResponse<'listBillingPlans', 200>['items'][number] => ({
   id: plan.id,
   name: plan.name,
   priceCopMonth: plan.launchPriceCopMonth,
-  priceCopYear: priceCopYear(plan),
+  priceCopYear: priceCopYear(plan, commercial),
   regularPriceCopMonth: plan.regularPriceCopMonth,
-  regularPriceCopYear: regularPriceCopYear(plan),
-  launchMonths: plan.regularPriceCopMonth === plan.launchPriceCopMonth ? 0 : LAUNCH_MONTHS,
-  annualDiscountPercent: plan.regularPriceCopMonth === 0 ? 0 : ANNUAL_DISCOUNT_PERCENT,
+  regularPriceCopYear: regularPriceCopYear(plan, commercial),
+  launchMonths: plan.regularPriceCopMonth === plan.launchPriceCopMonth ? 0 : commercial.launchMonths,
+  annualDiscountPercent: plan.regularPriceCopMonth === 0 ? 0 : commercial.annualDiscountPercent,
   trialDays: plan.trialDays,
   limits: {
     messages_month: plan.limits.messages_month,
@@ -60,8 +58,9 @@ export const createPlansRoutes =
     };
 
     kit.define(app, 'listBillingPlans', async () => {
+      const catalog = await deps.catalog.current();
       const body: JsonResponse<'listBillingPlans', 200> = {
-        items: PLAN_IDS.map((id) => toPlan(PLAN_CATALOG[id])),
+        items: PLAN_IDS.map((id) => toPlan(catalog.plans[id], catalog.commercial)),
         nextCursor: null,
       };
       return body;

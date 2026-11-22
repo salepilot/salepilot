@@ -1,6 +1,11 @@
+import type { JsonResponse } from '../../../shared/contractTypes.js';
 import type { CpAccessClaims, CpPermission, CpRole } from '@salepilot/auth-rbac';
 import type { CpHealth, DailyCount, MetricsFilter, TimeWindow } from '../domain/metrics.js';
 import type { CpTenantRecord, TenantListQuery, TenantSuspension } from '../domain/tenants.js';
+import type { FlagOverride, FlagRecord } from '../domain/flags.js';
+import type { SandboxScenarios } from '../domain/sandbox.js';
+import type { DesignDraftRecord, DesignTokens, DesignVersionRecord } from '../domain/design.js';
+import type { CpUserRecord, TenantRole, UserListQuery } from '../domain/users.js';
 import type { AuditEntry, AuditInput, CpAccountRecord, CpSessionRecord, MfaChallengeRecord } from '../domain/types.js';
 
 export interface CpAccountStore {
@@ -147,4 +152,85 @@ export interface PasswordHasher {
 export interface RefreshTokenFactory {
   create(): { token: string; tokenHash: string };
   hash(token: string): string;
+}
+
+/** Catálogo de planes tal como lo ve el Control Plane (forma del contrato `cpPlansList`). */
+export type CpPlanCatalogView = JsonResponse<'cpPlansList', 200>;
+export type CpPlanView = CpPlanCatalogView['items'][number];
+export type CpPlanId = CpPlanView['id'];
+
+export interface CpPlanChange {
+  costCopMonth: number;
+  limits: CpPlanView['limits'];
+  features: CpPlanView['features'];
+  commercial?: CpPlanCatalogView['commercial'];
+}
+
+/**
+ * Puerta al catálogo de planes (lo implementa el módulo `plans` vía `compose`; este módulo no importa sus internos).
+ * `update` valida (422), compara la versión (409) y guarda; `undo` restaura lo anterior si el Audit Log no se pudo escribir.
+ */
+export interface CpPlanCatalogPort {
+  view(): Promise<CpPlanCatalogView>;
+  update(
+    planId: CpPlanId,
+    change: CpPlanChange,
+    expectedVersion: number,
+    actor: { role: string },
+  ): Promise<{ view: CpPlanCatalogView; summary: string; undo: () => Promise<void> }>;
+}
+
+/**
+ * Personas de los negocios vistas desde el plano de control. El correo sale enmascarado (lo hace el caso de uso); el
+ * puerto nunca devuelve contraseñas, tokens ni identidades de proveedores.
+ */
+export interface CpUserStore {
+  list(query: UserListQuery): Promise<{ items: CpUserRecord[]; total: number }>;
+  /** `tenantIds` limita las pertenencias que se devuelven (cuenta con alcance por negocios); `null` = todas. */
+  get(id: string, tenantIds: readonly string[] | null): Promise<CpUserRecord | null>;
+  /** Rol vigente de la persona en el negocio, o `null` si no pertenece o está deshabilitada. */
+  membershipRole(userId: string, tenantId: string): Promise<TenantRole | null>;
+  countOwners(tenantId: string): Promise<number>;
+  /** `false` si la pertenencia no existe o está deshabilitada. */
+  setRole(userId: string, tenantId: string, role: TenantRole): Promise<boolean>;
+  /** Cierra todas las sesiones de la persona (marca los refresh como revocados; no borra nada). */
+  revokeSessions(userId: string, now: Date): Promise<void>;
+  /** Marca la solicitud de restablecimiento; `false` si la persona no existe. */
+  markAccessReset(userId: string, now: Date): Promise<boolean>;
+}
+
+/** Banderas guardadas. Una bandera sin registro vale lo que dice el catálogo (versión 0). */
+export interface CpFlagStore {
+  list(): Promise<FlagRecord[]>;
+  get(key: string): Promise<FlagRecord | null>;
+  /**
+   * Guarda el cambio solo si la versión vigente es `expectedVersion` (0 = aún sin registro); atómico.
+   * `conflict` si otra persona cambió la bandera antes.
+   */
+  save(key: string, expectedVersion: number, next: { enabled: boolean; overrides: FlagOverride[] }, at: Date): Promise<'ok' | 'conflict'>;
+  /** Deshace un guardado cuando el Audit Log no pudo escribirse: vuelve al registro anterior (`null` = sin registro). */
+  restore(key: string, afterVersion: number, previous: FlagRecord | null): Promise<void>;
+}
+
+/** Escenarios del sandbox por cuenta del Control Plane. */
+export interface CpSandboxStore {
+  get(accountId: string): Promise<SandboxScenarios | null>;
+  set(accountId: string, scenarios: SandboxScenarios, at: Date): Promise<void>;
+}
+
+/**
+ * Diseño de la plataforma: borrador por cuenta, versiones inmutables y puntero a la activa (`null` = valores por defecto).
+ * `saveDraft` compara la versión (0 = aún sin borrador) y es atómico; `conflict` si otra escritura llegó antes.
+ */
+export interface CpDesignStore {
+  getDraft(accountId: string): Promise<DesignDraftRecord | null>;
+  saveDraft(accountId: string, expectedVersion: number, tokens: DesignTokens, baseVersionId: string | null, at: Date): Promise<'ok' | 'conflict'>;
+  activeVersionId(): Promise<string | null>;
+  setActive(versionId: string | null): Promise<void>;
+  getVersion(id: string): Promise<DesignVersionRecord | null>;
+  /** De la más reciente a la más antigua (sin la versión por defecto). */
+  listVersions(): Promise<DesignVersionRecord[]>;
+  countVersions(): Promise<number>;
+  insertVersion(version: DesignVersionRecord): Promise<void>;
+  deleteVersion(id: string): Promise<void>;
 }

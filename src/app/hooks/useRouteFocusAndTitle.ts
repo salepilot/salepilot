@@ -14,6 +14,7 @@ const ROUTE_TITLE_KEYS: Record<string, TranslationKey> = {
   [panelPath.bookings()]: 'routeTitles.bookings',
   [panelPath.catalog()]: 'routeTitles.catalog',
   [panelPath.contacts()]: 'routeTitles.contacts',
+  [panelPath.promotions()]: 'promotions.routeTitle',
   [panelPath.bot()]: 'routeTitles.bot',
   [panelPath.botConfig()]: 'routeTitles.botConfig',
   [panelPath.billing()]: 'routeTitles.billing',

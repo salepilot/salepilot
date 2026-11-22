@@ -15,6 +15,7 @@
  *   scoped       la cuenta está limitada a 3 negocios: el listado solo trae esos y los demás responden 403
  *   mfa-enroll   el login responde `mfaStatus: enroll` (cuenta sin TOTP con la ventana de alta abierta); en Cuentas, soporte sale con el alta abierta
  *   recovery-low el acceso con código responde `recoveryCodesRemaining: 2` (aviso de pocos códigos); en Cuentas, operaciones tiene 2
+ *             (también en flags: guardar responde 409 version_conflict; en usuarios: cambiar el rol responde 409 last_owner)
  * `rate-limit` también responde 429 con Retry-After en los negocios (con la sesión ya restaurada).
  */
 export const SCENARIO_NAMES = ['rate-limit', 'offline', 'mfa-wrong', 'unauthorized', 'revoked', 'short-token', 'server-error', 'empty', 'forbidden', 'slow', 'conflict', 'scoped', 'mfa-enroll', 'recovery-low'] as const;

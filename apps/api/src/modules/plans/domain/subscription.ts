@@ -1,15 +1,11 @@
 import {
-  LAUNCH_MONTHS,
   NO_FEATURES,
-  PLAN_CATALOG,
   TIER_OF,
-  TRIAL_DATA_RETENTION_DAYS,
-  TRIAL_DAYS,
-  TRIAL_FEATURES,
   priceCopYear,
   regularPriceCopYear,
   type Features,
   type Limits,
+  type PlanCatalog,
   type PaidTier,
   PAID_TIERS,
   type PlanId,
@@ -41,7 +37,7 @@ export interface SubscriptionRecord {
   createdAt: Date;
 }
 
-export const trialEndsAtFrom = (startedAt: Date): Date => new Date(startedAt.getTime() + TRIAL_DAYS * DAY_MS);
+export const trialEndsAtFrom = (startedAt: Date, trialDays: number): Date => new Date(startedAt.getTime() + trialDays * DAY_MS);
 
 /** La prueba vence por el reloj del servidor, no por un job: el estado nunca depende del cliente. */
 export const effectiveStatus = (record: SubscriptionRecord, now: Date): SubscriptionStatus =>
@@ -58,12 +54,12 @@ export interface Access {
   writable: boolean;
 }
 
-export const accessOf = (record: SubscriptionRecord, now: Date): Access => {
+export const accessOf = (record: SubscriptionRecord, now: Date, catalog: PlanCatalog): Access => {
   const status = effectiveStatus(record, now);
-  const plan = PLAN_CATALOG[record.planId];
+  const plan = catalog.plans[record.planId];
   switch (status) {
     case 'trialing':
-      return { status, planId: record.planId, limits: plan.limits, features: TRIAL_FEATURES, writable: true };
+      return { status, planId: record.planId, limits: plan.limits, features: catalog.trialFeatures, writable: true };
     case 'active':
     case 'past_due':
       return { status, planId: record.planId, limits: plan.limits, features: plan.features, writable: true };
@@ -72,7 +68,7 @@ export const accessOf = (record: SubscriptionRecord, now: Date): Access => {
       return {
         status,
         planId: record.planId,
-        limits: PLAN_CATALOG.plan_free.limits,
+        limits: catalog.plans.plan_free.limits,
         features: NO_FEATURES,
         writable: false,
       };
@@ -128,23 +124,24 @@ interface PriceView {
 }
 
 /** Lo que paga hoy y lo que pasará a pagar, calculado en el servidor; el cliente debe ver el aumento pactado. */
-const priceOf = (record: SubscriptionRecord, now: Date): PriceView => {
+const priceOf = (record: SubscriptionRecord, now: Date, catalog: PlanCatalog): PriceView => {
   const none: PriceView = { priceCop: null, nextPriceCop: null, priceChangesAt: null };
   const paid = record.status === 'active' || record.status === 'past_due';
   if (!paid || record.billingInterval === null || record.subscribedAt === null) {
     return none;
   }
-  const plan = PLAN_CATALOG[record.planId];
+  const plan = catalog.plans[record.planId];
+  const { commercial } = catalog;
   if (record.billingInterval === 'month') {
-    const launchEnds = addMonths(record.subscribedAt, LAUNCH_MONTHS);
+    const launchEnds = addMonths(record.subscribedAt, commercial.launchMonths);
     return now.getTime() < launchEnds.getTime()
       ? { priceCop: plan.launchPriceCopMonth, nextPriceCop: plan.regularPriceCopMonth, priceChangesAt: launchEnds.toISOString() }
       : { priceCop: plan.regularPriceCopMonth, nextPriceCop: null, priceChangesAt: null };
   }
   const firstYearEnds = addMonths(record.subscribedAt, 12);
   return now.getTime() < firstYearEnds.getTime()
-    ? { priceCop: priceCopYear(plan), nextPriceCop: regularPriceCopYear(plan), priceChangesAt: firstYearEnds.toISOString() }
-    : { priceCop: regularPriceCopYear(plan), nextPriceCop: null, priceChangesAt: null };
+    ? { priceCop: priceCopYear(plan, commercial), nextPriceCop: regularPriceCopYear(plan, commercial), priceChangesAt: firstYearEnds.toISOString() }
+    : { priceCop: regularPriceCopYear(plan, commercial), nextPriceCop: null, priceChangesAt: null };
 };
 
 /** Una suscripción de pago vigente es la única que se puede cancelar, reactivar o cambiar sin checkout. */
@@ -174,11 +171,11 @@ export const capabilitiesOf = (record: SubscriptionRecord): SubscriptionCapabili
   };
 };
 
-export const toSubscriptionView = (record: SubscriptionRecord, now: Date): SubscriptionView => {
+export const toSubscriptionView = (record: SubscriptionRecord, now: Date, catalog: PlanCatalog): SubscriptionView => {
   const status = effectiveStatus(record, now);
   const retentionEnds =
     status === 'trial_expired' && record.trialEndsAt
-      ? new Date(record.trialEndsAt.getTime() + TRIAL_DATA_RETENTION_DAYS * DAY_MS)
+      ? new Date(record.trialEndsAt.getTime() + catalog.commercial.trialDataRetentionDays * DAY_MS)
       : null;
   return {
     plan: TIER_OF[record.planId],
@@ -189,7 +186,7 @@ export const toSubscriptionView = (record: SubscriptionRecord, now: Date): Subsc
     gracePeriodEndsAt: null,
     dataRetentionEndsAt: iso(retentionEnds),
     billingInterval: record.billingInterval,
-    ...priceOf(record, now),
+    ...priceOf(record, now, catalog),
     pendingPlan: record.pendingPlan,
     pendingChangeAt: iso(record.pendingChangeAt),
     capabilities: capabilitiesOf(record),

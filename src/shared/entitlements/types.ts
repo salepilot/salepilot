@@ -69,6 +69,8 @@ export type PermissionAction =
   | 'manage_bookings'
   /** Configurar profesionales, servicios y ajustes de la agenda: owner y admin. */
   | 'manage_booking_setup'
+  /** Crear y cambiar cupones de descuento: solo owner y admin (el servidor decide); la lectura es de todos los roles. */
+  | 'manage_promotions'
   | 'delete_product'
   | 'export_data'
   | 'reply_chats'

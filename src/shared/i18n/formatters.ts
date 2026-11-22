@@ -1,17 +1,26 @@
 import { LOCALE, TIME_ZONE, CURRENCY } from './format.constants';
 import { t } from './i18n';
+import { hasMoneyFraction } from '../commerce/money';
+
+const wholeCurrencyFormat = new Intl.NumberFormat(LOCALE, {
+  style: 'currency',
+  currency: CURRENCY,
+  maximumFractionDigits: 0,
+  minimumFractionDigits: 0,
+});
+const fractionCurrencyFormat = new Intl.NumberFormat(LOCALE, {
+  style: 'currency',
+  currency: CURRENCY,
+  maximumFractionDigits: 2,
+  minimumFractionDigits: 2,
+});
 
 /**
- * Helper de formateo de moneda en Pesos Colombianos (COP) sin decimales.
- * Según especificación CLAUDE.md: maximumFractionDigits: 0, America/Bogota.
+ * Helper de formateo de moneda en Pesos Colombianos (COP). Un monto entero se muestra sin decimales («$28.900»);
+ * uno con fracción, con dos («$28.900,50»), porque el contrato admite hasta dos decimales.
  */
 export function formatCurrencyCOP(amount: number): string {
-  return new Intl.NumberFormat(LOCALE, {
-    style: 'currency',
-    currency: CURRENCY,
-    maximumFractionDigits: 0,
-    minimumFractionDigits: 0,
-  }).format(amount);
+  return (hasMoneyFraction(amount) ? fractionCurrencyFormat : wholeCurrencyFormat).format(amount);
 }
 
 /**
@@ -109,6 +118,13 @@ export function formatNumber(amount: number): string {
   }).format(amount);
 }
 
+const fractionNumberFormat = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** Importe sin símbolo con la misma regla que `formatCurrencyCOP`: entero sin decimales, con fracción a dos. */
+export function formatMoneyNumber(amount: number): string {
+  return hasMoneyFraction(amount) ? fractionNumberFormat.format(amount) : formatNumber(amount);
+}
+
 /**
  * Cifras de tarjetas y KPIs: por encima del millón se abrevian para que nunca desborden,
  * y siempre se conserva el valor exacto para el `title` y para lectores de pantalla.
@@ -187,9 +203,9 @@ export function toMetricNumber(value: number): MetricNumber {
 export function toMetricCurrency(value: number): MetricNumber {
   const compact = Math.abs(value) >= METRIC_COMPACT_THRESHOLD;
   return {
-    display: compact ? currencyAmount(currencyFormatter(value), value) : formatNumber(value),
-    exact: formatNumber(value),
-    exactFull: `${CURRENCY_SYMBOL} ${formatNumber(value)}`,
+    display: compact ? currencyAmount(currencyFormatter(value), value) : formatMoneyNumber(value),
+    exact: formatMoneyNumber(value),
+    exactFull: `${CURRENCY_SYMBOL} ${formatMoneyNumber(value)}`,
     symbol: CURRENCY_SYMBOL,
     compact,
   };

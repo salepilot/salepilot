@@ -1,3 +1,4 @@
+import { roundMoney } from '@/shared/commerce/money';
 import type { components } from '@/shared/api';
 import { contactIdAt, contactNameAt, contactPhoneAt } from '../fixtures/contactIdentity';
 import { DAY_MS, HOUR_MS, addDaysToKey, dateKeyOf, dateKeyStart, toBogotaIso, weekdayOfKey } from './time';
@@ -206,4 +207,4 @@ export const createBookingState = (products: ProductLike[], now = Date.now()): B
   };
 };
 
-export const taxOf = (totalCop: number): number => Math.round(totalCop - totalCop / IVA_RATE);
+export const taxOf = (totalCop: number): number => roundMoney(totalCop - totalCop / IVA_RATE);

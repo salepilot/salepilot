@@ -94,7 +94,7 @@ Estructura tus auditorías de la siguiente manera:
   accesibilidad, restricciones técnicas y criterios de aceptación verificables. Reutiliza el Design
   System; sin duplicar componentes ni añadir librerías visuales.
 - WCAG 2.2 AA. Textos en español (es-CO) SIEMPRE desde el catálogo i18n (shared/i18n), nunca literales;
-  formatos con Intl (COP sin decimales: maximumFractionDigits 0; America/Bogota).
+  formatos con Intl (COP sin decimales cuando el monto es entero y con dos decimales cuando tiene fracción, porque el contrato admite hasta dos; America/Bogota).
 - Diseño basado en iconografía funcional (UI orientada a iconos): principio transversal de Clean UI y
   minimalismo funcional en todas las páginas de la aplicación (panel y tienda). Se prioriza la claridad
   cognitiva, la reducción de ruido visual y la acción directa mediante iconografía semántica consistente.
@@ -186,7 +186,7 @@ Estructura tus auditorías de la siguiente manera:
   para binarios); NO se usa pnpm.
 - Decisiones: una sola fuente de verdad por área. Front y producto en docs/decisiones.md; APIs y backend en docs/backend/decisiones.md. No se registran decisiones en otros documentos (solo se enlazan a esas dos).
 - Configuraciones sugeridas: cuando una decisión de negocio o de producto queda abierta, no se deja pendiente ni se vuelve a preguntar: se decide un valor razonable según criterio, se registra como «PROPUESTA (ajustable)» con su motivo en la única fuente de verdad del área, y se implementa como configuración (constantes, entitlements o reglas del servidor), nunca como lógica dispersa, para que cambiarla después sea barato. La gente la ajusta cuando lo vea necesario. Aplica a límites, plazos, textos por defecto, políticas, textos legales (borrador) y seguridad (se elige la opción más segura y se registra).
-- Contexto: leer solo CLAUDE.md, docs/decisiones.md y la última docs/sesiones/NN.md.
+- Contexto: leer solo CLAUDE.md, docs/decisiones.md, docs/pendientes.md y la última docs/sesiones/NN.md. El historial retirado vive en git (R13); no se recrean archivos de seguimiento paralelos.
 
 ## Autonomía de decisión (regla 2026-11-18)
 - Claude decide; no pregunta. Una decisión abierta se resuelve con criterio, se registra («PROPUESTA (ajustable)» o decisión) en la fuente de verdad del área y se sigue. Solo se pregunta si falta un dato externo imposible de deducir (una credencial, una cuenta real, un dato del negocio) y no hay un valor seguro por defecto.

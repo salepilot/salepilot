@@ -51,7 +51,7 @@ const PurchaseRulesForm: React.FC<PurchaseRulesFormProps> = ({ rules, canEdit })
           {freeEnabled && (
             <div className="sm:pl-4">
               <FormField label={t('storeSettings.purchaseRules.freeShippingAmount')} error={errors.freeShippingFromCop?.message} required>
-                <Input inputMode="numeric" autoComplete="off" {...register('freeShippingFromCop')} />
+                <Input inputMode="decimal" autoComplete="off" {...register('freeShippingFromCop')} />
               </FormField>
             </div>
           )}
@@ -66,7 +66,7 @@ const PurchaseRulesForm: React.FC<PurchaseRulesFormProps> = ({ rules, canEdit })
           {minimumEnabled && (
             <div className="sm:pl-4">
               <FormField label={t('storeSettings.purchaseRules.minimumAmount')} error={errors.minimumOrderCop?.message} required>
-                <Input inputMode="numeric" autoComplete="off" {...register('minimumOrderCop')} />
+                <Input inputMode="decimal" autoComplete="off" {...register('minimumOrderCop')} />
               </FormField>
             </div>
           )}

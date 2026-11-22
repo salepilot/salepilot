@@ -45,7 +45,7 @@ export const PAYMENT_STATUSES: readonly PaymentStatus[] = [
 ];
 
 /**
- * Transiciones que ofrece la pantalla (docs/contrato-insumos.md 3.3). El servidor las valida de nuevo:
+ * Transiciones que ofrece la pantalla (`api/openapi.yaml`, estados del pedido). El servidor las valida de nuevo:
  * esto es experiencia de usuario, no seguridad.
  */
 export const ORDER_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {

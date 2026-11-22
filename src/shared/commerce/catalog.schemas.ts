@@ -1,5 +1,6 @@
 /* eslint-disable i18next/no-literal-string -- Zod paths and issue codes are validation identifiers, not UI text. */
 import { z } from 'zod';
+import { moneyAmountSchema } from './moneySchema';
 
 /** Imagen subida por el mock: no hay CDN, así que viaja como `data:` (solo con mocks; el servidor real da una URL https). */
 const LOCAL_IMAGE_PATTERN = /^data:image\/(?:jpeg|png|webp);base64,/;
@@ -30,8 +31,8 @@ export const createCatalogProductInputSchema = (options: { allowLocalImages?: bo
     id: z.string().min(1).exactOptional(),
     title: z.string().trim().min(1).max(100),
     sku: z.string().max(100),
-    priceCop: z.number().int().min(0),
-    compareAtPriceCop: z.number().int().min(0).nullable(),
+    priceCop: moneyAmountSchema,
+    compareAtPriceCop: moneyAmountSchema.nullable(),
     quantity: z.number().int().min(0),
     options: z.array(z.string().max(100)).max(3),
   })).min(1),

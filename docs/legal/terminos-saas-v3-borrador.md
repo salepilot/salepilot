@@ -115,8 +115,8 @@ Búsqueda web contra fuentes secundarias y compilaciones oficiales. **No sustitu
 | Norma | Estado | Qué confirmé | Qué falta |
 |---|---|---|---|
 | Art. 437 par. 3 E.T. (no responsable de IVA) | Confirmada | Seis requisitos, entre ellos el tope de **3.500 UVT**; pierdes el régimen si no se cumplen | Leer los seis numerales completos y el valor de la UVT de cada año |
-| Art. 616-2 E.T. y Art. 1.6.1.4.3 Decreto 1625/2016 | Confirmada | Enumeran los sujetos no obligados a expedir factura (listado modificado por el Decreto 358 de 2020); la DIAN distingue facturar de ser responsable de IVA | Comprobar en el texto vigente que tu caso (persona natural no responsable de IVA) esté en el listado |
-| Art. 771-2 E.T. y Resolución DIAN 000167 de 2021 | Confirmada | Documento soporte en adquisiciones a no obligados; es un soporte de costos, **no** una factura; la resolución fue modificada por la Resolución 488 de 2022 | Versión consolidada actual |
+| Art. 616-2 E.T. y Art. 1.6.1.4.2 Decreto 1625/2016 | Confirmada | Enumeran los sujetos no obligados a expedir factura (listado modificado por el Decreto 358 de 2020); la DIAN distingue facturar de ser responsable de IVA | Comprobar en el texto vigente que tu caso (persona natural no responsable de IVA) esté en el listado |
+| Art. 771-2 E.T. y Resolución DIAN 000167 de 2021 | Confirmada | Documento soporte en adquisiciones a no obligados; es un soporte de costos, **no** una factura; la Resolución 488 de 2022 solo modificó su art. 6 (plazo de implementación); citar «y sus modificaciones» | Versión consolidada actual |
 | Resolución DIAN 000165 de 2023 | Confirmada con cambios | Vigente con modificaciones (Res. 8 de 2024, 202 de 2025 y otras) | Versión consolidada más reciente |
 | Arts. 615, 616-1 y 915 E.T. | **No verificados** | — | Verificar vigencia y contenido |
 | Ley 1581 de 2012, arts. 14 y 15 | Confirmada | Consultas: 10 días hábiles; reclamos: 15 días hábiles, con prórroga de hasta 8 días hábiles más informando los motivos | — |
@@ -127,7 +127,7 @@ Búsqueda web contra fuentes secundarias y compilaciones oficiales. **No sustitu
 | Ley 1480 de 2011 no aplica entre comerciantes | No verificada | — | Confirmar el ámbito de aplicación |
 
 ### Qué actualicé en el texto público (`legalDocs`)
-- Cláusula 4: citas del art. 1.6.1.4.3, del art. 771-2, de la Res. 167/2021 y de su modificación, y aviso del tope de 3.500 UVT.
+- Cláusula 4: citas del art. 1.6.1.4.2, del art. 771-2, de la Res. 167/2021 y de su modificación, y aviso del tope de 3.500 UVT.
 - Cláusula 7: «Resolución DIAN 000165 de 2023 y sus modificaciones» en lugar de «resoluciones vigentes».
 - Cláusula 8: art. 2.2.2.25.5.2 (transmisión), arts. 2.2.2.26.1.2 y 2.2.2.26.3.1 (RNBD) y art. 26 de la Ley 1581 con la Circular Única (transferencia).
 - Política de privacidad: prórroga de los reclamos (art. 15) y cita del art. 26.

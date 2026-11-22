@@ -3,7 +3,6 @@ import { globalCollection, tenantCollection } from '../../../infrastructure/mong
 import { newId } from '../../../shared/ids.js';
 import type { PaidTier, PlanId } from '../domain/catalog.js';
 import {
-  trialEndsAtFrom,
   type BillingInterval,
   type SubscriptionRecord,
   type SubscriptionStatus,
@@ -66,12 +65,12 @@ export const createMongoSubscriptionStore = (db: Db): SubscriptionStore => {
   return {
     find,
 
-    ensureTrial: async (tenantId, startedAt) => {
+    ensureTrial: async (tenantId, startedAt, trialEndsAt) => {
       const insert = {
         _id: newId('sub'),
         planId: 'plan_free' as const,
         status: 'trialing' as const,
-        trialEndsAt: trialEndsAtFrom(startedAt),
+        trialEndsAt,
         currentPeriodEnd: null,
         cancelAtPeriodEnd: false,
         billingInterval: null,

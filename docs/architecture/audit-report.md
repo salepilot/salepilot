@@ -1,5 +1,7 @@
 # Informe de auditoría arquitectónica (Fase 1)
 
+> **Estado: cerrado (R12, 2026-11-22).** Documento de referencia histórica de la refactorización; no es trabajo abierto. El seguimiento vigente está en `docs/pendientes.md`.
+
 Fecha: 2026-11-21 · Base auditada: `origin/main` (`13c3d0e`, merge del PR #5) mediante worktree `../salepilot-main-audit` · Rama de trabajo: `feat/plantillas-paginas-sistema` (2 commits por delante, 83 por detrás de main).
 Alcance de la fase: diagnóstico. No se modificó código funcional ni documentos de instrucciones.
 
