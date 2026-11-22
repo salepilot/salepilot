@@ -1,4 +1,2 @@
-/** Identificadores del tema de la aplicación (consulta CSS y atributo del documento). */
-export const DARK_SCHEME_QUERY = '(prefers-color-scheme: dark)';
-export const THEME_ATTRIBUTE = 'data-theme';
-export const DARK_CLASS = 'dark';
+/** Identificadores del tema: viven en packages/ui (R10-CP-06). */
+export { DARK_CLASS, DARK_SCHEME_QUERY, THEME_ATTRIBUTE, THEME_MODE_KEY } from '@salepilot/ui';

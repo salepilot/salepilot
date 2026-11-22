@@ -18,7 +18,7 @@ export const fetchOverview = async (params: DashboardParams, signal: AbortSignal
   });
   const parsed = overviewSchema.safeParse(data);
   if (!parsed.success) {
-    throw new ApiError(INVALID_RESPONSE.status, INVALID_RESPONSE.code, '', response.headers.get(INVALID_RESPONSE.requestIdHeader) ?? undefined);
+    throw new ApiError(INVALID_RESPONSE.status, INVALID_RESPONSE.code, '', response.headers.get(INVALID_RESPONSE.requestIdHeader) ?? '');
   }
   return parsed.data;
 };

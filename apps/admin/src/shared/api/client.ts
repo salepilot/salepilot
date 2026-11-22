@@ -13,6 +13,8 @@ const COOKIE_PATHS: readonly string[] = [...PUBLIC_PATHS, '/cp/auth/logout'];
 /** Defensa anti-CSRF (R10-CP-05): el servidor exige esta cabecera en toda mutación `/cp/*`; un sitio ajeno no puede fijarla. */
 export const CLIENT_HEADER = 'X-Requested-With';
 export const CLIENT_HEADER_VALUE = 'SalePilot-Client';
+/** Cabecera tipada que el contrato declara obligatoria en toda mutación `/cp/*` (`SalePilotClientHeader`). El middleware la fija igualmente en toda petición. */
+export const CLIENT_HEADERS = { 'X-Requested-With': 'SalePilot-Client' } as const;
 
 /** Copia de la petición original por id: el cuerpo de un POST se consume al enviarlo y el reintento necesita una copia. */
 const pending = new Map<string, Request>();

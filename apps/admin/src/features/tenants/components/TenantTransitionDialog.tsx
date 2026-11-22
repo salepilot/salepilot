@@ -1,15 +1,12 @@
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Button, FormField, Icon } from '@salepilot/ui';
+import { Button, FormField, Icon, Textarea } from '@salepilot/ui';
 import { t } from '@/shared/i18n';
 import { Dialog, ErrorState } from '@/shared/ui';
 import type { Tenant } from '../api/tenantSchema';
 import type { TransitionState } from '../hooks/useTenantTransition';
 import { REASON_MAX_LENGTH, REASON_MIN_LENGTH } from '../lib/tenants.constants';
-
-const TEXTAREA_CLASSES =
-  'w-full min-h-[7rem] resize-y rounded-xl border bg-[var(--color-surface)] px-3.5 py-2.5 text-base text-[var(--color-text)] placeholder:text-[var(--color-text-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 disabled:opacity-50';
 
 /** Motivo de 10 a 500 caracteres (sin contar espacios de los extremos), con mensajes claros en español. */
 const reasonSchema = z.object({
@@ -75,12 +72,7 @@ const TransitionForm = ({ tenant, state, onReload }: TransitionFormProps) => {
         error={error}
         required
       >
-        <textarea
-          {...register('reason')}
-          rows={4}
-          disabled={state.isPending}
-          className={`${TEXTAREA_CLASSES} ${error ? 'border-[var(--color-danger)] focus-visible:ring-[var(--color-danger)]' : 'border-[var(--color-border)] focus-visible:ring-[var(--color-primary)]'}`}
-        />
+        <Textarea {...register('reason')} rows={4} disabled={state.isPending} error={Boolean(error)} className="min-h-[7rem]" />
       </FormField>
       <p className="-mt-2 text-right text-xs text-[var(--color-text-muted)]" aria-hidden="true">
         {t('tenants.detail.dialog.reasonCounter', { count: length, max: REASON_MAX_LENGTH })}

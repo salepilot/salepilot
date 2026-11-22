@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback } from 'react';
+import { useCpQuery } from '@/shared/api';
 import { fetchTenant } from '../api/tenantsApi';
 import type { Tenant } from '../api/tenantSchema';
 
@@ -16,56 +17,32 @@ export interface TenantState {
   reload: () => Promise<Tenant | null>;
 }
 
-interface Settled {
-  key: string;
-  error: unknown;
-}
-
 /**
- * Consulta de la ficha: UNA petición por negocio (cancela la anterior al cambiar de ficha). El resultado de una acción
- * se aplica directamente, así la ficha muestra el estado nuevo sin recargar la pantalla.
+ * Consulta de la ficha sobre `useCpQuery` (R10-CP-07): UNA petición por negocio (cancela la anterior al cambiar de
+ * ficha). El resultado de una acción se aplica directamente, así la ficha muestra el estado nuevo sin recargar.
  */
 export const useTenant = (tenantId: string, enabled: boolean): TenantState => {
-  const [tick, setTick] = useState(0);
-  const [data, setData] = useState<Tenant | null>(null);
-  const [settled, setSettled] = useState<Settled | null>(null);
-  const key = `${tenantId}|${tick}`;
+  const query = useCpQuery(tenantId, (signal) => fetchTenant(tenantId, signal), enabled);
+  const { setData, refresh } = query;
 
-  useEffect(() => {
-    if (!enabled) return undefined;
-    const controller = new AbortController();
-    fetchTenant(tenantId, controller.signal)
-      .then((result) => {
-        if (controller.signal.aborted) return;
-        setData(result);
-        setSettled({ key, error: null });
-      })
-      .catch((failure: unknown) => {
-        if (controller.signal.aborted) return;
-        setSettled({ key, error: failure });
-      });
-    return () => controller.abort();
-  }, [enabled, key, tenantId]);
-
-  const refresh = useCallback((): void => setTick((current) => current + 1), []);
-  const apply = useCallback((tenant: Tenant): void => setData(tenant), []);
+  const apply = useCallback((tenant: Tenant): void => setData(tenant), [setData]);
   const reload = useCallback(async (): Promise<Tenant | null> => {
     try {
       const fresh = await fetchTenant(tenantId, new AbortController().signal);
       setData(fresh);
       return fresh;
     } catch {
-      setTick((current) => current + 1);
+      refresh();
       return null;
     }
-  }, [tenantId]);
+  }, [tenantId, setData, refresh]);
 
   // Los datos de otra ficha no se muestran: si cambió el id, esperan a la nueva.
-  const visible = data !== null && data.id === tenantId ? data : null;
-  const pending = enabled && settled?.key !== key;
+  const visible = query.data !== null && query.data.id === tenantId ? query.data : null;
+  const pending = query.isLoading || query.isRefreshing;
   return {
     data: visible,
-    error: pending ? null : (settled?.error ?? null),
+    error: query.error,
     isLoading: pending && visible === null,
     isRefreshing: pending && visible !== null,
     refresh,

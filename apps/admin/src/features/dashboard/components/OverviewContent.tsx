@@ -1,9 +1,8 @@
-import { EmptyState, Icon, RESPONSIVE_GRID } from '@salepilot/ui';
+import { EmptyState, Icon, RESPONSIVE_GRID, SegmentedControl, StatCard } from '@salepilot/ui';
 import { formatCalendarDate, formatNumber, formatPercent, t, toMetricNumber } from '@/shared/i18n';
 import type { Overview } from '../api/overviewSchema';
 import { DASHBOARD_VIEWS, type DashboardView } from '../lib/dashboard.constants';
 import { ChartTable } from './ChartTable';
-import { MetricCard } from './MetricCard';
 import { TrendChart, type SeriesKey } from './TrendChart';
 
 interface ChartSpec {
@@ -53,14 +52,14 @@ export const OverviewContent = ({ overview, view, onViewChange, onWiden }: Overv
   return (
     <div className="flex flex-col gap-6">
       <section aria-label={t('dashboard.kpis.region')} className={RESPONSIVE_GRID.metrics}>
-        <MetricCard label={t('dashboard.kpis.dailyActiveUsers')} metric={toMetricNumber(kpis.dailyActiveUsers)} hint={t('dashboard.kpiHints.dailyActiveUsers')} icon={<Icon name="Activity" size="sm" />} />
-        <MetricCard label={t('dashboard.kpis.monthlyActiveUsers')} metric={toMetricNumber(kpis.monthlyActiveUsers)} hint={t('dashboard.kpiHints.monthlyActiveUsers')} icon={<Icon name="Users" size="sm" />} />
-        <MetricCard label={t('dashboard.kpis.newSignups')} metric={toMetricNumber(kpis.newSignups)} hint={t('dashboard.kpiHints.newSignups')} icon={<Icon name="UserPlus" size="sm" />} />
-        <MetricCard label={t('dashboard.kpis.retentionRate')} text={formatPercent(kpis.retentionRate)} hint={t('dashboard.kpiHints.retentionRate')} icon={<Icon name="Repeat" size="sm" />} />
-        <MetricCard label={t('dashboard.kpis.activeTenants')} metric={toMetricNumber(kpis.activeTenants)} hint={t('dashboard.kpiHints.activeTenants')} icon={<Icon name="Store" size="sm" />} />
-        <MetricCard label={t('dashboard.kpis.suspendedTenants')} metric={toMetricNumber(kpis.suspendedTenants)} hint={t('dashboard.kpiHints.suspendedTenants')} icon={<Icon name="Ban" size="sm" />} />
-        <MetricCard label={t('dashboard.kpis.messages')} metric={toMetricNumber(kpis.usage.messages)} hint={t('dashboard.kpiHints.messages')} icon={<Icon name="MessageSquare" size="sm" />} />
-        <MetricCard label={t('dashboard.kpis.orders')} metric={toMetricNumber(kpis.usage.orders)} hint={t('dashboard.kpiHints.orders')} icon={<Icon name="ShoppingBag" size="sm" />} />
+        <StatCard layout="inline" tone="neutral" label={t('dashboard.kpis.dailyActiveUsers')} metric={toMetricNumber(kpis.dailyActiveUsers)} description={t('dashboard.kpiHints.dailyActiveUsers')} icon={<Icon name="Activity" size="sm" />} />
+        <StatCard layout="inline" tone="neutral" label={t('dashboard.kpis.monthlyActiveUsers')} metric={toMetricNumber(kpis.monthlyActiveUsers)} description={t('dashboard.kpiHints.monthlyActiveUsers')} icon={<Icon name="Users" size="sm" />} />
+        <StatCard layout="inline" tone="neutral" label={t('dashboard.kpis.newSignups')} metric={toMetricNumber(kpis.newSignups)} description={t('dashboard.kpiHints.newSignups')} icon={<Icon name="UserPlus" size="sm" />} />
+        <StatCard layout="inline" tone="neutral" label={t('dashboard.kpis.retentionRate')} value={formatPercent(kpis.retentionRate)} description={t('dashboard.kpiHints.retentionRate')} icon={<Icon name="Repeat" size="sm" />} />
+        <StatCard layout="inline" tone="neutral" label={t('dashboard.kpis.activeTenants')} metric={toMetricNumber(kpis.activeTenants)} description={t('dashboard.kpiHints.activeTenants')} icon={<Icon name="Store" size="sm" />} />
+        <StatCard layout="inline" tone="neutral" label={t('dashboard.kpis.suspendedTenants')} metric={toMetricNumber(kpis.suspendedTenants)} description={t('dashboard.kpiHints.suspendedTenants')} icon={<Icon name="Ban" size="sm" />} />
+        <StatCard layout="inline" tone="neutral" label={t('dashboard.kpis.messages')} metric={toMetricNumber(kpis.usage.messages)} description={t('dashboard.kpiHints.messages')} icon={<Icon name="MessageSquare" size="sm" />} />
+        <StatCard layout="inline" tone="neutral" label={t('dashboard.kpis.orders')} metric={toMetricNumber(kpis.usage.orders)} description={t('dashboard.kpiHints.orders')} icon={<Icon name="ShoppingBag" size="sm" />} />
       </section>
 
       <section aria-labelledby="dashboard-charts-title" className="flex flex-col gap-3">
@@ -69,22 +68,13 @@ export const OverviewContent = ({ overview, view, onViewChange, onWiden }: Overv
             {t('dashboard.charts.title')}
           </h2>
           {empty ? null : (
-            <div role="group" aria-label={t('dashboard.charts.viewLabel')} className="inline-flex rounded-xl border border-[var(--color-border)] p-0.5">
-              {DASHBOARD_VIEWS.map((option) => (
-                <button
-                  key={option}
-                  type="button"
-                  aria-pressed={view === option}
-                  onClick={() => onViewChange(option)}
-                  className={`inline-flex min-h-[44px] items-center gap-2 rounded-[0.6rem] px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-primary)] ${
-                    view === option ? 'bg-[var(--color-primary)] text-[var(--color-primary-contrast)]' : 'text-[var(--color-text)] hover:bg-[var(--color-surface-hover)]'
-                  }`}
-                >
-                  <Icon name={VIEW_ICONS[option]} size="sm" />
-                  {t(`dashboard.charts.${option}`)}
-                </button>
-              ))}
-            </div>
+            <SegmentedControl
+              semantics="pressed"
+              label={t('dashboard.charts.viewLabel')}
+              value={view}
+              onChange={onViewChange}
+              options={DASHBOARD_VIEWS.map((option) => ({ value: option, label: t(`dashboard.charts.${option}`), icon: <Icon name={VIEW_ICONS[option]} size="sm" /> }))}
+            />
           )}
         </div>
         {empty ? (

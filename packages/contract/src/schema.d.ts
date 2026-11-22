@@ -8201,6 +8201,8 @@ export interface components {
         };
     };
     parameters: {
+        /** @description Defensa anti-CSRF del Control Plane (R10-CP-05). Toda mutación `/cp/*` la exige; un sitio ajeno no puede fijar una cabecera personalizada sin una preflight CORS que el servidor rechaza. Sin ella el servidor responde 403. */
+        SalePilotClientHeader: "SalePilot-Client";
         /** @description Clave única por intento (UUID). Repetirla devuelve el mismo resultado sin repetir el efecto. */
         CpIdempotencyKey: string;
         /** @description Versión que el cliente editó. Si cambió, el servidor responde 409 `version_conflict`. */
@@ -14840,7 +14842,10 @@ export interface operations {
     cpAuthLogin: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Defensa anti-CSRF del Control Plane (R10-CP-05). Toda mutación `/cp/*` la exige; un sitio ajeno no puede fijar una cabecera personalizada sin una preflight CORS que el servidor rechaza. Sin ella el servidor responde 403. */
+                "X-Requested-With": components["parameters"]["SalePilotClientHeader"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -14879,7 +14884,10 @@ export interface operations {
     cpAuthMfaVerify: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Defensa anti-CSRF del Control Plane (R10-CP-05). Toda mutación `/cp/*` la exige; un sitio ajeno no puede fijar una cabecera personalizada sin una preflight CORS que el servidor rechaza. Sin ella el servidor responde 403. */
+                "X-Requested-With": components["parameters"]["SalePilotClientHeader"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -14908,7 +14916,10 @@ export interface operations {
     cpAuthRefresh: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Defensa anti-CSRF del Control Plane (R10-CP-05). Toda mutación `/cp/*` la exige; un sitio ajeno no puede fijar una cabecera personalizada sin una preflight CORS que el servidor rechaza. Sin ella el servidor responde 403. */
+                "X-Requested-With": components["parameters"]["SalePilotClientHeader"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -14929,7 +14940,10 @@ export interface operations {
     cpAuthLogout: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Defensa anti-CSRF del Control Plane (R10-CP-05). Toda mutación `/cp/*` la exige; un sitio ajeno no puede fijar una cabecera personalizada sin una preflight CORS que el servidor rechaza. Sin ella el servidor responde 403. */
+                "X-Requested-With": components["parameters"]["SalePilotClientHeader"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -14994,6 +15008,8 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Defensa anti-CSRF del Control Plane (R10-CP-05). Toda mutación `/cp/*` la exige; un sitio ajeno no puede fijar una cabecera personalizada sin una preflight CORS que el servidor rechaza. Sin ella el servidor responde 403. */
+                "X-Requested-With": components["parameters"]["SalePilotClientHeader"];
                 /** @description Clave única por intento (UUID). Repetirla devuelve el mismo resultado sin repetir el efecto. */
                 "Idempotency-Key": components["parameters"]["CpIdempotencyKey"];
             };
@@ -15120,6 +15136,8 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Defensa anti-CSRF del Control Plane (R10-CP-05). Toda mutación `/cp/*` la exige; un sitio ajeno no puede fijar una cabecera personalizada sin una preflight CORS que el servidor rechaza. Sin ella el servidor responde 403. */
+                "X-Requested-With": components["parameters"]["SalePilotClientHeader"];
                 /** @description Clave única por intento (UUID). Repetirla devuelve el mismo resultado sin repetir el efecto. */
                 "Idempotency-Key": components["parameters"]["CpIdempotencyKey"];
             };
@@ -15154,6 +15172,8 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Defensa anti-CSRF del Control Plane (R10-CP-05). Toda mutación `/cp/*` la exige; un sitio ajeno no puede fijar una cabecera personalizada sin una preflight CORS que el servidor rechaza. Sin ella el servidor responde 403. */
+                "X-Requested-With": components["parameters"]["SalePilotClientHeader"];
                 /** @description Clave única por intento (UUID). Repetirla devuelve el mismo resultado sin repetir el efecto. */
                 "Idempotency-Key": components["parameters"]["CpIdempotencyKey"];
             };
@@ -15221,6 +15241,8 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Defensa anti-CSRF del Control Plane (R10-CP-05). Toda mutación `/cp/*` la exige; un sitio ajeno no puede fijar una cabecera personalizada sin una preflight CORS que el servidor rechaza. Sin ella el servidor responde 403. */
+                "X-Requested-With": components["parameters"]["SalePilotClientHeader"];
                 /** @description Clave única por intento (UUID). Repetirla devuelve el mismo resultado sin repetir el efecto. */
                 "Idempotency-Key": components["parameters"]["CpIdempotencyKey"];
             };
@@ -15259,6 +15281,8 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Defensa anti-CSRF del Control Plane (R10-CP-05). Toda mutación `/cp/*` la exige; un sitio ajeno no puede fijar una cabecera personalizada sin una preflight CORS que el servidor rechaza. Sin ella el servidor responde 403. */
+                "X-Requested-With": components["parameters"]["SalePilotClientHeader"];
                 /** @description Clave única por intento (UUID). Repetirla devuelve el mismo resultado sin repetir el efecto. */
                 "Idempotency-Key": components["parameters"]["CpIdempotencyKey"];
             };
@@ -15297,6 +15321,8 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Defensa anti-CSRF del Control Plane (R10-CP-05). Toda mutación `/cp/*` la exige; un sitio ajeno no puede fijar una cabecera personalizada sin una preflight CORS que el servidor rechaza. Sin ella el servidor responde 403. */
+                "X-Requested-With": components["parameters"]["SalePilotClientHeader"];
                 /** @description Clave única por intento (UUID). Repetirla devuelve el mismo resultado sin repetir el efecto. */
                 "Idempotency-Key": components["parameters"]["CpIdempotencyKey"];
             };
@@ -15328,6 +15354,8 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Defensa anti-CSRF del Control Plane (R10-CP-05). Toda mutación `/cp/*` la exige; un sitio ajeno no puede fijar una cabecera personalizada sin una preflight CORS que el servidor rechaza. Sin ella el servidor responde 403. */
+                "X-Requested-With": components["parameters"]["SalePilotClientHeader"];
                 /** @description Clave única por intento (UUID). Repetirla devuelve el mismo resultado sin repetir el efecto. */
                 "Idempotency-Key": components["parameters"]["CpIdempotencyKey"];
             };
@@ -15390,7 +15418,10 @@ export interface operations {
     cpImpersonationEnd: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Defensa anti-CSRF del Control Plane (R10-CP-05). Toda mutación `/cp/*` la exige; un sitio ajeno no puede fijar una cabecera personalizada sin una preflight CORS que el servidor rechaza. Sin ella el servidor responde 403. */
+                "X-Requested-With": components["parameters"]["SalePilotClientHeader"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -15434,6 +15465,8 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Defensa anti-CSRF del Control Plane (R10-CP-05). Toda mutación `/cp/*` la exige; un sitio ajeno no puede fijar una cabecera personalizada sin una preflight CORS que el servidor rechaza. Sin ella el servidor responde 403. */
+                "X-Requested-With": components["parameters"]["SalePilotClientHeader"];
                 /** @description Versión que el cliente editó. Si cambió, el servidor responde 409 `version_conflict`. */
                 "If-Match": components["parameters"]["CpIfMatch"];
                 /** @description Clave única por intento (UUID). Repetirla devuelve el mismo resultado sin repetir el efecto. */
@@ -15561,7 +15594,10 @@ export interface operations {
     cpSandboxScenariosSet: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Defensa anti-CSRF del Control Plane (R10-CP-05). Toda mutación `/cp/*` la exige; un sitio ajeno no puede fijar una cabecera personalizada sin una preflight CORS que el servidor rechaza. Sin ella el servidor responde 403. */
+                "X-Requested-With": components["parameters"]["SalePilotClientHeader"];
+            };
             path?: never;
             cookie?: never;
         };
@@ -15634,6 +15670,8 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Defensa anti-CSRF del Control Plane (R10-CP-05). Toda mutación `/cp/*` la exige; un sitio ajeno no puede fijar una cabecera personalizada sin una preflight CORS que el servidor rechaza. Sin ella el servidor responde 403. */
+                "X-Requested-With": components["parameters"]["SalePilotClientHeader"];
                 /** @description Versión que el cliente editó. Si cambió, el servidor responde 409 `version_conflict`. */
                 "If-Match": components["parameters"]["CpIfMatch"];
             };
@@ -15665,6 +15703,8 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Defensa anti-CSRF del Control Plane (R10-CP-05). Toda mutación `/cp/*` la exige; un sitio ajeno no puede fijar una cabecera personalizada sin una preflight CORS que el servidor rechaza. Sin ella el servidor responde 403. */
+                "X-Requested-With": components["parameters"]["SalePilotClientHeader"];
                 /** @description Versión que el cliente editó. Si cambió, el servidor responde 409 `version_conflict`. */
                 "If-Match": components["parameters"]["CpIfMatch"];
                 /** @description Clave única por intento (UUID). Repetirla devuelve el mismo resultado sin repetir el efecto. */
@@ -15724,6 +15764,8 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Defensa anti-CSRF del Control Plane (R10-CP-05). Toda mutación `/cp/*` la exige; un sitio ajeno no puede fijar una cabecera personalizada sin una preflight CORS que el servidor rechaza. Sin ella el servidor responde 403. */
+                "X-Requested-With": components["parameters"]["SalePilotClientHeader"];
                 /** @description Clave única por intento (UUID). Repetirla devuelve el mismo resultado sin repetir el efecto. */
                 "Idempotency-Key": components["parameters"]["CpIdempotencyKey"];
             };

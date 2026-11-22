@@ -1,13 +1,10 @@
 import type { ReactNode } from 'react';
+import { LoadingRegion as LoadingRegionView } from '@salepilot/ui';
 import { t } from '@/shared/i18n';
 
-/**
- * Patrón de carga de 1F: los `Skeleton` son decorativos (`aria-hidden`); cada pantalla o sección los envuelve
- * en UN contenedor `role="status"` con `aria-busy` y el texto `sr-only` «Cargando», para anunciarlo una sola vez.
- */
+/** Contenedor de carga de 1F (vista en packages/ui, R10-CP-06): aquí se inyecta «Cargando» del catálogo. */
 export const LoadingRegion = ({ children, className = '' }: { children: ReactNode; className?: string }) => (
-  <div role="status" aria-busy="true" className={className}>
-    <span className="sr-only">{t('common.loading')}</span>
+  <LoadingRegionView label={t('common.loading')} className={className}>
     {children}
-  </div>
+  </LoadingRegionView>
 );

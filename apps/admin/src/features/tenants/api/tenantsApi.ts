@@ -1,10 +1,10 @@
-import { ApiError, cpClient } from '@/shared/api';
+import { ApiError, CLIENT_HEADERS, cpClient } from '@/shared/api';
 import { INVALID_RESPONSE, PAGE_SIZE } from '../lib/tenants.constants';
 import type { TenantsParams } from '../lib/tenantsParams';
 import { tenantPageSchema, tenantSchema, type Tenant, type TenantPage } from './tenantSchema';
 
 const invalid = (response: Response): ApiError =>
-  new ApiError(INVALID_RESPONSE.status, INVALID_RESPONSE.code, '', response.headers.get(INVALID_RESPONSE.requestIdHeader) ?? undefined);
+  new ApiError(INVALID_RESPONSE.status, INVALID_RESPONSE.code, '', response.headers.get(INVALID_RESPONSE.requestIdHeader) ?? '');
 
 /** Una página del listado, con búsqueda, estado, orden y página resueltos en el servidor. `signal` cancela la petición anterior. */
 export const fetchTenants = async (params: TenantsParams, signal: AbortSignal): Promise<TenantPage> => {
@@ -45,7 +45,7 @@ export const changeTenantState = async (
   reason: string,
   idempotencyKey: string,
 ): Promise<Tenant> => {
-  const options = { params: { path: { tenantId }, header: { 'Idempotency-Key': idempotencyKey } }, body: { reason } } as const;
+  const options = { params: { path: { tenantId }, header: { ...CLIENT_HEADERS, 'Idempotency-Key': idempotencyKey } }, body: { reason } } as const;
   const { data, response } =
     transition === 'suspend'
       ? await cpClient.POST('/cp/tenants/{tenantId}/suspend', options)

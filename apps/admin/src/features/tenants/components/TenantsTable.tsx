@@ -28,7 +28,7 @@ export const TenantsTable = ({ tenants, params, onSort }: TenantsTableProps) => 
   const navigate = useNavigate();
   const from = `${location.pathname}${location.search}`;
   return (
-    <Table aria-label={t('tenants.tableLabel')}>
+    <Table aria-label={t('tenants.tableLabel')} density="compact" className="table-fixed">
       <colgroup>
         <col className="w-[28%]" />
         <col className="w-[9%]" />

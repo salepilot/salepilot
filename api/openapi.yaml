@@ -7540,6 +7540,8 @@ paths:
       security: []
       x-cp-permission: public
       x-consumer: "apps/admin: pantalla de acceso; API: valida credenciales y exige MFA siempre. Nunca revela si el correo existe."
+      parameters:
+        - $ref: '#/components/parameters/SalePilotClientHeader'
       requestBody:
         required: true
         content:
@@ -7586,6 +7588,8 @@ paths:
       security: []
       x-cp-permission: public
       x-consumer: "apps/admin: pantalla de acceso, paso del código; API: verifica el TOTP, emite el access token `cp` y fija el refresh en cookie HttpOnly."
+      parameters:
+        - $ref: '#/components/parameters/SalePilotClientHeader'
       requestBody:
         required: true
         content:
@@ -7619,6 +7623,8 @@ paths:
         - CpRefreshCookie: []
       x-cp-permission: public
       x-consumer: "apps/admin: restauración de sesión; API: rota el refresh token (el anterior queda revocado) y emite un access token de 10 min."
+      parameters:
+        - $ref: '#/components/parameters/SalePilotClientHeader'
       responses:
         '200':
           description: Sesión renovada.
@@ -7635,6 +7641,8 @@ paths:
       operationId: cpAuthLogout
       x-cp-permission: session
       x-consumer: "apps/admin: menú de cuenta; API: revoca el refresh token y borra la cookie."
+      parameters:
+        - $ref: '#/components/parameters/SalePilotClientHeader'
       responses:
         '204':
           description: Sesión cerrada.
@@ -7688,6 +7696,7 @@ paths:
       x-cp-permission: 'cprole:manage'
       x-consumer: "apps/admin: Configuración, cuentas; API: cambia rol y permisos extra; deja registro en el Audit Log. Nadie cambia su propio rol."
       parameters:
+        - $ref: '#/components/parameters/SalePilotClientHeader'
         - name: accountId
           in: path
           required: true
@@ -7875,6 +7884,7 @@ paths:
       x-cp-permission: 'tenant:suspend'
       x-consumer: "apps/admin: ficha del negocio, acción crítica con confirmación; API: idempotente, deja registro en el Audit Log."
       parameters:
+        - $ref: '#/components/parameters/SalePilotClientHeader'
         - name: tenantId
           in: path
           required: true
@@ -7912,6 +7922,7 @@ paths:
       x-cp-permission: 'tenant:suspend'
       x-consumer: "apps/admin: ficha del negocio; API: idempotente, deja registro en el Audit Log."
       parameters:
+        - $ref: '#/components/parameters/SalePilotClientHeader'
         - name: tenantId
           in: path
           required: true
@@ -8011,6 +8022,7 @@ paths:
       x-cp-permission: 'user:role_change'
       x-consumer: "apps/admin: ficha del usuario; API: otorgar owner o admin exige además user:role_grant_admin (solo SUPER_ADMIN). Registro en el Audit Log."
       parameters:
+        - $ref: '#/components/parameters/SalePilotClientHeader'
         - name: userId
           in: path
           required: true
@@ -8057,6 +8069,7 @@ paths:
       x-cp-permission: 'user:invite'
       x-consumer: "apps/admin: Usuarios, invitar; API: envía la invitación y deja registro en el Audit Log."
       parameters:
+        - $ref: '#/components/parameters/SalePilotClientHeader'
         - $ref: '#/components/parameters/CpIdempotencyKey'
       requestBody:
         required: true
@@ -8100,6 +8113,7 @@ paths:
       x-cp-permission: 'user:reset_access'
       x-consumer: "apps/admin: ficha del usuario, acción crítica con confirmación; API: revoca sesiones y envía el enlace de restablecimiento; el administrador nunca ve la contraseña."
       parameters:
+        - $ref: '#/components/parameters/SalePilotClientHeader'
         - name: userId
           in: path
           required: true
@@ -8131,6 +8145,7 @@ paths:
       x-cp-permission: 'impersonation:start'
       x-consumer: "apps/admin: ficha del usuario; API: exige motivo, emite un token de corta vida (máx. 15 min, solo lectura por defecto) con `act` = quien actúa. No se puede suplantar una cuenta del Control Plane."
       parameters:
+        - $ref: '#/components/parameters/SalePilotClientHeader'
         - $ref: '#/components/parameters/CpIdempotencyKey'
       requestBody:
         required: true
@@ -8193,6 +8208,8 @@ paths:
       operationId: cpImpersonationEnd
       x-cp-permission: session
       x-consumer: "Banner de suplantación: botón «Salir»; API: revoca el token suplantado y registra el cierre."
+      parameters:
+        - $ref: '#/components/parameters/SalePilotClientHeader'
       responses:
         '204':
           description: Suplantación terminada.
@@ -8230,6 +8247,7 @@ paths:
       x-cp-permission: 'flags:write'
       x-consumer: "apps/admin: Flags; API: valida la clave contra el catálogo, controla la versión con If-Match y deja registro en el Audit Log."
       parameters:
+        - $ref: '#/components/parameters/SalePilotClientHeader'
         - name: key
           in: path
           required: true
@@ -8404,6 +8422,8 @@ paths:
       operationId: cpSandboxScenariosSet
       x-cp-permission: 'sandbox:use'
       x-consumer: "apps/admin: Panel de pruebas; API: los escenarios solo afectan al tenant sandbox etiquetado; nunca a datos de producción."
+      parameters:
+        - $ref: '#/components/parameters/SalePilotClientHeader'
       requestBody:
         required: true
         content:
@@ -8467,6 +8487,7 @@ paths:
       x-cp-permission: 'design:edit_draft'
       x-consumer: "apps/admin: Design Admin; API: valida el esquema cerrado de tokens (contraste AA incluido) y controla la versión con If-Match."
       parameters:
+        - $ref: '#/components/parameters/SalePilotClientHeader'
         - $ref: '#/components/parameters/CpIfMatch'
       requestBody:
         required: true
@@ -8497,6 +8518,7 @@ paths:
       x-cp-permission: 'design:publish'
       x-consumer: "apps/admin: Design Admin; API: revalida el borrador, crea una versión inmutable y la activa. Idempotente; registro en el Audit Log."
       parameters:
+        - $ref: '#/components/parameters/SalePilotClientHeader'
         - $ref: '#/components/parameters/CpIfMatch'
         - $ref: '#/components/parameters/CpIdempotencyKey'
       requestBody:
@@ -8558,6 +8580,7 @@ paths:
       x-cp-permission: 'design:publish'
       x-consumer: "apps/admin: Design Admin, historial; API: reactiva una versión existente (no la modifica) y deja registro en el Audit Log."
       parameters:
+        - $ref: '#/components/parameters/SalePilotClientHeader'
         - $ref: '#/components/parameters/CpIdempotencyKey'
       requestBody:
         required: true
@@ -8609,6 +8632,16 @@ components:
       description: Cookie HttpOnly, Secure, SameSite=Strict del Control Plane. Se rota en cada uso.
 
   parameters:
+    SalePilotClientHeader:
+      name: X-Requested-With
+      in: header
+      required: true
+      description: >-
+        Defensa anti-CSRF del Control Plane (R10-CP-05). Toda mutación `/cp/*` la exige; un sitio ajeno no puede fijar
+        una cabecera personalizada sin una preflight CORS que el servidor rechaza. Sin ella el servidor responde 403.
+      schema:
+        type: string
+        enum: [SalePilot-Client]
     CpIdempotencyKey:
       name: Idempotency-Key
       in: header

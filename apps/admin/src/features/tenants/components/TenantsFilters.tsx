@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Button, FormField, Icon, Input, RESPONSIVE_GRID } from '@salepilot/ui';
+import { Button, FormField, Icon, Input, RESPONSIVE_GRID, Select } from '@salepilot/ui';
 import { t } from '@/shared/i18n';
-import { SELECT_CLASSES } from '@/shared/ui';
 import { SEARCH_DEBOUNCE_MS, SEARCH_MAX_LENGTH, SORT_OPTIONS, TENANT_STATUSES } from '../lib/tenants.constants';
 import type { TenantsParams } from '../lib/tenantsParams';
 
@@ -57,8 +56,7 @@ export const TenantsFilters = ({ params, onChange, onClear, isDirty, showSort = 
         />
       </FormField>
       <FormField label={t('tenants.filters.status')}>
-        <select
-          className={SELECT_CLASSES}
+        <Select
           value={params.status ?? ''}
           onChange={(event) => onChange({ status: TENANT_STATUSES.find((status) => status === event.target.value) ?? null, page: 1 })}
         >
@@ -68,12 +66,11 @@ export const TenantsFilters = ({ params, onChange, onClear, isDirty, showSort = 
               {t(`tenants.status.${status}`)}
             </option>
           ))}
-        </select>
+        </Select>
       </FormField>
       {showSort ? (
         <FormField label={t('tenants.filters.sort')}>
-          <select
-            className={SELECT_CLASSES}
+          <Select
             value={`${params.sort}:${params.dir}`}
             onChange={(event) => {
               const option = SORT_OPTIONS.find((candidate) => `${candidate.sort}:${candidate.dir}` === event.target.value);
@@ -85,7 +82,7 @@ export const TenantsFilters = ({ params, onChange, onClear, isDirty, showSort = 
                 {t(option.labelKey)}
               </option>
             ))}
-          </select>
+          </Select>
         </FormField>
       ) : null}
       {isDirty ? (

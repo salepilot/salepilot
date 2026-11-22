@@ -1,52 +1,16 @@
 import { z } from 'zod';
+import { ApiError } from '@salepilot/ui/errors';
+
+/** `ApiError`, `classifyError`, `getRequestId` y `retryAfterOf` viven en packages/ui, compartidos con el panel (R10-CP-06). */
+export { ApiError, classifyError, getRequestId, retryAfterOf, type ErrorKind } from '@salepilot/ui/errors';
 
 const errorBodySchema = z.object({ code: z.string().optional(), message: z.string().optional(), requestId: z.string().optional() });
-
-/** Error de la API con el contrato `{ code, message, requestId }`. El `status` distingue 404, 403, 429 y fallos de servidor. */
-export class ApiError extends Error {
-  readonly status: number;
-  readonly code: string;
-  readonly requestId: string | undefined;
-  readonly retryAfterSeconds: number | undefined;
-
-  constructor(status: number, code: string, message: string, requestId?: string, retryAfterSeconds?: number) {
-    super(message);
-    this.name = 'ApiError';
-    this.status = status;
-    this.code = code;
-    this.requestId = requestId;
-    this.retryAfterSeconds = retryAfterSeconds;
-  }
-}
-
-/** Id de solicitud para soporte; undefined si el error no vino de la API. */
-export const getRequestId = (error: unknown): string | undefined => (error instanceof ApiError ? error.requestId : undefined);
-
-export type ErrorKind = 'offline' | 'network' | 'unauthenticated' | 'forbidden' | 'not_found' | 'rate_limited' | 'server' | 'other';
-
-/** Un fallo de `fetch` (sin respuesta) llega como TypeError: es «sin conexión» o «red», nunca un 404. */
-export const classifyError = (error: unknown, online: boolean): ErrorKind => {
-  if (error instanceof ApiError) {
-    if (error.status === 401) return 'unauthenticated';
-    if (error.status === 403) return 'forbidden';
-    if (error.status === 404) return 'not_found';
-    if (error.status === 429) return 'rate_limited';
-    if (error.status >= 500) return 'server';
-    return 'other';
-  }
-  if (!online) return 'offline';
-  return 'network';
-};
-
-/** Segundos de espera sugeridos por el servidor (`Retry-After`), con un mínimo de 1. */
-export const retryAfterOf = (error: unknown): number | undefined =>
-  error instanceof ApiError && error.retryAfterSeconds !== undefined ? Math.max(1, error.retryAfterSeconds) : undefined;
 
 /** Lee un error con el formato del contrato; nunca expone el texto crudo del servidor a la pantalla. */
 export const apiErrorFromResponse = async (response: Response): Promise<ApiError> => {
   let code = 'unknown_error';
   let message = '';
-  let requestId: string | undefined = response.headers.get('x-request-id') ?? undefined;
+  let requestId = response.headers.get('x-request-id') ?? '';
   try {
     const body = errorBodySchema.safeParse(JSON.parse(await response.clone().text()));
     if (body.success) {
@@ -58,5 +22,5 @@ export const apiErrorFromResponse = async (response: Response): Promise<ApiError
     // Cuerpo vacío o no JSON: se conserva el estado HTTP.
   }
   const retryHeader = Number.parseInt(response.headers.get('retry-after') ?? '', 10);
-  return new ApiError(response.status, code, message, requestId, Number.isNaN(retryHeader) ? undefined : retryHeader);
+  return new ApiError(response.status, code, message, requestId, undefined, Number.isNaN(retryHeader) ? undefined : retryHeader);
 };

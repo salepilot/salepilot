@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { ListToolbar as ListToolbarView } from '@salepilot/ui';
 import { t } from '@/shared/i18n';
 
 export interface ListToolbarProps {
@@ -10,12 +11,9 @@ export interface ListToolbarProps {
   isLoading?: boolean;
 }
 
-/** Barra bajo los filtros de un listado: contador a la izquierda y controles a la derecha. No es una tarjeta. */
+/** Barra bajo los filtros de un listado (vista en packages/ui, R10-CP-06): aquí se inyecta el texto de carga. */
 export const ListToolbar = ({ summary, children, isLoading = false }: ListToolbarProps) => (
-  <div className="flex flex-wrap items-center justify-between gap-3">
-    <span className="text-xs font-medium text-[var(--color-text-muted)]" aria-live="polite">
-      {isLoading ? t('listing.loadingCount') : summary}
-    </span>
-    {children ? <div className="flex flex-wrap items-center gap-2">{children}</div> : null}
-  </div>
+  <ListToolbarView summary={summary} isLoading={isLoading} loadingLabel={t('listing.loadingCount')}>
+    {children}
+  </ListToolbarView>
 );

@@ -1,6 +1,6 @@
 import type { ReactNode, Ref } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Icon, IconButton, Skeleton } from '@salepilot/ui';
+import { DetailHeader as DetailHeaderView } from '@salepilot/ui';
 import { t } from '@/shared/i18n';
 
 export interface DetailHeaderProps {
@@ -19,40 +19,8 @@ export interface DetailHeaderProps {
   isLoading?: boolean;
 }
 
-/**
- * Encabezado de fichas, altas y ediciones (patrón 1F): el retorno va siempre a la IZQUIERDA del título, en la misma
- * fila, y las acciones a la derecha. Una sola estructura para todas las fichas del Control Plane.
- */
-export const DetailHeader = ({ title, headingRef, backTo, backLabel, badges, subtitle, actions, isLoading = false }: DetailHeaderProps) => {
+/** Encabezado de fichas del Control Plane (vista en packages/ui, R10-CP-06): aquí se conectan el router y la etiqueta. */
+export const DetailHeader = ({ backTo, backLabel, ...rest }: DetailHeaderProps) => {
   const navigate = useNavigate();
-  return (
-    <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-      <div className="flex min-w-0 items-center gap-3">
-        <IconButton
-          aria-label={backLabel ?? t('common.back')}
-          variant="outline"
-          className="shrink-0"
-          icon={<Icon name="ArrowLeft" size="sm" />}
-          onClick={() => navigate(backTo)}
-        />
-        {isLoading ? (
-          <div className="min-w-0 space-y-2">
-            <Skeleton className="h-8 w-48 max-w-full rounded-xl" />
-            <Skeleton className="h-4 w-64 max-w-full rounded-lg" />
-          </div>
-        ) : (
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 ref={headingRef} tabIndex={-1} className="break-words text-2xl font-bold text-[var(--color-text)] outline-none">
-                {title}
-              </h1>
-              {badges}
-            </div>
-            {subtitle ? <p className="break-words text-sm text-[var(--color-text-muted)]">{subtitle}</p> : null}
-          </div>
-        )}
-      </div>
-      {!isLoading && actions ? <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">{actions}</div> : null}
-    </div>
-  );
+  return <DetailHeaderView {...rest} backLabel={backLabel ?? t('common.back')} onBack={() => navigate(backTo)} />;
 };

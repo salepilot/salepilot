@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Button, FormField, Icon, Input, RESPONSIVE_GRID } from '@salepilot/ui';
+import { Button, FormField, Icon, Input, RESPONSIVE_GRID, Select } from '@salepilot/ui';
 import { t } from '@/shared/i18n';
 import { todayBogota } from '@/shared/lib';
-import { SELECT_CLASSES } from '@/shared/ui';
 import { MAX_RANGE_DAYS, PRESET_DAYS, PRESET_OPTIONS, TENANT_STATUSES } from '../lib/dashboard.constants';
 import { presetOf, type DashboardParams } from '../lib/dashboardParams';
 import { presetRange, rangeProblem, type RangeProblem } from '../lib/dateRange';
@@ -87,13 +86,13 @@ export const DashboardFilters = ({ params, canFilterTenant, onChange, onClear, i
       className={`${RESPONSIVE_GRID.filters} rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-card)] p-4`}
     >
       <FormField label={t('dashboard.filters.preset')}>
-        <select className={SELECT_CLASSES} value={preset} onChange={(event) => onPreset(event.target.value)}>
+        <Select value={preset} onChange={(event) => onPreset(event.target.value)}>
           {PRESET_OPTIONS.map((option) => (
             <option key={option.value} value={option.value} disabled={option.disabled}>
               {t(option.labelKey)}
             </option>
           ))}
-        </select>
+        </Select>
       </FormField>
       <FormField label={t('dashboard.filters.from')} error={problem !== null ? problemText(problem) : undefined}>
         <Input type="date" max={today} value={draft.from} onChange={(event) => setRange(event.target.value, draft.to)} />
@@ -102,14 +101,14 @@ export const DashboardFilters = ({ params, canFilterTenant, onChange, onClear, i
         <Input type="date" max={today} value={draft.to} onChange={(event) => setRange(draft.from, event.target.value)} />
       </FormField>
       <FormField label={t('dashboard.filters.status')}>
-        <select className={SELECT_CLASSES} value={params.status ?? ''} onChange={(event) => onStatus(event.target.value)}>
+        <Select value={params.status ?? ''} onChange={(event) => onStatus(event.target.value)}>
           <option value="">{t('dashboard.filters.allStatuses')}</option>
           {TENANT_STATUSES.map((status) => (
             <option key={status} value={status}>
               {t(`dashboard.filters.statuses.${status}`)}
             </option>
           ))}
-        </select>
+        </Select>
       </FormField>
       {canFilterTenant ? (
         <FormField label={t('dashboard.filters.tenant')} hint={t('dashboard.filters.tenantHint')}>
