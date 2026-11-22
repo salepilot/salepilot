@@ -113,7 +113,7 @@ export default typescriptEslint.config(
     },
   },
   {
-    files: ['src/shared/i18n/locales/*.ts','src/shared/commerce/legal.ts', 'src/shared/realtime/mockClient.ts', 'src/shared/api/excludeMswPlugin.ts', 'src/mocks/**/*', 'src/test/**/*', '**/*.test.tsx', '**/*.test.ts'],
+    files: ['src/shared/i18n/locales/**/*.ts','src/shared/commerce/legal.ts', 'src/shared/realtime/mockClient.ts', 'src/shared/api/excludeMswPlugin.ts', 'src/mocks/**/*', 'src/test/**/*', '**/*.test.tsx', '**/*.test.ts'],
     rules: {
       'i18next/no-literal-string': 'off',
     },

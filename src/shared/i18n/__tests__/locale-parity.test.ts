@@ -8,7 +8,7 @@ import { esCO } from '../locales/es-CO';
  * este valor hasta 0 (paridad completa). POLÍTICA: toda clave NUEVA de es-CO se añade en el mismo trabajo a en-US; esta prueba
  * falla si el trabajo deja más claves sin traducir que las que había (4.704 el 2026-11-21; 4.691 tras R10-FIX, al retirarse 13).
  */
-const MAX_MISSING_EN_US_KEYS = 4691;
+const MAX_MISSING_EN_US_KEYS = 19;
 
 function flatten(node: object, prefix = '', out: Map<string, string> = new Map()): Map<string, string> {
   for (const [key, value] of Object.entries(node)) {
