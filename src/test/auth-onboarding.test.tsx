@@ -62,8 +62,8 @@ describe('Registro', { timeout: 30_000 }, () => {
 
   it('starts at the email step without promising trial days or a card-free trial', () => {
     render(wrap(<Register />));
-    expect(screen.getByRole('heading', { level: 1, name: /tu cuenta/i })).toHaveFocus();
-    expect(screen.getByText('Paso 1 de 3')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: /crea tu cuenta/i })).toHaveFocus();
+    expect(screen.getByText('Paso 1 de 3: Cuenta')).toBeInTheDocument();
     expect(screen.queryByText(/14 días/)).toBeNull();
     expect(screen.queryByText(/sin tarjeta/i)).toBeNull();
   });

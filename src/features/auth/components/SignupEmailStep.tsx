@@ -30,9 +30,8 @@ export const SignupEmailStep = ({ initialEmail = '', isSubmitting, isBusy = fals
   return (
     <div className="space-y-4">
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-        <p className="text-sm text-[var(--color-text-muted)]">{t('auth.signup.emailSubtitle')}</p>
-        <FormField label={t('auth.email')} error={errors.email?.message} required>
-          <Input {...register('email')} type="email" autoComplete="username" autoCapitalize="none" autoCorrect={AUTOCORRECT_OFF} spellCheck={false} placeholder={t('auth.emailExamplePlaceholder')} disabled={isBusy} />
+        <FormField label={t('auth.email')} hint={t('auth.signup.emailSubtitle')} error={errors.email?.message} required>
+          <Input {...register('email')} type="email" autoComplete="email" aria-required="true" autoCapitalize="none" autoCorrect={AUTOCORRECT_OFF} spellCheck={false} placeholder={t('auth.emailPlaceholder')} disabled={isBusy} />
         </FormField>
         <Button variant="primary" fullWidth isLoading={isSubmitting} disabled={isBusy} type="submit"><Icon name="Mail" size="sm" />
           {t('auth.signup.sendCode')}

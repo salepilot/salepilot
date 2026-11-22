@@ -27,6 +27,7 @@ import { useTranslation } from '@/shared/i18n';
 import type { SectorId } from '@/shared/sectors';
 import { DS_IMAGE_SAMPLE_MAX_BYTES, DS_IMAGE_SAMPLE_URL, DS_LAYERS, DS_SAMPLE_COLOR, DS_SEGMENT, DS_SELECT_OPTIONS } from '../../designSystemShowcase.constants';
 import { DsBlock, DsSample } from '../DsBlock';
+import { DesignSystemContactFormSample } from '../DesignSystemContactFormSample';
 
 /** Cómo se pide algo a la persona: botones, enlaces, campos y controles de elección. */
 export const ActionsSection: React.FC = () => {
@@ -65,6 +66,7 @@ export const ActionsSection: React.FC = () => {
             <Button size="md">{t('designSystem.atoms.buttons.medium')}</Button>
             <Button size="lg">{t('designSystem.atoms.buttons.large')}</Button>
             <Button isLoading>{t('designSystem.atoms.buttons.loading')}</Button>
+            <Button isLoading><Icon name="ArrowRight" size={16} />{t('designSystem.atoms.buttons.loadingWithIcon')}</Button>
             <Button disabled>{t('designSystem.atoms.buttons.disabled')}</Button>
           </div>
         </DsSample>
@@ -246,6 +248,8 @@ export const ActionsSection: React.FC = () => {
           </div>
         </DsSample>
       </DsBlock>
+
+      <DesignSystemContactFormSample />
     </div>
   );
 };

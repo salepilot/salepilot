@@ -18,16 +18,29 @@ export const Button: React.FC<ButtonProps> = ({
   className = '',
   disabled,
   type = 'button',
+  onClick,
   ...props
 }) => {
+  // Cargando NO usa `disabled`: así el botón conserva el foco del teclado (y el lector de pantalla lo sigue
+  // anunciando) mientras dura la espera. El clic y el envío del formulario se bloquean a mano.
+  const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    if (isLoading) {
+      event.preventDefault();
+      return;
+    }
+    onClick?.(event);
+  };
+
   return (
     <button
       type={type}
       className={`${BUTTON_BASE} ${BUTTON_SIZES[size]} ${BUTTON_VARIANTS[variant]} ${
         fullWidth ? 'w-full' : ''
-      } ${isLoading ? 'disabled:opacity-100 disabled:cursor-progress' : ''} ${className}`}
-      disabled={disabled || isLoading}
+      } ${isLoading ? 'cursor-progress pointer-events-none' : ''} ${className}`}
+      disabled={disabled}
+      aria-disabled={isLoading || undefined}
       aria-busy={isLoading}
+      onClick={handleClick}
       {...props}
     >
       {isLoading && (

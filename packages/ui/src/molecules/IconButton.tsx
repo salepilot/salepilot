@@ -29,16 +29,28 @@ export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(
     title,
     tooltip = true,
     tooltipPosition = 'top',
+    onClick,
     ...props
   }, ref) => {
+    // Cargando no usa `disabled` para no perder el foco del teclado; el clic se bloquea a mano.
+    const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+      if (isLoading) {
+        event.preventDefault();
+        return;
+      }
+      onClick?.(event);
+    };
+
     const button = (
       <button
         ref={ref}
         type={type}
         aria-label={ariaLabel}
-        className={`${ICON_BUTTON_BASE} ${ICON_BUTTON_SIZES[size]} ${BUTTON_VARIANTS[variant]} ${className}`}
-        disabled={disabled || isLoading}
+        className={`${ICON_BUTTON_BASE} ${ICON_BUTTON_SIZES[size]} ${BUTTON_VARIANTS[variant]} ${isLoading ? 'cursor-progress' : ''} ${className}`}
+        disabled={disabled}
+        aria-disabled={isLoading || undefined}
         aria-busy={isLoading}
+        onClick={handleClick}
         {...props}
       >
         {isLoading ? (
