@@ -13,7 +13,8 @@ Este documento solo recoge lo que se ejecutó y su resultado. Lo que no se pudo 
 | Fronteras de `apps/api` (R3) | 15 violaciones reales corregidas; un archivo con 5 violaciones a propósito las disparó todas | `eslint-plugin-boundaries` + `apps/api/eslint-resolver.cjs` |
 | Aislamiento por tenant (R1), `tenantIsolation.test.ts` | 56 de 56 | Contra Atlas, base temporal |
 | Suite completa de la API tras R8 | **39 archivos, 646 pruebas en verde** | `npx vitest run --coverage` en `apps/api` |
-| Cobertura de `apps/api` | 88,55 sentencias · 77,23 ramas · 92,12 funciones · 90,25 líneas (umbral 88/77/92/90) | Misma corrida |
+| Suite completa de la API sobre el árbol final (tras la ola 2) | **41 archivos, 663 pruebas**: 661 pasan en la última corrida; las 2 restantes (`charges.test.ts`, webhook) agotan el tiempo (120 s) por la latencia de Atlas bajo 2 workers y **pasan en serie** (69 de 69 con `orders`, `charges` y `refunds` a `--maxWorkers=1`) | `npx vitest run --coverage` |
+| Cobertura de `apps/api` | tras R8: 88,55 / 77,23 / 92,12 / 90,25; **árbol final: 88,71 / 77,35 / 92,28 / 90,42** (umbral 88/77/92/90, cumplido) | `--coverage --coverage.reportOnFailure=true` |
 | Pruebas de `orders`, `plans`, `team`, `cart`, `conversations` (R4) | 10 archivos, 161 pruebas (40 nuevas de aislamiento, permisos, plan e idempotencia) | Contra Atlas |
 | `apps/admin` | 88 pruebas; cobertura 85,33 / 71,54 / 78,54 / 90,14 (umbral 83/70/77/88) | `npx vitest run --coverage` |
 | `packages/auth-rbac` | 13 pruebas; cobertura 94,73 / 95 / 83,33 / 97,22 (umbral 94/95/83/97) | `npx vitest run --coverage` |
@@ -38,7 +39,7 @@ Este documento solo recoge lo que se ejecutó y su resultado. Lo que no se pudo 
 
 ## 3. No verificado (con motivo)
 
-1. **Pruebas HTTP de la API de la ola 2.** La base de pruebas (Atlas M0, 500 colecciones máx.) está llena por 14 bases huérfanas `pagos_<hex>` de corridas interrumpidas. Borrarlas exige autorización expresa. Sin ejecutar: `csrf.test.ts`, el filtro `contactId`, los campos de tienda (`hasVariants`, `requiresVariantSelection`, `taxIncluded`, `Order.estimatedDelivery`), `POST /auth/password/verify-code` y las pruebas de `orders`. Comprobado sin base de datos: typecheck y lint de `apps/api`, y la lógica de CSRF. Para cerrarlo: liberar colecciones o instalar `vc_redist.x64`, y `cd apps/api && npx vitest run --coverage`.
+1. **Pruebas de la API contra Atlas bajo carga.** Con 3 workers, Atlas M0 (red remota) agota el tiempo de algunas pruebas largas o con ventana de tiempo (`orders` anonimización, `refunds` 30/hora, `charges` 300 eventos/minuto y webhook); en serie pasan todas. Se corrigieron dos pruebas reales de la ola 2: el límite de `verify-code` (desfase de uno) y el día de las métricas en `tenants.test.ts` (UTC en vez de Bogotá: fallaba entre las 7 pm y la medianoche). Para una validación sin ruido: `mongod` local (instalar `vc_redist.x64`) o `--maxWorkers=1`. El 2026-11-21 se borraron, con tu autorización, 14 bases `pagos_<hex>` huérfanas que llenaban el cupo de 500 colecciones.
 2. **Suite completa del front (`npm test`).** No se ejecutó: según las reglas del proyecto solo se corre con autorización expresa. Se ejecutaron por filtros las pruebas de todas las áreas tocadas (141 archivos).
 3. **Recorrido real en navegador** (6 anchos, cada control, contraste, temas, lector de pantalla, orden de foco): no hubo Chrome conectado. Cada informe `docs/auditorias/R10-*.md` marca lo no comprobado.
 4. **E2E (Playwright) y Lighthouse:** no se ejecutaron. Lighthouse no está en el CI (falta `@lhci/cli` y pasar `upload` a `filesystem`).
