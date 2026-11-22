@@ -14,7 +14,7 @@ interface PlatformPreviewPlayerBarProps {
 /** Barra del reproductor: los controles de la demo, fuera del producto simulado. */
 export const PlatformPreviewPlayerBar = ({ steps, currentStep, isPlaying, isFinished, onSelectStep, onToggle }: PlatformPreviewPlayerBarProps) => {
   const { t } = useTranslation();
-  const stepData = steps[currentStep];
+  const stepData = steps.at(currentStep);
   const stepIndicator = t('marketing.flowStepIndicator', { current: currentStep + 1, total: steps.length });
   return (
     <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 shadow-sm">
@@ -46,7 +46,7 @@ export const PlatformPreviewPlayerBar = ({ steps, currentStep, isPlaying, isFini
               {stepIndicator}
               {/* eslint-disable-next-line i18next/no-literal-string -- separador tipográfico, no texto */}
               <span aria-hidden="true"> · </span>
-              <span>{isPlaying ? stepData.badgeText : t('marketing.flowPaused')}</span>
+              <span>{isPlaying ? stepData?.badgeText : t('marketing.flowPaused')}</span>
             </>
           )}
         </span>

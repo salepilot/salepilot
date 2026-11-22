@@ -16,6 +16,7 @@ import {
   type StoreAppearance,
   type TemplateDocument,
 } from '@/shared/storefront-theme';
+import { expectDefined } from './expectDefined';
 
 const SLOW = { timeout: 12000 };
 
@@ -84,11 +85,11 @@ const customizeProductTemplate = (): TemplateDocument => {
   const descriptionId = template.order.find((id) => template.sections[id]?.type === 'product_description') ?? '';
   const relatedId = template.order.find((id) => template.sections[id]?.type === 'product_related') ?? '';
   template.sections[descriptionId] = {
-    ...template.sections[descriptionId],
+    ...expectDefined(template.sections[descriptionId]),
     settings: { heading: 'Ficha armada por el documento', showSpecifications: true },
   };
   template.sections[relatedId] = {
-    ...template.sections[relatedId],
+    ...expectDefined(template.sections[relatedId]),
     settings: { heading: 'Relacionados del documento', limit: 4 },
   };
   return template;

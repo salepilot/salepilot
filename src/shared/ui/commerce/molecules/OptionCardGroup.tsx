@@ -19,10 +19,10 @@ interface OptionCardGroupProps {
   legend: string;
   options: readonly OptionCard[];
   /** Registro de React Hook Form. Si no se entrega, el grupo funciona como controlado. */
-  register?: UseFormRegisterReturn;
-  selectedValue?: string;
-  onSelect?: (value: string) => void;
-  isLoading?: boolean;
+  register?: UseFormRegisterReturn | undefined;
+  selectedValue?: string | undefined;
+  onSelect?: ((value: string) => void) | undefined;
+  isLoading?: boolean | undefined;
   emptyMessage: string;
   loadingMessage: string;
   error?: string | undefined;

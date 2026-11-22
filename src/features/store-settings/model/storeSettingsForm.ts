@@ -110,7 +110,7 @@ export const toUpdate = (values: StoreSettingsFormValues, version: number): Stor
     supportEmail: values.supportEmail,
     taxRegime: values.taxRegime,
     rutFileName: values.rutFileName,
-    rutFileUrl: values.rutFileUrl,
+    ...(values.rutFileUrl !== undefined ? { rutFileUrl: values.rutFileUrl } : {}),
   };
   return {
     version,

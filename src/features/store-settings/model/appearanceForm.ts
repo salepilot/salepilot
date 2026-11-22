@@ -69,7 +69,7 @@ export const createAppearanceFormSchema = (t: Translate) => {
   return z
     .object({
       templateId: z.enum(STORE_TEMPLATE_IDS),
-      layoutId: z.enum(STOREFRONT_LAYOUT_IDS).optional(),
+      layoutId: z.enum(STOREFRONT_LAYOUT_IDS).exactOptional(),
       colors: z.object({ primary: hex, accent: hex.nullable() }),
       fontPairId: z.enum(STORE_FONT_PAIR_IDS),
       radius: z.enum(STORE_RADII),
@@ -79,7 +79,7 @@ export const createAppearanceFormSchema = (t: Translate) => {
           (value) => previewAppearanceDocumentSchema.safeParse(value).success,
           { message: t('storeSettings.os2.errDocument') },
         )
-        .optional(),
+        .exactOptional(),
       sections: z.array(z.object({ key: z.enum(STORE_SECTION_KEYS), enabled: z.boolean() })),
       content: z.object({
         announcement: text(CONTENT_LIMITS.announcement),

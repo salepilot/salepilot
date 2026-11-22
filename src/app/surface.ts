@@ -4,22 +4,22 @@ import { AUTH_ROUTE } from '@/shared/navigation';
 
 export interface MaintenanceWindow {
   /** El servicio está en mantenimiento ahora: se muestra la página completa. */
-  active?: boolean;
+  active?: boolean | undefined;
   /** Hay una ventana programada y toca avisarla en la barra superior. */
-  notice?: boolean;
-  startsAt?: string;
-  endsAt?: string;
+  notice?: boolean | undefined;
+  startsAt?: string | undefined;
+  endsAt?: string | undefined;
   /** Texto que decide el servidor; si falta, se usa el genérico del catálogo. */
-  message?: string;
+  message?: string | undefined;
   /** Página de estado externa. */
-  statusUrl?: string;
+  statusUrl?: string | undefined;
 }
 
 export interface SurfaceConfig {
   panelHosts: string[];
   marketingHosts: string[];
   storeHostPatterns: string[];
-  maintenance?: MaintenanceWindow;
+  maintenance?: MaintenanceWindow | undefined;
 }
 
 const PUBLIC = env.VITE_PUBLIC_DOMAIN;
@@ -38,7 +38,7 @@ export function resolveSurface(
 ): 'panel' | 'marketing' | 'store' {
   if (!hostname) return 'panel';
 
-  const cleanHost = hostname.split(':')[0].trim().toLowerCase();
+  const cleanHost = (hostname.split(':').at(0) ?? '').trim().toLowerCase();
   const normalizedPath = pathname.replace(/\/+$/, '') || '/';
 
   // Los documentos legales de la APP (términos y privacidad del SaaS) son públicos en la superficie de

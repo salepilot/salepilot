@@ -8,13 +8,13 @@ type AssistantAvatarOn = 'surface' | 'primary';
 
 interface AssistantAvatarProps {
   /** Imagen que eligió el negocio (o su logo cuadrado). Sin imagen se muestra un icono de mensaje. */
-  src?: string | null;
-  alt?: string;
-  size?: AssistantAvatarSize;
-  on?: AssistantAvatarOn;
+  src?: string | null | undefined;
+  alt?: string | undefined;
+  size?: AssistantAvatarSize | undefined;
+  on?: AssistantAvatarOn | undefined;
   /** Punto de «en línea». */
-  presence?: boolean;
-  className?: string;
+  presence?: boolean | undefined;
+  className?: string | undefined;
 }
 
 const SIZE_CLASS: Record<AssistantAvatarSize, string> = { sm: 'size-8', md: 'size-10' };

@@ -18,6 +18,7 @@ import {
   type StoreAppearance,
 } from '@/shared/storefront-theme';
 import { TestDataRouter } from './TestDataRouter';
+import { expectDefined } from './expectDefined';
 
 vi.mock('@/shared/session', () => ({
   useSession: () => ({
@@ -158,7 +159,7 @@ describe('Integración OS 2.0: ficha de producto en el editor', () => {
     const template = createProductTemplate();
     const descriptionId = template.order.find((id) => template.sections[id]?.type === 'product_description') ?? '';
     template.sections[descriptionId] = {
-      ...template.sections[descriptionId],
+      ...expectDefined(template.sections[descriptionId]),
       settings: { heading: 'Título de la ficha en la vista previa', showSpecifications: true },
     };
 

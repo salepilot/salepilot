@@ -9,10 +9,10 @@ import { RESPONSIVE_GRID } from '../../responsive.constants';
 interface VariantSelectorProps {
   variants: Variant[];
   onSelect: (variantId: string) => void;
-  selectedVariantId?: string;
-  hasError?: boolean;
-  errorMessage?: string;
-  className?: string;
+  selectedVariantId?: string | undefined;
+  hasError?: boolean | undefined;
+  errorMessage?: string | undefined;
+  className?: string | undefined;
 }
 
 export const VariantSelector = forwardRef<HTMLDivElement, VariantSelectorProps>(({

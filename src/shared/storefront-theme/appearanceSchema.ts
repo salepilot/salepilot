@@ -44,7 +44,7 @@ const createAppearanceSchema = (urlSchema: z.ZodString, altSchema: z.ZodString) 
   const imageSchema = createImageSchema(urlSchema, altSchema);
   return z.object({
   templateId: z.enum(STORE_TEMPLATE_IDS),
-  layoutId: z.enum(STOREFRONT_LAYOUT_IDS).optional(),
+  layoutId: z.enum(STOREFRONT_LAYOUT_IDS).exactOptional(),
   colors: z.object({ primary: hexColor, accent: hexColor.nullable() }),
   fontPairId: z.enum(STORE_FONT_PAIR_IDS),
   radius: z.enum(STORE_RADII),

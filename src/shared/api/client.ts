@@ -284,7 +284,7 @@ const apiMiddleware: Middleware = {
       if (response.status === 401) {
         apiEvents.emit('unauthorized', { message });
       } else if (response.status === 402) {
-        apiEvents.emit('payment_required', { code, message, requestId, details });
+        apiEvents.emit('payment_required', { code, message, requestId, ...(details ? { details } : {}) });
       } else if (response.status === 403 && code === ACCOUNT_NOT_OPERATIONAL_CODE) {
         apiEvents.emit('account_not_operational', { requestId });
       } else if (response.status === 403) {

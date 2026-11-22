@@ -24,11 +24,11 @@ export const useCatalogProducts = (filters: CatalogProductFilters) =>
       const { data } = await apiClient.GET('/catalog/products', {
         params: {
           query: {
-            q: filters.search || undefined,
-            status: filters.status || undefined,
-            categoryId: filters.categoryId || undefined,
-            collectionId: filters.collectionId || undefined,
-            cursor: pageParam ?? undefined,
+            ...(filters.search ? { q: filters.search } : {}),
+            ...(filters.status ? { status: filters.status } : {}),
+            ...(filters.categoryId ? { categoryId: filters.categoryId } : {}),
+            ...(filters.collectionId ? { collectionId: filters.collectionId } : {}),
+            ...(pageParam ? { cursor: pageParam } : {}),
             limit: CATALOG_PAGE_SIZE,
           },
         },

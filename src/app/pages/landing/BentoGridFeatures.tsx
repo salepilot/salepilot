@@ -53,9 +53,10 @@ const CHANNEL_STYLES: Record<PreviewChannelValue, { selected: string; idle: stri
 
 export const BentoGridFeatures = () => {
   const { t } = useTranslation();
-  const [selectedChannel, setSelectedChannel] = useState<PreviewChannelValue>(PREVIEW_CHANNELS[0].value);
+  const [selectedChannel, setSelectedChannel] = useState<PreviewChannelValue | undefined>(PREVIEW_CHANNELS.at(0)?.value);
 
-  const channel = PREVIEW_CHANNELS.find((item) => item.value === selectedChannel) ?? PREVIEW_CHANNELS[0];
+  const channel = PREVIEW_CHANNELS.find((item) => item.value === selectedChannel) ?? PREVIEW_CHANNELS.at(0);
+  if (!channel) return null;
   const recommendedBadge = (
     <Badge variant="primary" size="sm">
       {t('marketing.recommendedBadge')}

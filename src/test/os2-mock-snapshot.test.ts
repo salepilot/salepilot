@@ -15,6 +15,7 @@ import {
   type StoreAppearance,
   type StoreAppearanceImage,
 } from '@/shared/storefront-theme';
+import { expectDefined } from './expectDefined';
 
 const JSON_HEADERS = { 'content-type': 'application/json' };
 const RESPONSE_BODY_SCHEMA = z.record(z.string(), z.unknown());
@@ -56,13 +57,13 @@ const appearanceWithDocument = (): StoreAppearance => {
   const home = document.templates.home;
   if (!home) throw new Error('La migración no creó la plantilla home');
   home.sections.hero_1 = {
-    ...home.sections.hero_1,
+    ...expectDefined(home.sections.hero_1),
     settings: { ...home.sections.hero_1?.settings, title: 'Portada publicada', image: image() },
   };
   return { ...appearance, document };
 };
 
-const homeTemplate = (appearance: StoreAppearance) => {
+const homeTemplate = (appearance: { document?: StoreAppearance['document'] | undefined }) => {
   const template = appearance.document?.templates.home;
   if (!template) throw new Error('La apariencia de prueba no tiene plantilla home');
   return template;
@@ -71,7 +72,7 @@ const homeTemplate = (appearance: StoreAppearance) => {
 const editTitle = (appearance: StoreAppearance, title: string): void => {
   const template = homeTemplate(appearance);
   template.sections.hero_1 = {
-    ...template.sections.hero_1,
+    ...expectDefined(template.sections.hero_1),
     settings: { ...template.sections.hero_1?.settings, title },
   };
 };
@@ -129,7 +130,7 @@ describe('Mock OS 2.0: 422 con rutas profundas', () => {
     editTitle(appearance, 'Con imagen local');
     const template = homeTemplate(appearance);
     template.sections.hero_1 = {
-      ...template.sections.hero_1,
+      ...expectDefined(template.sections.hero_1),
       settings: {
         ...template.sections.hero_1?.settings,
         image: image({ url: 'blob:http://localhost/portada.webp', alt: 'Portada' }),
@@ -153,7 +154,7 @@ describe('Mock OS 2.0: 422 con rutas profundas', () => {
     const appearance = appearanceWithDocument();
     const template = homeTemplate(appearance);
     template.sections.social_1 = {
-      ...template.sections.social_1,
+      ...expectDefined(template.sections.social_1),
       blocks: {
         social_1: {
           type: 'social_link',

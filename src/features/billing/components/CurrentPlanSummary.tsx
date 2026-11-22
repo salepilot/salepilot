@@ -84,17 +84,22 @@ export const CurrentPlanSummary: React.FC<CurrentPlanSummaryProps> = ({ plan, su
       <section aria-label={t('billing.limitsRegion', { plan: plan.name })} className="space-y-4">
         {entitlements.usageResetsAt && <p className="text-xs text-[var(--color-text-muted)]">{t('billing.usageResets', { date: formatDate(entitlements.usageResetsAt) })}</p>}
         <div className={RESPONSIVE_GRID.form}>
-          {limits.map(([metric, value]) => (
-            <LimitMeter
-              key={metric}
-              compact
-              metricKey={metric}
-              label={t(LIMIT_LABEL[metric])}
-              used={entitlements.usage[metric] ?? 0}
-              limit={entitlements.limits[metric] ?? value}
-              unit={t(LIMIT_UNIT[metric])}
-            />
-          ))}
+          {limits.map(([metric, value]) => {
+            const label = LIMIT_LABEL[metric];
+            const unit = LIMIT_UNIT[metric];
+            if (!label || !unit) return null;
+            return (
+              <LimitMeter
+                key={metric}
+                compact
+                metricKey={metric}
+                label={t(label)}
+                used={entitlements.usage[metric] ?? 0}
+                limit={entitlements.limits[metric] ?? value}
+                unit={t(unit)}
+              />
+            );
+          })}
         </div>
       </section>
 

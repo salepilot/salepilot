@@ -51,19 +51,22 @@ export const completeSections = (appearance: StoreAppearance): StoreAppearance =
  */
 export const createAppearanceForTemplate = (templateId: StoreTemplateId, previous?: StoreAppearance): StoreAppearance => {
   if (!previous) {
+    const { layoutId: defaultLayoutId, ...base } = DEFAULT_APPEARANCE;
+    void defaultLayoutId;
     return {
-      ...DEFAULT_APPEARANCE,
+      ...base,
       templateId,
-      layoutId: undefined,
       ...STORE_TEMPLATES[templateId].defaults,
       sections: defaultSectionsFor(templateId),
     };
   }
   const previousEnabled = new Map(previous.sections.map(({ key, enabled }) => [key, enabled]));
+  // Al cambiar de plantilla se abandona la estructura (layout) anterior: la clave se omite.
+  const { layoutId: previousLayoutId, ...kept } = previous;
+  void previousLayoutId;
   return {
-    ...previous,
+    ...kept,
     templateId,
-    layoutId: undefined,
     sections: STORE_TEMPLATES[templateId].sections.map(({ key, required, enabledByDefault }) => ({
       key,
       // Una sección obligatoria de la plantilla nueva queda activa aunque en la anterior estuviera apagada.

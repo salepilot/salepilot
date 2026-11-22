@@ -192,7 +192,7 @@ export const conversationsHandlers = [
       ...conversation,
       assigneeId,
       status: assigneeId ? 'agent_active' : 'waiting_agent',
-      handoffReason: assigneeId ? null : conversation.handoffReason,
+      ...(assigneeId ? { handoffReason: null } : {}),
       handoffDeferred: false,
       callbackAvailable: false,
     };

@@ -12,7 +12,7 @@ export interface TabItem {
 
 export interface TabsProps {
   items: TabItem[];
-  defaultTabId?: string;
+  defaultTabId?: string | undefined;
   activeTabId?: string;
   onChange?: (id: string) => void;
   storageKey?: string;
@@ -74,6 +74,7 @@ export const Tabs: React.FC<TabsProps> = ({
 
     event.preventDefault();
     const nextTab = enabledTabs[nextIndex];
+    if (!nextTab) return;
     handleSelect(nextTab.id);
 
     const nextButton = Array.from(event.currentTarget.children)

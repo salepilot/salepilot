@@ -271,7 +271,7 @@ describe('Session 7: Auth & Realtime Unit Tests', () => {
 
     const cacheData = queryClient.getQueryData<{ items: Array<{ id: string; text?: string }> }>(['messages', 'conv_1001']);
     expect(cacheData?.items).toHaveLength(2);
-    expect(cacheData?.items[1].id).toBe('msg_2');
-    expect(cacheData?.items[1].text).toBe('Nuevo mensaje en tiempo real');
+    expect(cacheData?.items[1]?.id).toBe('msg_2');
+    expect(cacheData?.items[1]?.text).toBe('Nuevo mensaje en tiempo real');
   });
 });

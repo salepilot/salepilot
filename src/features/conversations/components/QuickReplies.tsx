@@ -4,7 +4,7 @@ import { IconButton, Icon, ListRowButton } from '@/shared/ui';
 
 interface QuickRepliesProps {
   /** Textos a ofrecer; sin esto se usan los neutros de Conversaciones. */
-  replies?: readonly string[];
+  replies?: readonly string[] | undefined;
   onSelect: (text: string) => void;
   onClose: () => void;
 }

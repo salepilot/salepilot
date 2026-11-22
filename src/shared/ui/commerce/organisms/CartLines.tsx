@@ -14,16 +14,16 @@ import { Link } from 'react-router-dom';
 export interface CartLineItem {
   id: string;
   productId: string;
-  productName?: string;
-  productSlug?: string;
-  imageUrl?: string;
-  variantId?: string | null;
-  variantName?: string | null;
+  productName?: string | undefined;
+  productSlug?: string | undefined;
+  imageUrl?: string | undefined;
+  variantId?: string | null | undefined;
+  variantName?: string | null | undefined;
   quantity: number;
-  unitPriceCop?: number;
-  totalPriceCop?: number;
-  stock?: number;
-  price?: { amount: number; formatted: string };
+  unitPriceCop?: number | undefined;
+  totalPriceCop?: number | undefined;
+  stock?: number | undefined;
+  price?: { amount: number; formatted: string } | undefined;
 }
 
 interface CartLinesProps {

@@ -11,15 +11,15 @@ interface HandoffBannerProps {
   conversation: ConversationViewModel;
   onTake: () => void;
   isTaking: boolean;
-  assignees?: components['schemas']['TeamMember'][];
-  assigneesError?: Error | null;
-  isLoadingAssignees?: boolean;
-  onRetryAssignees?: () => void;
-  onAssign?: (assigneeId: string | null) => void;
-  canManageAssignment?: boolean;
-  isAssigning?: boolean;
+  assignees?: components['schemas']['TeamMember'][] | undefined;
+  assigneesError?: Error | null | undefined;
+  isLoadingAssignees?: boolean | undefined;
+  onRetryAssignees?: (() => void) | undefined;
+  onAssign?: ((assigneeId: string | null) => void) | undefined;
+  canManageAssignment?: boolean | undefined;
+  isAssigning?: boolean | undefined;
   /** Abre el diálogo para agendar una devolución de llamada en un traspaso diferido. */
-  onRequestCallback?: () => void;
+  onRequestCallback?: (() => void) | undefined;
 }
 
 export const HandoffBanner: React.FC<HandoffBannerProps> = ({

@@ -30,6 +30,7 @@ import {
   type StoreAppearanceImage,
   type TemplateDocument,
 } from '@/shared/storefront-theme';
+import { expectDefined } from './expectDefined';
 
 const emptyDocument = (): TemplateDocument => ({
   schemaVersion: 1,
@@ -103,7 +104,7 @@ const betaBlock = (): BlockDefinition => blockLimitsSchema.blocks?.[1] ?? { type
 describe('Modelo del editor OS 2.0: secciones', () => {
   it('agrega una sección con los valores por defecto del schema y respeta enabledOn, limit y el tope de veinte', () => {
     const document = emptyDocument();
-    const hero = SECTION_SCHEMAS.hero;
+    const hero = expectDefined(SECTION_SCHEMAS.hero);
 
     expect(canAddSection(hero, document)).toBe(true);
     const once = addSection(document, hero);
@@ -145,13 +146,13 @@ describe('Modelo del editor OS 2.0: secciones', () => {
     const document = emptyDocument();
     document.sections.hero_orphan = blankSection('hero');
     expect(sectionInstanceCount(document, 'hero')).toBe(1);
-    expect(canAddSection(SECTION_SCHEMAS.hero, document)).toBe(false);
+    expect(canAddSection(expectDefined(SECTION_SCHEMAS.hero), document)).toBe(false);
   });
 
   it('duplica una sección justo después, con copia profunda y bloques con ids propios', () => {
-    const document = addSection(emptyDocument(), SECTION_SCHEMAS.image_banner);
+    const document = addSection(emptyDocument(), expectDefined(SECTION_SCHEMAS.image_banner));
     const originalId = document.order[0] ?? '';
-    const slide = SECTION_SCHEMAS.image_banner.blocks?.[0] ?? alphaBlock();
+    const slide = expectDefined(SECTION_SCHEMAS.image_banner).blocks?.[0] ?? alphaBlock();
     const withBlocks = addBlock(addBlock(document, originalId, slide), originalId, slide);
     const [firstBlockId] = withBlocks.sections[originalId]?.blockOrder ?? [];
     const customized = updateBlockSettings(withBlocks, originalId, firstBlockId ?? '', { title: 'Banner original', futureFlag: true });
@@ -178,7 +179,7 @@ describe('Modelo del editor OS 2.0: secciones', () => {
   });
 
   it('no duplica si el tipo ya alcanzó su límite y cierra el tope de veinte', () => {
-    const document = addSection(emptyDocument(), SECTION_SCHEMAS.hero);
+    const document = addSection(emptyDocument(), expectDefined(SECTION_SCHEMAS.hero));
     expect(duplicateSection(document, document.order[0] ?? '')).toBe(document);
 
     const full = emptyDocument();
@@ -227,14 +228,14 @@ describe('Modelo del editor OS 2.0: secciones', () => {
     };
 
     expect(isSectionLocked(lockedSchema)).toBe(true);
-    expect(isSectionLocked(SECTION_SCHEMAS.hero)).toBe(false);
+    expect(isSectionLocked(expectDefined(SECTION_SCHEMAS.hero))).toBe(false);
     expect(setSectionEnabled(document, 'system_1', false)).toBe(document);
     expect(removeSection(document, 'system_1')).toBe(document);
     expect(setSectionEnabled(document, 'system_1', true).sections.system_1?.enabled).toBe(true);
   });
 
   it('reemplaza una sección completa sin tocar el orden', () => {
-    const document = addSection(emptyDocument(), SECTION_SCHEMAS.hero);
+    const document = addSection(emptyDocument(), expectDefined(SECTION_SCHEMAS.hero));
     const id = document.order[0] ?? '';
     const instance: SectionInstance = { ...blankSection('hero'), settings: { title: 'Nueva', future: ['dato'] } };
     const replaced = replaceSection(document, id, instance);
@@ -293,13 +294,13 @@ describe('Modelo del editor OS 2.0: bloques', () => {
   });
 
   it('respeta maxBlocks y limit con el schema real de redes sociales', () => {
-    const document = addSection(emptyDocument(), SECTION_SCHEMAS.social_media);
+    const document = addSection(emptyDocument(), expectDefined(SECTION_SCHEMAS.social_media));
     const sectionId = document.order[0] ?? '';
     const section = document.sections[sectionId] ?? blankSection('social_media');
 
     // El preset crea un bloque inicial.
     expect(section.blockOrder).toHaveLength(1);
-    const definition = SECTION_SCHEMAS.social_media.blocks?.[0];
+    const definition = expectDefined(SECTION_SCHEMAS.social_media).blocks?.[0];
     expect(definition).toBeDefined();
 
     let next = document;
@@ -308,7 +309,7 @@ describe('Modelo del editor OS 2.0: bloques', () => {
     }
     const full = next.sections[sectionId] ?? blankSection('social_media');
     expect(full.blockOrder).toHaveLength(8);
-    expect(canAddBlock(SECTION_SCHEMAS.social_media, full, definition ?? alphaBlock())).toBe(false);
+    expect(canAddBlock(expectDefined(SECTION_SCHEMAS.social_media), full, definition ?? alphaBlock())).toBe(false);
     expect(addBlock(next, sectionId, definition ?? alphaBlock())).toBe(next);
   });
 
@@ -362,7 +363,7 @@ describe('Modelo del editor OS 2.0: bloques', () => {
     expect(moved.sections.social_1?.blockOrder).toEqual(['future_1', 'social_1']);
     expect(moved.sections.social_1?.blocks.future_1?.settings.custom).toBe('se conserva');
 
-    expect(sectionBlockEntries(document.sections.social_1 ?? blankSection('social_media'), SECTION_SCHEMAS.social_media)).toEqual([
+    expect(sectionBlockEntries(document.sections.social_1 ?? blankSection('social_media'), expectDefined(SECTION_SCHEMAS.social_media))).toEqual([
       {
         id: 'social_1',
         block: expect.objectContaining({ type: 'social_link' }),
@@ -412,7 +413,7 @@ describe('Modelo del editor OS 2.0: instancia desde JSON', () => {
   });
 
   it('crea la instancia del preset del tema sin perder los valores por defecto', () => {
-    const instance = createSectionInstance(SECTION_SCHEMAS.social_media);
+    const instance = createSectionInstance(expectDefined(SECTION_SCHEMAS.social_media));
     expect(instance.settings).toMatchObject({ heading: '', layout: 'row', alignment: 'center', size: 'medium', showLabels: false });
     expect(instance.blockOrder).toHaveLength(1);
     const blockId = instance.blockOrder[0] ?? '';

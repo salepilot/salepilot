@@ -6,10 +6,10 @@ import { isGoogleAuthEnabled, startGoogleAuth, type GoogleIntent } from '../mode
 
 interface GoogleAuthSectionProps {
   intent: GoogleIntent;
-  layout?: 'provider-first' | 'provider-alternative';
-  disabled?: boolean;
+  layout?: 'provider-first' | 'provider-alternative' | undefined;
+  disabled?: boolean | undefined;
   /** Avisa al formulario hermano para que deshabilite sus acciones mientras se redirige a Google. */
-  onBusyChange?: (isBusy: boolean) => void;
+  onBusyChange?: ((isBusy: boolean) => void) | undefined;
 }
 
 /** «Continuar con Google» y el separador «o». No renderiza nada si la bandera está apagada. */

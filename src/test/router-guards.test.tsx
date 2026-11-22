@@ -10,6 +10,7 @@ import { ErrorBoundary } from '@/app/errors';
 import { panelRoutes, PanelEntryRoute, PanelNotFound, RegisterRoute } from '@/app/App';
 import { AppLayout, AuthLayout } from '@/app/layouts';
 import * as authModule from '@/features/auth';
+import { expectDefined } from './expectDefined';
 
 /** Las rutas cargan sus páginas con Suspense (esqueleto propio): para revisar la guarda se mira el contenido del Suspense. */
 const unwrapSuspense = (element: ReactNode): ReactNode => {
@@ -467,7 +468,7 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
         throw new Error(`No route matched ${path}`);
       }
 
-      expect(isLazyElement(matches[matches.length - 1].route.element)).toBe(true);
+      expect(isLazyElement(expectDefined(matches.at(-1)).route.element)).toBe(true);
     }
   });
 

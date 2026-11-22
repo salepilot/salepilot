@@ -4,15 +4,15 @@ import { Button } from '@/shared/ui';
 import { useTranslation, type TranslationKey } from '@/shared/i18n';
 import { usePasskeyLoginMutation } from '../api/useAuthApi';
 import { useAuth } from '../model/AuthContext';
-import { isPasskeyAuthEnabled, isPasskeySupported, PasskeyError } from '../model/passkey';
+import { authenticateWithPasskey, isConditionalPasskeySupported, isPasskeyAuthEnabled, isPasskeySupported, PasskeyError } from '../model/passkey';
 import { getInternalReturnPath } from '../model/returnPath';
 import { toSessionUser } from '../model/sessionUser';
 import { MethodIcon } from './MethodIcon';
 
 interface PasskeyLoginButtonProps {
-  disabled?: boolean;
+  disabled?: boolean | undefined;
   /** Avisa al formulario hermano para que deshabilite sus acciones mientras se completa la ceremonia. */
-  onBusyChange?: (isBusy: boolean) => void;
+  onBusyChange?: ((isBusy: boolean) => void) | undefined;
 }
 
 /** Acceso sin correo ni contraseña con una passkey del dispositivo. */
@@ -30,20 +30,40 @@ export const PasskeyLoginButton = ({ disabled = false, onBusyChange }: PasskeyLo
     onBusyChange?.(passkeyLogin.isPending);
   }, [onBusyChange, passkeyLogin.isPending]);
 
+  const returnState = location.state;
+
+  // Autocompletado condicional: el navegador ofrece la passkey en el campo de correo; este botón queda de respaldo.
+  // La solicitud queda pendiente sin bloquear el formulario y se aborta al salir de la pantalla.
+  useEffect(() => {
+    if (!isEnabled) return undefined;
+    const controller = new AbortController();
+    void (async () => {
+      if (!(await isConditionalPasskeySupported()) || controller.signal.aborted) return;
+      try {
+        const session = await authenticateWithPasskey({ mediation: 'conditional', signal: controller.signal });
+        if (controller.signal.aborted) return;
+        startSession(session.accessToken, toSessionUser(session.user));
+        navigate(getInternalReturnPath(returnState, ''), { replace: true });
+      } catch (error: unknown) {
+        if (controller.signal.aborted || (error instanceof PasskeyError && error.reason === 'cancelled')) return;
+        setErrorKey('auth.accessError.passkeyFailed');
+      }
+    })();
+    return () => controller.abort();
+  }, [isEnabled, navigate, returnState, startSession]);
+
   if (!isEnabled) return null;
 
   const handleClick = async () => {
     setErrorKey(null);
     try {
-      const session = await passkeyLogin.mutateAsync();
+      const session = await passkeyLogin.mutateAsync(undefined);
       startSession(session.accessToken, toSessionUser(session.user));
       navigate(getInternalReturnPath(location.state, ''), { replace: true });
     } catch (error: unknown) {
-      setErrorKey(
-        error instanceof PasskeyError && error.reason === 'cancelled'
-          ? 'auth.accessError.passkeyCancelled'
-          : 'auth.accessError.passkeyFailed',
-      );
+      // Cancelar el diálogo es una decisión del usuario, no un error: no se muestra aviso.
+      if (error instanceof PasskeyError && error.reason === 'cancelled') return;
+      setErrorKey('auth.accessError.passkeyFailed');
     }
   };
 

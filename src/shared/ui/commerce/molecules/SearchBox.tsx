@@ -48,7 +48,7 @@ export const SearchBox: React.FC<SearchBoxProps> = ({ onSearch, placeholder, ini
     } else if (e.key === 'Enter') {
       if (selectedIndex >= 0) {
         const selected = allSuggestions[selectedIndex];
-        onSearch(selected.name);
+        if (selected) onSearch(selected.name);
         setShowSuggestions(false);
       } else {
         onSearch(query.trim());

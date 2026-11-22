@@ -64,7 +64,9 @@ export const PlatformPreview = () => {
   const [composerText, setComposerText] = useState('');
 
   const visibleStep = isStaticThread ? lastStepIndex : currentStep;
-  const stepData = steps[visibleStep];
+  const stepData = steps.at(visibleStep);
+  const stepSender = stepData?.sender;
+  const stepMessage = stepData?.message;
   const isLastStep = visibleStep === lastStepIndex;
   const isFinished = showPlayOverlay && isLastStep;
 
@@ -108,7 +110,7 @@ export const PlatformPreview = () => {
   };
 
   useEffect(() => {
-    if (!isPlaying) return undefined;
+    if (!isPlaying || stepSender === undefined || stepMessage === undefined) return undefined;
 
     const timers: ReturnType<typeof setTimeout>[] = [];
     let typeInterval: ReturnType<typeof setInterval> | undefined;
@@ -128,18 +130,18 @@ export const PlatformPreview = () => {
       }, 1400);
     };
 
-    if (stepData.sender === 'customer') {
+    if (stepSender === 'customer') {
       schedule(completeStep, 900);
-    } else if (stepData.sender === 'system') {
+    } else if (stepSender === 'system') {
       schedule(completeStep, 800);
-    } else if (stepData.sender === 'bot') {
+    } else if (stepSender === 'bot') {
       // El asistente «escribe» en el hilo, no en el compositor de la asesora.
       schedule(() => setPhase('sending'), 1400);
       schedule(() => setPhase('delivered'), 1900);
       schedule(completeStep, 2500);
-    } else if (stepData.sender === 'advisor') {
+    } else if (stepSender === 'advisor') {
       // La asesora sí escribe en el compositor, carácter a carácter, y luego envía.
-      const target = stepData.message;
+      const target = stepMessage;
       let charIdx = 0;
       typeInterval = setInterval(() => {
         charIdx++;
@@ -160,7 +162,7 @@ export const PlatformPreview = () => {
       timers.forEach((timer) => clearTimeout(timer));
       if (typeInterval) clearInterval(typeInterval);
     };
-  }, [visibleStep, stepData.sender, stepData.message, isPlaying, isLastStep]);
+  }, [visibleStep, stepSender, stepMessage, isPlaying, isLastStep]);
 
   useEffect(() => {
     if (!isPlaying || isLastStep) return undefined;
@@ -180,6 +182,8 @@ export const PlatformPreview = () => {
       behavior: reducedMotion ? 'auto' : 'smooth',
     });
   }, [visibleStep, phase, reducedMotion]);
+
+  if (!stepData) return null;
 
   const composerIsTyping = stepData.sender === 'advisor' && phase === 'typing';
   const shownSteps = steps.slice(0, phase === 'typing' && !stepData.notice && !isStaticThread ? visibleStep : visibleStep + 1);

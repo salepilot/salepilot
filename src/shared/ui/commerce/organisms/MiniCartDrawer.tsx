@@ -12,8 +12,8 @@ import { MoneyText } from '../../molecules/MoneyText';
 
 interface AddedCartItem {
   name: string;
-  imageUrl?: string;
-  variantName?: string;
+  imageUrl?: string | undefined;
+  variantName?: string | undefined;
   quantity: number;
   price: Money;
 }
@@ -21,9 +21,9 @@ interface AddedCartItem {
 interface MiniCartDrawerProps {
   isOpen: boolean;
   onClose: () => void;
-  addedItem?: AddedCartItem | null;
-  cartTotal?: Money;
-  totalItemsCount?: number;
+  addedItem?: AddedCartItem | null | undefined;
+  cartTotal?: Money | undefined;
+  totalItemsCount?: number | undefined;
   /**
    * Permite a la página decidir el destino de «Ver carrito». Sin callback navega
    * al carrito de la tienda.

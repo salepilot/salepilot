@@ -10,17 +10,17 @@ import {
 
 export interface EmptyStateProps {
   title: string;
-  description?: string;
-  icon?: React.ReactNode;
-  actionLabel?: string;
+  description?: string | undefined;
+  icon?: React.ReactNode | undefined;
+  actionLabel?: string | undefined;
   /** Icono de la acción principal (la regla del proyecto no admite botones solo con texto). */
-  actionIcon?: React.ReactNode;
-  onAction?: () => void;
-  className?: string;
+  actionIcon?: React.ReactNode | undefined;
+  onAction?: (() => void) | undefined;
+  className?: string | undefined;
   /** Nivel del título; `h1` cuando el estado vacío es toda la página. */
-  headingLevel?: EmptyStateHeadingLevel;
+  headingLevel?: EmptyStateHeadingLevel | undefined;
   /** Permite mover el foco al título en una página vacía (el `h1` recibe `tabIndex=-1`). */
-  headingRef?: React.Ref<HTMLHeadingElement>;
+  headingRef?: React.Ref<HTMLHeadingElement> | undefined;
 }
 
 export const EmptyState: React.FC<EmptyStateProps> = ({

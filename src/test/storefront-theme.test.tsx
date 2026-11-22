@@ -25,6 +25,7 @@ import {
   validateAppearance,
   type StoreAppearance,
 } from '@/shared/storefront-theme';
+import { expectDefined } from './expectDefined';
 
 const image = { url: 'https://cdn.ejemplo.co/hero.webp', alt: 'Vitrina', width: 1600, height: 900, focalX: 0.5, focalY: 0.5 };
 
@@ -152,7 +153,7 @@ describe('Plantillas', () => {
     const services = createAppearanceForTemplate('services');
     expect(validateAppearance({ ...services, sections: [...services.sections].reverse() })).toEqual([]);
 
-    const [first] = services.sections;
+    const first = expectDefined(services.sections[0]);
     expect(validateAppearance({ ...services, sections: [...services.sections.slice(0, -1), first] })).toContainEqual({
       code: 'sections_mismatch',
       field: 'appearance.sections',

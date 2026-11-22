@@ -105,7 +105,7 @@ export const useProducts = (
     queryKey: commerceKeys.products(params),
     enabled: options.enabled ?? true,
     queryFn: async () => {
-      const { data } = await apiClient.GET('/store/products', { params: { query: params } });
+      const { data } = await apiClient.GET('/store/products', { params: { ...(params ? { query: params } : {}) } });
       return {
         items: data?.items.map(mapProductSummary) || [],
         nextCursor: data?.nextCursor,
@@ -268,7 +268,7 @@ export const useCart = () => {
       quantity,
     }: {
       productId: string;
-      variantId?: string;
+      variantId?: string | undefined;
       quantity: number;
     }) => {
       if (isPreview) throw new Error(t('storefront.preview.purchaseDisabled'));
@@ -334,7 +334,7 @@ export const useCart = () => {
   });
 
   const removeItemMutation = useMutation({
-    mutationFn: async ({ itemId, productId }: { itemId: string; productId?: string }) => {
+    mutationFn: async ({ itemId, productId }: { itemId: string; productId?: string | undefined }) => {
       if (isPreview) throw new Error(t('storefront.preview.purchaseDisabled'));
       if (!cartId) throw new Error(t('storefront.cart.noActiveCart'));
       const { data, error: apiErr } = await apiClient.DELETE('/store/carts/{id}/items/{itemId}', {

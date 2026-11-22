@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { axe } from 'jest-axe';
 import { HelpPage } from '@/app/pages/Help';
 import { SessionProvider } from '@/shared/session';
+import { expectDefined } from './expectDefined';
 
 type TestRole = 'owner' | 'agent' | 'viewer';
 
@@ -79,7 +80,7 @@ describe('Centro de ayuda', () => {
 
     expect(screen.getByRole('heading', { level: 3, name: /no encontramos resultados/i })).toBeInTheDocument();
     const clearButtons = screen.getAllByRole('button', { name: /limpiar búsqueda/i });
-    fireEvent.click(clearButtons[clearButtons.length - 1]);
+    fireEvent.click(expectDefined(clearButtons.at(-1)));
     expect(screen.getByRole('searchbox')).toHaveValue('');
   });
 

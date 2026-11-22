@@ -6,13 +6,13 @@ import { BUTTON_VARIANT } from './addToCart.constants';
 
 interface AddToCartButtonProps {
   status: 'idle' | 'loading' | 'success' | 'error' | 'disabled';
-  reason?: string;
+  reason?: string | undefined;
   onClick: () => void;
-  className?: string;
+  className?: string | undefined;
   /** Sin icono: para tarjetas angostas donde el texto no cabe junto a él. */
-  hideIcon?: boolean;
+  hideIcon?: boolean | undefined;
   /** Texto corto («Agregar») para tarjetas de dos columnas. */
-  compact?: boolean;
+  compact?: boolean | undefined;
 }
 
 export const AddToCartButton: React.FC<AddToCartButtonProps> = ({

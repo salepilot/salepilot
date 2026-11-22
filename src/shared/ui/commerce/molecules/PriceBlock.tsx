@@ -5,8 +5,8 @@ import { useTranslation } from '@/shared/i18n';
 
 interface PriceBlockProps {
   price: Money;
-  originalPrice?: Money;
-  showTaxes?: boolean;
+  originalPrice?: Money | undefined;
+  showTaxes?: boolean | undefined;
 }
 
 export const PriceBlock: React.FC<PriceBlockProps> = ({

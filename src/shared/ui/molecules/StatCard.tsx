@@ -36,23 +36,23 @@ export interface StatTrend {
 export interface StatCardProps {
   label: string;
   /** Valor ya formateado (textos como «+140 %» o duraciones). */
-  value?: React.ReactNode;
+  value?: React.ReactNode | undefined;
   /**
    * Cifra numérica preparada con `toMetricNumber`/`toMetricCurrency`: se muestra abreviada si
    * procede, con el símbolo de moneda aislado y el valor exacto en `title` y para lectores.
    */
   metric?: MetricNumber | undefined;
-  icon?: React.ReactNode;
-  description?: React.ReactNode;
-  tone?: StatCardTone;
-  layout?: StatCardLayout;
-  surface?: StatCardSurface;
+  icon?: React.ReactNode | undefined;
+  description?: React.ReactNode | undefined;
+  tone?: StatCardTone | undefined;
+  layout?: StatCardLayout | undefined;
+  surface?: StatCardSurface | undefined;
   trend?: StatTrend | undefined;
   valueSize?: StatCardValueSize | undefined;
   /** Permite conservar un color de icono específico de una feature. */
   iconClassName?: string | undefined;
-  isLoading?: boolean;
-  className?: string;
+  isLoading?: boolean | undefined;
+  className?: string | undefined;
 }
 
 const TREND_ICONS = {

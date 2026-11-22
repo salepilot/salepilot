@@ -219,9 +219,9 @@ export const EditorTour: React.FC<EditorTourProps> = ({ steps: allSteps, labels,
     }
     if (event.key !== 'Tab') return;
     const focusables = Array.from(cardRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR) ?? []);
-    if (focusables.length === 0) return;
-    const first = focusables[0];
-    const last = focusables[focusables.length - 1];
+    const first = focusables.at(0);
+    const last = focusables.at(-1);
+    if (!first || !last) return;
     const active = document.activeElement;
     if (!event.shiftKey && active === last) {
       event.preventDefault();

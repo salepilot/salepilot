@@ -29,7 +29,8 @@ export const resolveSectionSettings = (
   const resolved: SettingRecord = {};
   for (const field of schema.settings) {
     if (!isValueField(field)) continue;
-    resolved[field.id] = values[field.id] === undefined ? defaultValueFor(field) : values[field.id];
+    const value = values[field.id];
+    resolved[field.id] = value === undefined ? defaultValueFor(field) : value;
   }
   return resolved;
 };
@@ -41,7 +42,8 @@ export const resolveBlockSettings = (
   const resolved: SettingRecord = {};
   for (const field of definition.settings) {
     if (!isValueField(field)) continue;
-    resolved[field.id] = values[field.id] === undefined ? defaultValueFor(field) : values[field.id];
+    const value = values[field.id];
+    resolved[field.id] = value === undefined ? defaultValueFor(field) : value;
   }
   return resolved;
 };

@@ -14,7 +14,7 @@ export type Money = {
 export type Variant = {
   id: string;
   sku: string;
-  name?: string;
+  name?: string | undefined;
   attributes: Record<string, string>;
   price: Money;
   stock: number;
@@ -40,10 +40,10 @@ export type Product = {
   seoDescription: string;
   priceCop: number;
   price: Money;
-  previousPriceCop?: number | null;
-  previousPrice?: Money;
+  previousPriceCop?: number | null | undefined;
+  previousPrice?: Money | undefined;
   images: ProductImage[];
-  imageUrl?: string;
+  imageUrl?: string | undefined;
   variants: Variant[];
   isAvailable: boolean;
   stock: number;
@@ -54,9 +54,9 @@ export type Product = {
   };
   specifications: ProductSpecification[];
   relatedProducts: ProductSummary[];
-  estimatedDelivery?: string;
+  estimatedDelivery?: string | undefined;
   /** Reglas de reserva cuando el producto es un servicio con cita; `null` si no se reserva. */
-  booking?: StoreBookingInfo | null;
+  booking?: StoreBookingInfo | null | undefined;
 };
 
 export type ProductSummary = {
@@ -65,12 +65,12 @@ export type ProductSummary = {
   slug: string;
   priceCop: number;
   price: Money;
-  previousPriceCop?: number | null;
-  previousPrice?: Money;
+  previousPriceCop?: number | null | undefined;
+  previousPrice?: Money | undefined;
   isAvailable: boolean;
   imageUrl: string;
   /** Servicio con la reserva activa: la tarjeta ofrece «Reservar» en lugar de «Agregar». */
-  isBookable?: boolean;
+  isBookable?: boolean | undefined;
 };
 
 export type Cart = {
@@ -86,11 +86,11 @@ export type CartLine = {
   productId: string;
   productSlug: string;
   productName: string;
-  imageUrl?: string;
-  variantId?: string | null;
-  variantName?: string | null;
+  imageUrl?: string | undefined;
+  variantId?: string | null | undefined;
+  variantName?: string | null | undefined;
   quantity: number;
   unitPriceCop: number;
   totalPriceCop: number;
-  stock?: number;
+  stock?: number | undefined;
 };

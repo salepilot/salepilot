@@ -152,13 +152,17 @@ export const Bots: React.FC = () => {
   const scheduleSummaryFor = (schedule: typeof bot.businessHours.schedule) =>
     [...schedule]
       .sort((left, right) => left.dayOfWeek - right.dayOfWeek)
-      .map((interval) =>
-        t('botOverview.scheduleInterval', {
-          day: t(DAY_LABELS[interval.dayOfWeek]),
-          start: interval.startTime,
-          end: interval.endTime,
-        }),
-      )
+      .flatMap((interval) => {
+        const dayLabel = DAY_LABELS[interval.dayOfWeek];
+        if (!dayLabel) return [];
+        return [
+          t('botOverview.scheduleInterval', {
+            day: t(dayLabel),
+            start: interval.startTime,
+            end: interval.endTime,
+          }),
+        ];
+      })
       .join(t('botOverview.scheduleSeparator'));
   const scheduleSummary = scheduleSummaryFor(bot.businessHours.schedule);
   const handoffScheduleSummary = scheduleSummaryFor(bot.handoffHours.schedule);

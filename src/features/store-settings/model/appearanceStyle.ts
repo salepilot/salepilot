@@ -24,7 +24,7 @@ export const applyStyle = (current: AppearanceFormValue, style: AppearanceStyle)
   const proposed = new Map(style.sections.map((section) => [section.key, section.enabled]));
   const layoutId = style.layoutId ?? current.layoutId;
   const templateId = style.layoutId ? STOREFRONT_LAYOUTS[style.layoutId].legacyTemplateId : current.layoutId ? current.templateId : style.templateId;
-  const targetAppearance = { ...current, templateId, layoutId };
+  const targetAppearance = { ...current, templateId, ...(layoutId ? { layoutId } : {}) };
   const sections = sectionsForAppearance(targetAppearance).map(({ key, required, enabledByDefault }) => ({
     key,
     enabled: required || (proposed.get(key) ?? previous.get(key) ?? enabledByDefault),
@@ -32,7 +32,7 @@ export const applyStyle = (current: AppearanceFormValue, style: AppearanceStyle)
   return {
     ...current,
     templateId,
-    layoutId,
+    ...(layoutId ? { layoutId } : {}),
     colors: colorIsSafe(style) ? style.colors : current.colors,
     fontPairId: style.fontPairId,
     radius: style.radius,

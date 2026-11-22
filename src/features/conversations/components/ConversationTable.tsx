@@ -11,7 +11,7 @@ import { CHANNEL_LABEL, CONVERSATION_STATUS_LABEL, CONVERSATION_STATUS_VARIANT }
 interface ConversationTableProps {
   conversations: ConversationViewModel[];
   /** Oportunidad por conversación (solo con la función `crm.pipeline`). */
-  opportunities?: ReadonlyMap<string, OpportunityDto>;
+  opportunities?: ReadonlyMap<string, OpportunityDto> | undefined;
   /** Dirección de la ficha de cada conversación, con los filtros de la lista. */
   getHref: (id: string) => string;
 }

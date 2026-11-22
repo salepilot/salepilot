@@ -15,6 +15,7 @@ import {
   rotatedSize,
   rotateEdit,
 } from '@/shared/ui/organisms/imageEditor/imageEditor.model';
+import { expectDefined } from './expectDefined';
 
 const SOURCE = { width: 1600, height: 1000 };
 const FRAME_16_9 = frameSize({ width: 16, height: 9 }, 640);
@@ -266,7 +267,7 @@ describe('Editor de imagen: diálogo', () => {
     await screen.findByRole('group', { name: /vista previa/i });
     fireEvent.click(screen.getByRole('button', { name: /usar imagen/i }));
     await waitFor(() => expect(onApply).toHaveBeenCalledTimes(1));
-    const file: File = onApply.mock.calls[0][0];
+    const file: File = expectDefined(onApply.mock.calls[0])[0];
     expect(file.name).toBe('portada.webp');
     expect(file.type).toBe('image/webp');
   });

@@ -14,13 +14,13 @@ export interface InviteFormData {
 interface InviteMemberFormProps {
   onInvite: (data: InviteFormData) => void;
   onCancel: () => void;
-  isLoading?: boolean;
+  isLoading?: boolean | undefined;
   /** Sin conexión no se ofrece la escritura. */
-  disabled?: boolean;
+  disabled?: boolean | undefined;
   /** Error del servidor con acción concreta (correo ya invitado, cupo del plan…). */
-  errorMessage?: string | null;
+  errorMessage?: string | null | undefined;
   /** Avisa si el formulario tiene cambios sin enviar (para `UnsavedChangesGuard`). */
-  onDirtyChange?: (isDirty: boolean) => void;
+  onDirtyChange?: ((isDirty: boolean) => void) | undefined;
 }
 
 const DEFAULT_VALUES: InviteFormData = { email: '', role: 'agent' };

@@ -81,8 +81,8 @@ export const ProductDetailPage: React.FC = () => {
   const [isMiniCartOpen, setIsMiniCartOpen] = useState(false);
   const [lastAddedItem, setLastAddedItem] = useState<{
     name: string;
-    imageUrl?: string;
-    variantName?: string;
+    imageUrl?: string | undefined;
+    variantName?: string | undefined;
     quantity: number;
     price: ReturnType<typeof mapToMoney>;
   } | null>(null);

@@ -12,7 +12,8 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ images }) => {
   const { t } = useTranslation();
   const [activeIndex, setActiveIndex] = useState(0);
 
-  if (!images.length) return null;
+  const activeImage = images[activeIndex];
+  if (!images.length || !activeImage) return null;
 
   const handlePrev = () => {
     setActiveIndex((prev) => (prev === 0 ? images.length - 1 : prev - 1));
@@ -36,8 +37,8 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ images }) => {
       {/* Main Image */}
       <div className="relative aspect-square overflow-hidden rounded-xl bg-[var(--color-surface-subtle)] group">
         <ProductImage
-          src={images[activeIndex].url}
-          alt={images[activeIndex].alt}
+          src={activeImage.url}
+          alt={activeImage.alt}
           className="w-full h-full"
           priority={true}
         />

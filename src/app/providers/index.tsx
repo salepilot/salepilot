@@ -87,13 +87,13 @@ const EntitlementsBridge: React.FC<{ children: React.ReactNode }> = ({ children 
 
 interface AppProvidersProps {
   children: React.ReactNode;
-  restoreSession?: boolean;
+  restoreSession?: boolean | undefined;
   /** La tienda pública no tiene modo oscuro: su host fuerza el tema claro. */
-  forcedTheme?: ResolvedTheme;
+  forcedTheme?: ResolvedTheme | undefined;
   /** Se muestra mientras se restaura la sesión cuando la ruta ya tiene forma conocida. */
-  restoringFallback?: React.ReactNode;
+  restoringFallback?: React.ReactNode | undefined;
   /** Ventana de mantenimiento publicada por el servidor. */
-  maintenance?: MaintenanceWindow;
+  maintenance?: MaintenanceWindow | undefined;
 }
 
 export const AppProviders: React.FC<AppProvidersProps> = ({

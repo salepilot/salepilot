@@ -12,6 +12,7 @@ import {
   type StoreAppearance,
   type TemplateDocument,
 } from '@/shared/storefront-theme';
+import { expectDefined } from './expectDefined';
 
 const JSON_HEADERS = { 'content-type': 'application/json' };
 const RESPONSE_BODY_SCHEMA = z.record(z.string(), z.unknown());
@@ -45,7 +46,7 @@ const appearanceWithProduct = (): { appearance: StoreAppearance; product: Templa
   return { appearance: { ...base, document }, product };
 };
 
-const resolveProduct = (appearance: StoreAppearance): TemplateDocument => {
+const resolveProduct = (appearance: { document?: StoreAppearance['document'] | undefined }): TemplateDocument => {
   const template = resolveTemplateDocument(appearance.document, 'product', { allowLocalImages: true });
   if (!template) throw new Error('La apariencia de prueba no tiene una plantilla de producto válida');
   return template;
@@ -60,7 +61,7 @@ const sectionId = (template: TemplateDocument, type: string): string => {
 const editDescription = (template: TemplateDocument, heading: string): void => {
   const id = sectionId(template, 'product_description');
   template.sections[id] = {
-    ...template.sections[id],
+    ...expectDefined(template.sections[id]),
     settings: { ...template.sections[id]?.settings, heading },
   };
 };
@@ -105,7 +106,7 @@ describe('Mock OS 2.0: validación de la ficha con rutas profundas', () => {
     const { appearance, product } = appearanceWithProduct();
     const relatedId = sectionId(product, 'product_related');
     product.sections[relatedId] = {
-      ...product.sections[relatedId],
+      ...expectDefined(product.sections[relatedId]),
       settings: { ...product.sections[relatedId]?.settings, limit: 99 },
     };
 

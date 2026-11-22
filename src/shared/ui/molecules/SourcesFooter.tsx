@@ -7,9 +7,9 @@ import { SourceChip } from '../atoms/SourceChip';
 type BotSource = components['schemas']['BotSource'];
 
 export interface SourcesFooterProps {
-  sources?: BotSource[] | null;
-  confidence?: number | null;
-  className?: string;
+  sources?: BotSource[] | null | undefined;
+  confidence?: number | null | undefined;
+  className?: string | undefined;
 }
 
 /**

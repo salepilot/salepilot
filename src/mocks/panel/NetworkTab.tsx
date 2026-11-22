@@ -33,8 +33,8 @@ const overrideSchema = z.object({
     .regex(/^\//, 'La ruta debe empezar por «/».')
     .refine((value) => !/\s/.test(value), 'La ruta no puede tener espacios.'),
   kind: kindSchema,
-  status: z.number().int().min(400, 'El código debe estar entre 400 y 599.').max(599, 'El código debe estar entre 400 y 599.').optional(),
-  delayMs: z.number().int().min(0, 'La demora debe ser positiva.').max(30000, 'El máximo es 30 000 ms.').optional(),
+  status: z.number().int().min(400, 'El código debe estar entre 400 y 599.').max(599, 'El código debe estar entre 400 y 599.').exactOptional(),
+  delayMs: z.number().int().min(0, 'La demora debe ser positiva.').max(30000, 'El máximo es 30 000 ms.').exactOptional(),
 });
 
 const PRESETS: readonly { id: string; label: string; apply: () => void }[] = [

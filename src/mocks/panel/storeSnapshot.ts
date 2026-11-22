@@ -36,7 +36,7 @@ export const STORE_SNAPSHOT_PARAM = 'mockstore';
 const snapshotAppearanceSchema = previewAppearanceSchema.extend({
   document: z
     .custom<StoreAppearanceDocument>((value) => previewAppearanceDocumentSchema.safeParse(value).success)
-    .optional(),
+    .exactOptional(),
 });
 
 const snapshotSchema = z.object({
@@ -49,28 +49,28 @@ const snapshotSchema = z.object({
     address: z.string(),
     phone: z.string(),
     supportEmail: z.string(),
-    taxRegime: z.enum(['no_responsible_iva', 'responsible_iva', 'simple_regime']).optional(),
+    taxRegime: z.enum(['no_responsible_iva', 'responsible_iva', 'simple_regime']).exactOptional(),
   }),
   policies: z.object({
-    terms: z.string().optional(),
-    privacy: z.string().optional(),
+    terms: z.string().exactOptional(),
+    privacy: z.string().exactOptional(),
     shipping: z.string(),
     returns: z.string(),
     warranty: z.string(),
     rightOfWithdrawal: z.string(),
-    paymentReversal: z.string().optional(),
-    pqr: z.string().optional(),
+    paymentReversal: z.string().exactOptional(),
+    pqr: z.string().exactOptional(),
   }),
-  policiesVersion: z.number().int().positive().optional(),
-  policiesUpdatedAt: z.string().nullable().optional(),
+  policiesVersion: z.number().int().positive().exactOptional(),
+  policiesUpdatedAt: z.string().nullable().exactOptional(),
   pqrChannelUrl: z.string(),
   termsUrl: z.string(),
   privacyUrl: z.string(),
   assistantEnabled: z.boolean(),
-  assistantDisplayName: z.string().nullable().optional(),
-  assistantWelcomeMessage: z.string().nullable().optional(),
-  assistantChatStyle: z.enum(['classic', 'modern']).optional(),
-  assistantAvatarUrl: z.string().nullable().optional(),
+  assistantDisplayName: z.string().nullable().exactOptional(),
+  assistantWelcomeMessage: z.string().nullable().exactOptional(),
+  assistantChatStyle: z.enum(['classic', 'modern']).exactOptional(),
+  assistantAvatarUrl: z.string().nullable().exactOptional(),
 });
 
 type StoreSnapshot = z.infer<typeof snapshotSchema>;
@@ -94,17 +94,15 @@ const fromBase64Url = (value: string): string => {
 export const buildStoreSnapshot = (settings: PublicSettings): string => {
   const { companyName, nit, address, phone, supportEmail, taxRegime } = settings.legalData;
   // Un documento inválido no debe tirar la captura completa: se omite y la tienda conserva su camino legado.
-  const document = settings.publishedAppearance.document;
+  const { document, ...withoutDocument } = settings.publishedAppearance;
   const publishedAppearance =
-    document === undefined || previewAppearanceDocumentSchema.safeParse(document).success
-      ? settings.publishedAppearance
-      : { ...settings.publishedAppearance, document: undefined };
+    document === undefined || previewAppearanceDocumentSchema.safeParse(document).success ? settings.publishedAppearance : withoutDocument;
   const snapshot: StoreSnapshot = {
     publishedAppearance,
     legalData: { companyName, nit, address, phone, supportEmail, ...(taxRegime ? { taxRegime } : {}) },
     policies: settings.policies,
-    policiesVersion: settings.policiesVersion,
-    policiesUpdatedAt: settings.policiesUpdatedAt,
+    ...(settings.policiesVersion !== undefined ? { policiesVersion: settings.policiesVersion } : {}),
+    ...(settings.policiesUpdatedAt !== undefined ? { policiesUpdatedAt: settings.policiesUpdatedAt } : {}),
     pqrChannelUrl: settings.pqrChannelUrl,
     termsUrl: settings.termsUrl,
     privacyUrl: settings.privacyUrl,

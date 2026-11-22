@@ -2,13 +2,13 @@ import React, { useState } from 'react';
 import { AVATAR_SIZES } from './atoms.styles';
 
 export interface AvatarProps {
-  src?: string | null;
-  alt?: string;
-  name?: string;
-  size?: 'sm' | 'md' | 'lg' | 'xl';
+  src?: string | null | undefined;
+  alt?: string | undefined;
+  name?: string | undefined;
+  size?: 'sm' | 'md' | 'lg' | 'xl' | undefined;
   /** `contain` muestra la imagen completa (logos) en vez de recortarla para llenar el círculo. */
-  imageFit?: 'cover' | 'contain';
-  className?: string;
+  imageFit?: 'cover' | 'contain' | undefined;
+  className?: string | undefined;
 }
 
 const IMAGE_FIT_CLASSES = {

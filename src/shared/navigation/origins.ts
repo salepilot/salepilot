@@ -15,7 +15,7 @@ export const panelOrigin = (): string => {
   if (typeof window === 'undefined') return `https://${PANEL_SUBDOMAIN}.${PUBLIC_DOMAIN}`;
 
   const { protocol, hostname, port } = window.location;
-  const cleanHost = hostname.split(':')[0].toLowerCase();
+  const cleanHost = (hostname.split(':').at(0) ?? '').toLowerCase();
   const panelHost = `${PANEL_SUBDOMAIN}.${PUBLIC_DOMAIN}`;
   const localPanelHost = `${PANEL_SUBDOMAIN}.${LOCAL_DOMAIN}`;
   const withPort = (host: string): string => `${protocol}//${host}${port ? `:${port}` : ''}`;
@@ -59,7 +59,7 @@ export const marketingOrigin = (): string => {
   if (typeof window === 'undefined') return `https://${PUBLIC_DOMAIN}`;
 
   const { protocol, hostname, port } = window.location;
-  const cleanHost = hostname.split(':')[0].toLowerCase();
+  const cleanHost = (hostname.split(':').at(0) ?? '').toLowerCase();
   const withPort = (host: string): string => `${protocol}//${host}${port ? `:${port}` : ''}`;
   const localMarketingHost = `salepilot.${LOCAL_DOMAIN}`;
 

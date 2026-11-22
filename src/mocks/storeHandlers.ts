@@ -248,8 +248,8 @@ const checkoutTotal = (checkout: CheckoutDraft): number => {
 const sseEvent = (block: AssistantBlock): string => `data: ${JSON.stringify(block)}\n\n`;
 
 interface AssistantReplyContext {
-  productId?: string | null;
-  cartId?: string | null;
+  productId?: string | null | undefined;
+  cartId?: string | null | undefined;
 }
 
 const formatCop = (amount: number): string =>

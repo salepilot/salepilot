@@ -189,8 +189,9 @@ export const DataSection: React.FC = () => {
       <DsBlock title={t('designSystem.blocks.sources')} description={t('designSystem.blocks.sourcesDescription')} layers={[DS_LAYERS.atom, DS_LAYERS.molecule]}>
         <DsSample title={t('designSystem.samples.molecules.sourceChip')} description={t('designSystem.samples.molecules.sourceChipDescription')}>
           <div className="flex flex-wrap items-center gap-2">
-            <SourceChip source={DS_SAMPLE_SOURCES[0]} />
-            <SourceChip source={DS_SAMPLE_SOURCES[1]} />
+            {DS_SAMPLE_SOURCES.map((source) => (
+              <SourceChip key={source.id} source={source} />
+            ))}
             <ConfidenceBadge value={94} />
           </div>
         </DsSample>

@@ -118,7 +118,7 @@ export const Badge = ({
   );
 };
 
-export const Stat = ({ label, value, tone }: { label: string; value: string | number; tone?: 'danger' }) => (
+export const Stat = ({ label, value, tone }: { label: string; value: string | number; tone?: 'danger' | undefined }) => (
   <div className="rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-surface-subtle)] px-2.5 py-2">
     <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--color-text-subtle)]">{label}</p>
     <p
@@ -137,7 +137,7 @@ export const EmptyNote = ({ children }: { children: ReactNode }) => (
   </p>
 );
 
-export const Field = ({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) => (
+export const Field = ({ label, hint, children }: { label: string; hint?: string | undefined; children: ReactNode }) => (
   <label className="block text-xs font-semibold text-[var(--color-text-muted)]">
     <span>{label}</span>
     <span className="mt-1 block">{children}</span>

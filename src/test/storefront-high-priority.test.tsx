@@ -11,6 +11,7 @@ import { ProductDetailPage } from '@/features/storefront/pages/ProductDetailPage
 import { ErrorState } from '@/shared/ui/molecules/ErrorState';
 import { ApiError } from '@/shared/api';
 import { AssistantLauncher } from '@/shared/ui/commerce/organisms/AssistantLauncher';
+import { expectDefined } from './expectDefined';
 
 const newClient = () => new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { retry: false } } });
 
@@ -58,7 +59,7 @@ describe('Tienda: prioridad alta del recorrido', () => {
 
   it('2. un producto simple (una sola variante) se agrega sin pedir una opción', async () => {
     renderProduct('torre-aros-arcoiris');
-    fireEvent.click((await screen.findAllByRole('button', { name: /agregar al carrito/i }))[0]);
+    fireEvent.click(expectDefined((await screen.findAllByRole('button', { name: /agregar al carrito/i }))[0]));
     await waitFor(() => expect([...db.carts.values()][0]?.lines).toHaveLength(1));
     expect(screen.queryByText(/selecciona una opción antes/i)).toBeNull();
     expect([...db.carts.values()][0]?.lines[0]?.variantId).toBe('prod_1001_v1');
@@ -66,7 +67,7 @@ describe('Tienda: prioridad alta del recorrido', () => {
 
   it('3. un producto con varias variantes sigue exigiendo elegir una', async () => {
     renderProduct('oso-peluche-lazo-rojo');
-    fireEvent.click((await screen.findAllByRole('button', { name: /agregar al carrito/i }))[0]);
+    fireEvent.click(expectDefined((await screen.findAllByRole('button', { name: /agregar al carrito/i }))[0]));
     expect(await screen.findAllByText(/selecciona una opción antes/i)).not.toHaveLength(0);
     expect(db.carts.size).toBe(0);
   });

@@ -4,8 +4,8 @@ import { MoneyText } from '../../molecules/MoneyText';
 
 interface PriceProps {
   currentPrice: Money;
-  previousPrice?: Money;
-  className?: string;
+  previousPrice?: Money | undefined;
+  className?: string | undefined;
 }
 
 /** Precio de tienda: siempre el valor completo (`MoneyText mode="exact"`), sin abreviar ni partir la cifra. */

@@ -10,7 +10,7 @@ export function useAssistantMessages(conversationId: string | null) {
   return useMutation({
     mutationFn: (data: AssistantMessageInput) =>
       apiClient.POST('/store/assistant/messages', {
-        body: { conversationId, text: data.text, context: data.context },
+        body: { conversationId, text: data.text, ...(data.context ? { context: data.context } : {}) },
       }),
   });
 }

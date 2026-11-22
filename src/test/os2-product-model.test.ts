@@ -19,6 +19,7 @@ import {
   type SectionSchema,
   type TemplateDocument,
 } from '@/shared/storefront-theme';
+import { expectDefined } from './expectDefined';
 
 const blankSection = (type: string): SectionInstance => ({
   type,
@@ -95,8 +96,8 @@ describe('Modelo OS 2.0: plantilla de producto', () => {
 
   it('respeta enabledOn, limit y el tope de veinte por página', () => {
     const template = createProductTemplate();
-    const infoSchema = SECTION_SCHEMAS.product_info;
-    const relatedSchema = SECTION_SCHEMAS.product_related;
+    const infoSchema = expectDefined(SECTION_SCHEMAS.product_info);
+    const relatedSchema = expectDefined(SECTION_SCHEMAS.product_related);
     const homeDocument: TemplateDocument = { schemaVersion: 1, page: 'home', order: [], sections: {} };
 
     expect(canAddSection(infoSchema, template)).toBe(false);

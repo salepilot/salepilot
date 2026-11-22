@@ -23,26 +23,26 @@ export interface IconProps extends Omit<React.SVGProps<SVGSVGElement>, 'size' | 
    * Componente de icono Lucide pasado directamente (p. ej. `Search`, `LayoutDashboard`, `ShoppingBag`).
    * Permite tree-shaking óptimo al importar solo el icono necesario.
    */
-  icon?: LucideIcon | React.ComponentType<LucideProps> | React.ElementType;
+  icon?: LucideIcon | React.ComponentType<LucideProps> | React.ElementType | undefined;
   /**
    * Nombre del icono de Lucide en PascalCase (p. ej. `'Search'`, `'Check'`, `'Package'`).
    * Útil para renderizado dinámico según configuración o datos de la API.
    */
-  name?: IconName;
+  name?: IconName | undefined;
   /**
    * Tamaño del icono: tokens predefinidos ('2xs' | 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl') o número en píxeles.
    * Por defecto: 'md' (20 px).
    */
-  size?: IconSize;
+  size?: IconSize | undefined;
   /**
    * Variante semántica de color alineada a los design tokens del proyecto.
    * Por defecto: 'default' (hereda el color de texto actual vía `text-current`).
    */
-  variant?: IconVariant;
+  variant?: IconVariant | undefined;
   /**
    * Grosor de línea para el dibujo del trazo. Por defecto: 1.75 (estética minimalista y limpia).
    */
-  strokeWidth?: number;
+  strokeWidth?: number | undefined;
   /**
    * Etiqueta accesible cuando el icono cumple una función semántica independiente.
    * Si se omite, se establece `aria-hidden="true"` automáticamente para evitar ruido en lectores de pantalla.
@@ -51,11 +51,11 @@ export interface IconProps extends Omit<React.SVGProps<SVGSVGElement>, 'size' | 
   /**
    * Título emergente nativo (opcional).
    */
-  title?: string;
+  title?: string | undefined;
   /**
    * Clases adicionales de Tailwind para animación, márgenes o efectos.
    */
-  className?: string;
+  className?: string | undefined;
 }
 
 /**

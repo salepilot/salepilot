@@ -27,7 +27,7 @@ export const createCatalogProductInputSchema = (options: { allowLocalImages?: bo
   optionNames: z.array(z.string().trim().min(1).max(50)).max(3),
   variants: z.array(z.object({
     /** Al actualizar, el `id` de una variante existente la conserva (carrito e inventario siguen valiendo); sin `id` es nueva. */
-    id: z.string().min(1).optional(),
+    id: z.string().min(1).exactOptional(),
     title: z.string().trim().min(1).max(100),
     sku: z.string().max(100),
     priceCop: z.number().int().min(0),
@@ -41,7 +41,7 @@ export const createCatalogProductInputSchema = (options: { allowLocalImages?: bo
     kind: z.literal('iva'),
     applies: z.boolean(),
     ratePercentage: z.number().min(0).max(100),
-  }).nullable().optional(),
+  }).nullable().exactOptional(),
 }).superRefine((product, context) => {
   // La norma tributaria exige definir el IVA a mano: un producto activo no puede quedar sin él.
   if (product.status === 'active' && !product.tax) {

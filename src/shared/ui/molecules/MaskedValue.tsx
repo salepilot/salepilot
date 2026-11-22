@@ -64,7 +64,7 @@ export const MaskedValue: React.FC<MaskedValueProps> = ({
     if (type === 'email') {
       const [user, domain] = value.split('@');
       if (!domain) return '****';
-      return `${user.slice(0, 2)}****@${domain}`;
+      return `${(user ?? '').slice(0, 2)}****@${domain}`;
     }
 
     return MASK_PLACEHOLDER;

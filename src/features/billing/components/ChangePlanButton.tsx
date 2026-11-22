@@ -91,18 +91,26 @@ export const ChangePlanButton: React.FC<ChangePlanButtonProps> = ({ target, inte
                 <p className="text-xs text-[var(--color-text-muted)]">{t('billing.change.losesNothing')}</p>
               ) : (
                 <ul className="space-y-1 text-xs text-[var(--color-text-muted)]">
-                  {losses.features.map((feature) => (
-                    <li key={feature} className="flex items-center gap-2">
-                      <Icon name="Minus" size={14} className="shrink-0" />
-                      <span>{t(FEATURE_LABEL[feature])}</span>
-                    </li>
-                  ))}
-                  {losses.limits.map(({ metric, from, to }) => (
-                    <li key={metric} className="flex items-center gap-2">
-                      <Icon name="Minus" size={14} className="shrink-0" />
-                      <span>{t('billing.change.losesLimit', { limit: t(LIMIT_LABEL[metric]), from: formatNumber(from), to: formatNumber(to) })}</span>
-                    </li>
-                  ))}
+                  {losses.features.map((feature) => {
+                    const label = FEATURE_LABEL[feature];
+                    if (!label) return null;
+                    return (
+                      <li key={feature} className="flex items-center gap-2">
+                        <Icon name="Minus" size={14} className="shrink-0" />
+                        <span>{t(label)}</span>
+                      </li>
+                    );
+                  })}
+                  {losses.limits.map(({ metric, from, to }) => {
+                    const label = LIMIT_LABEL[metric];
+                    if (!label) return null;
+                    return (
+                      <li key={metric} className="flex items-center gap-2">
+                        <Icon name="Minus" size={14} className="shrink-0" />
+                        <span>{t('billing.change.losesLimit', { limit: t(label), from: formatNumber(from), to: formatNumber(to) })}</span>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </section>

@@ -4,7 +4,7 @@ import { authKeys } from './queryKeys';
 import { mapUserDtoToViewModel, type UserViewModel } from './mappers';
 import { parseAccessMethods } from '../model/accessMethods';
 import { ACCESS_METHODS_PATH } from '../model/auth.constants';
-import { authenticateWithPasskey, isPasskeyAuthEnabled, registerPasskey } from '../model/passkey';
+import { authenticateWithPasskey, isPasskeyAuthEnabled, registerPasskey, type PasskeyAssertionOptions } from '../model/passkey';
 
 /** Mensaje técnico interno (la UI usa el catálogo i18n). */
 const EMPTY_AUTH_ERROR = 'Respuesta vacía del servidor (autenticación)';
@@ -49,7 +49,7 @@ export const useLoginMutation = () => {
 /** Acceso sin contraseña: opciones, ceremonia WebAuthn (o simulación con mocks) y verificación. */
 export const usePasskeyLoginMutation = () => {
   return useMutation({
-    mutationFn: () => authenticateWithPasskey(),
+    mutationFn: (options?: PasskeyAssertionOptions) => authenticateWithPasskey(options),
   });
 };
 

@@ -13,20 +13,20 @@ const SKELETON_ROWS = 6;
 interface ConversationListProps {
   conversations: ConversationViewModel[];
   /** Oportunidad por conversación (solo con la función `crm.pipeline`); enriquece cada fila sin duplicar en `Conversation`. */
-  opportunities?: ReadonlyMap<string, OpportunityDto>;
+  opportunities?: ReadonlyMap<string, OpportunityDto> | undefined;
   /** La tabla solo se pide cuando la pantalla la admite; si no, se usan tarjetas. */
   viewMode: 'table' | 'cards';
   density: GridDensity;
   isLoading: boolean;
   /** Hay datos visibles y se pide otra consulta: se atenúa en lugar de mostrar esqueleto. */
-  isRefreshing?: boolean;
+  isRefreshing?: boolean | undefined;
   error: Error | null;
   onRetry: () => void;
   /** Dirección de la ficha de cada conversación, con los filtros de la lista. */
   getHref: (id: string) => string;
   hasFilters: boolean;
   onClearFilters: () => void;
-  onNewLeadClick?: () => void;
+  onNewLeadClick?: (() => void) | undefined;
   hasNextPage: boolean;
   isFetchingNextPage: boolean;
   onLoadMore: () => void;

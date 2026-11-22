@@ -25,6 +25,12 @@ type SignupState = { step: 'email'; email: string } | { step: 'code'; email: str
 
 const STEP_NUMBER: Record<SignupState['step'], number> = { email: 1, code: 2, details: 3 };
 
+const STEP_NAME = {
+  email: 'auth.signup.stepNameAccount',
+  code: 'auth.signup.stepNameVerify',
+  details: 'auth.signup.stepNameBusiness',
+} as const;
+
 export const Register = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -136,7 +142,7 @@ export const Register = () => {
     <Card className="w-full p-surface space-y-stack-md shadow-xl">
         <AuthCardHeader
           headingRef={h1Ref}
-          progress={t('auth.signup.stepProgress', { current: STEP_NUMBER[state.step], total: TOTAL_STEPS })}
+          progress={t('auth.signup.stepProgress', { current: STEP_NUMBER[state.step], total: TOTAL_STEPS, name: t(STEP_NAME[state.step]) })}
           title={t(stepText.title)}
           subtitle={stepText.subtitle ? t(stepText.subtitle) : undefined}
         />

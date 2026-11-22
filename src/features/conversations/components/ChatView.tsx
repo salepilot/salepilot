@@ -42,31 +42,31 @@ interface ChatViewProps {
   onRetryMessage: (messageId: string) => void;
   isMutating: { taking: boolean; releasing: boolean; closing: boolean; sending: boolean };
   /** Respuestas rápidas del bot (las lee la ruta de la aplicación; esta feature no importa de otra). */
-  quickReplies?: readonly string[];
+  quickReplies?: readonly string[] | undefined;
   /** La lista con sus filtros: destino fijo de «Volver». */
   listHref: string;
   /** El título de la ficha recibe el foco al abrirla (lo gestiona la página). */
-  headingRef?: React.Ref<HTMLHeadingElement>;
+  headingRef?: React.Ref<HTMLHeadingElement> | undefined;
   /** Conversación anterior y siguiente de la lista filtrada; `undefined` si la conversación no consta en ella. */
-  neighbors?: { previousHref: string | null; nextHref: string | null };
+  neighbors?: { previousHref: string | null; nextHref: string | null } | undefined;
   /** Detalle real del contacto: la cabecera no duplica su ficha en un panel. */
   contactHref: string;
-  assignees?: components['schemas']['TeamMember'][];
-  assigneesError?: Error | null;
-  isLoadingAssignees?: boolean;
-  onRetryAssignees?: () => void;
-  onAssign?: (assigneeId: string | null) => void;
-  canManageAssignment?: boolean;
-  isAssigning?: boolean;
+  assignees?: components['schemas']['TeamMember'][] | undefined;
+  assigneesError?: Error | null | undefined;
+  isLoadingAssignees?: boolean | undefined;
+  onRetryAssignees?: (() => void) | undefined;
+  onAssign?: ((assigneeId: string | null) => void) | undefined;
+  canManageAssignment?: boolean | undefined;
+  isAssigning?: boolean | undefined;
   /** Abre el diálogo de devolución de llamada en un traspaso diferido. */
-  onRequestCallback?: () => void;
+  onRequestCallback?: (() => void) | undefined;
   /** Oportunidad del pipeline de esta conversación (solo con la función `crm.pipeline`); `null` si no la hay. */
-  opportunity?: OpportunityDto | null;
+  opportunity?: OpportunityDto | null | undefined;
   /** Hay función `crm.pipeline` en el plan: la entrada del rail y la hoja se muestran. */
-  showOpportunity?: boolean;
-  isLoadingOpportunity?: boolean;
-  opportunityError?: Error | null;
-  onRetryOpportunity?: () => void;
+  showOpportunity?: boolean | undefined;
+  isLoadingOpportunity?: boolean | undefined;
+  opportunityError?: Error | null | undefined;
+  onRetryOpportunity?: (() => void) | undefined;
 }
 
 export const ChatView: React.FC<ChatViewProps> = ({

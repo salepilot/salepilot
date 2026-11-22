@@ -199,7 +199,23 @@ const createMockAttestation = (): PasskeyAttestationCredential => {
 const isCancellation = (error: unknown): boolean =>
   typeof DOMException !== 'undefined' && error instanceof DOMException && (error.name === 'NotAllowedError' || error.name === 'AbortError');
 
-async function requestAssertion(publicKey: PasskeyPublicKeyOptions): Promise<PasskeyCredential> {
+/** Opciones de la ceremonia de acceso: `conditional` ofrece la passkey desde el campo de correo sin diálogo previo. */
+export interface PasskeyAssertionOptions {
+  mediation?: 'conditional';
+  signal?: AbortSignal;
+}
+
+/** Autocompletado condicional (WebAuthn): el navegador ofrece la passkey en el campo con autocomplete="… webauthn". */
+export const isConditionalPasskeySupported = async (): Promise<boolean> => {
+  if (isMockingEnabled || !isPasskeySupported()) return false;
+  try {
+    return (await PublicKeyCredential.isConditionalMediationAvailable?.()) === true;
+  } catch {
+    return false;
+  }
+};
+
+async function requestAssertion(publicKey: PasskeyPublicKeyOptions, options: PasskeyAssertionOptions = {}): Promise<PasskeyCredential> {
   if (typeof navigator === 'undefined' || typeof navigator.credentials?.get !== 'function') {
     throw new PasskeyError('unsupported');
   }
@@ -207,6 +223,8 @@ async function requestAssertion(publicKey: PasskeyPublicKeyOptions): Promise<Pas
   try {
     const credential = await navigator.credentials.get({
       publicKey: toRequestOptions(publicKey),
+      ...(options.mediation ? { mediation: options.mediation } : {}),
+      ...(options.signal ? { signal: options.signal } : {}),
     });
     if (!(credential instanceof PublicKeyCredential)) throw new PasskeyError('failed');
     return serializeCredential(credential);
@@ -217,14 +235,14 @@ async function requestAssertion(publicKey: PasskeyPublicKeyOptions): Promise<Pas
 }
 
 /** Flujo completo: opciones del servidor, ceremonia WebAuthn y verificación de la aserción. */
-export const authenticateWithPasskey = async (): Promise<components['schemas']['AuthSession']> => {
+export const authenticateWithPasskey = async (options: PasskeyAssertionOptions = {}): Promise<components['schemas']['AuthSession']> => {
   if (!isPasskeySupported()) throw new PasskeyError('unsupported');
 
   const optionsResponse = await apiClient.POST('/auth/passkey/options', { body: {} });
   if (optionsResponse.error || !optionsResponse.data) throw new PasskeyError('failed');
 
   const { challengeId, publicKey } = optionsResponse.data;
-  const credential = isMockingEnabled ? createMockCredential() : await requestAssertion(publicKey);
+  const credential = isMockingEnabled ? createMockCredential() : await requestAssertion(publicKey, options);
 
   const verifyResponse = await apiClient.POST('/auth/passkey/verify', {
     body: { challengeId, credential },

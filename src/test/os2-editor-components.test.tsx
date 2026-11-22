@@ -17,6 +17,7 @@ import {
   type StoreAppearanceImage,
   type TemplateDocument,
 } from '@/shared/storefront-theme';
+import { expectDefined } from './expectDefined';
 
 const image = (patch: Partial<StoreAppearanceImage> = {}): StoreAppearanceImage => ({
   url: 'https://cdn.ejemplo.co/imagen.webp',
@@ -89,10 +90,10 @@ const SchemaFormHarness: React.FC<SchemaFormHarnessProps> = ({ initial = {}, onC
 const socialDocument = (): { template: TemplateDocument; sectionId: string } => {
   const base = addSection(
     { schemaVersion: 1, page: 'home', order: [], sections: {} },
-    SECTION_SCHEMAS.social_media,
+    expectDefined(SECTION_SCHEMAS.social_media),
   );
   const sectionId = base.order[0] ?? '';
-  const definition = SECTION_SCHEMAS.social_media.blocks?.[0];
+  const definition = expectDefined(SECTION_SCHEMAS.social_media).blocks?.[0];
   const template = definition ? addBlock(base, sectionId, definition) : base;
   return { template, sectionId };
 };
@@ -114,7 +115,7 @@ const SectionEditorHarness: React.FC<SectionEditorHarnessProps> = ({ initial, se
         template={template}
         sectionId={sectionId}
         section={current}
-        schema={SECTION_SCHEMAS.social_media}
+        schema={expectDefined(SECTION_SCHEMAS.social_media)}
         issues={[]}
         disabled={false}
         onChange={setTemplate}
@@ -250,7 +251,7 @@ describe('SchemaForm: controles generados desde el schema', () => {
 describe('SectionEditor: redes sociales, bloques y JSON', () => {
   it('edita los ajustes de social_media y los campos de un bloque', () => {
     const { template, sectionId } = socialDocument();
-    render(<SectionEditorHarness initial={template} sectionId={sectionId} section={template.sections[sectionId]} />);
+    render(<SectionEditorHarness initial={template} sectionId={sectionId} section={expectDefined(template.sections[sectionId])} />);
 
     expect(screen.getByRole('heading', { level: 4, name: 'Redes sociales' })).toBeInTheDocument();
     expect(screen.getByLabelText('Título de la sección')).toHaveValue('');
@@ -274,7 +275,7 @@ describe('SectionEditor: redes sociales, bloques y JSON', () => {
 
   it('agrega, oculta, reordena y quita bloques con anuncios para lectores de pantalla', () => {
     const { template, sectionId } = socialDocument();
-    render(<SectionEditorHarness initial={template} sectionId={sectionId} section={template.sections[sectionId]} />);
+    render(<SectionEditorHarness initial={template} sectionId={sectionId} section={expectDefined(template.sections[sectionId])} />);
 
     expect(screen.getByText('Bloque 1: Red social')).toBeInTheDocument();
     expect(screen.getByText('Bloque 2: Red social')).toBeInTheDocument();
@@ -302,7 +303,7 @@ describe('SectionEditor: redes sociales, bloques y JSON', () => {
 
   it('valida el JSON de la instancia, conserva lo desconocido y permite descartar', () => {
     const { template, sectionId } = socialDocument();
-    render(<SectionEditorHarness initial={template} sectionId={sectionId} section={template.sections[sectionId]} />);
+    render(<SectionEditorHarness initial={template} sectionId={sectionId} section={expectDefined(template.sections[sectionId])} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Ver JSON' }));
     const textarea = screen.getByLabelText<HTMLTextAreaElement>('JSON de Redes sociales');
@@ -339,7 +340,7 @@ describe('SectionsPanel: estructura, teclado y aria-live', () => {
   const template = (): TemplateDocument =>
     documentWith({
       hero_1: blankSection('hero', { settings: { title: '', subtitle: '', image: null, ctaLabel: '', ctaTarget: 'catalog', variant: 'template' } }),
-      image_banner_1: createSectionInstance(SECTION_SCHEMAS.image_banner),
+      image_banner_1: createSectionInstance(expectDefined(SECTION_SCHEMAS.image_banner)),
     });
 
   it('reordena secciones con los botones de teclado y anuncia el resultado', () => {

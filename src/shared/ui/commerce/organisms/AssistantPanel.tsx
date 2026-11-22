@@ -8,13 +8,13 @@ interface AssistantPanelProps {
   isOpen: boolean;
   onClose: () => void;
   /** Nombre visible del asesor; si falta, se usa «Asesor de compras». */
-  title?: string;
+  title?: string | undefined;
   /** Línea bajo el título: negocio y aviso de que es un asistente de IA. */
-  subtitle?: string;
+  subtitle?: string | undefined;
   /** Avatar del asesor; si falta, se usa el icono del asistente. */
-  avatarUrl?: string | null;
-  avatarAlt?: string;
-  children?: React.ReactNode;
+  avatarUrl?: string | null | undefined;
+  avatarAlt?: string | undefined;
+  children?: React.ReactNode | undefined;
 }
 
 const PANEL_TITLE_ID = 'assistant-panel-title';

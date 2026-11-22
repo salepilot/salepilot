@@ -13,6 +13,7 @@ import {
   type TemplateDocument,
   type ValidateTemplateOptions,
 } from '@/shared/storefront-theme';
+import { expectDefined } from './expectDefined';
 
 const SAVE_OPTIONS: ValidateTemplateOptions = { allowLocalImages: true, allowBlobImages: false, requireAlt: true };
 
@@ -104,11 +105,11 @@ describe('Validación OS 2.0: plantilla de producto', () => {
     const descriptionId = document.order.find((id) => document.sections[id]?.type === 'product_description') ?? '';
     const relatedId = document.order.find((id) => document.sections[id]?.type === 'product_related') ?? '';
     document.sections[descriptionId] = {
-      ...document.sections[descriptionId],
+      ...expectDefined(document.sections[descriptionId]),
       settings: { heading: 'x'.repeat(81), showSpecifications: true },
     };
     document.sections[relatedId] = {
-      ...document.sections[relatedId],
+      ...expectDefined(document.sections[relatedId]),
       settings: { heading: '', limit: 99 },
     };
 
@@ -167,7 +168,7 @@ describe('Validación OS 2.0: plantilla de producto', () => {
     const document = withSection(productTemplate(), 'future_1', section('future_section', { custom: 'se conserva' }));
     const relatedId = document.order.find((id) => document.sections[id]?.type === 'product_related') ?? '';
     document.sections[relatedId] = {
-      ...document.sections[relatedId],
+      ...expectDefined(document.sections[relatedId]),
       settings: { heading: '', limit: 99 },
     };
 

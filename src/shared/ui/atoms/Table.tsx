@@ -88,7 +88,7 @@ export interface SortableTableHeadProps extends React.ThHTMLAttributes<HTMLTable
   /** Estado de la columna para `aria-sort`. */
   sort: 'ascending' | 'descending' | 'none';
   onToggle: () => void;
-  align?: 'left' | 'right';
+  align?: 'left' | 'right' | undefined;
 }
 
 /**

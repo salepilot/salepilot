@@ -164,7 +164,7 @@ export const toFormValues = (defaultVariantTitle: string, product?: CatalogProdu
 };
 
 /** `unset` envía `null` (quita el impuesto); la tarifa de un producto sin IVA es siempre 0. */
-const toTax = (values: ProductFormValues): CatalogProductInput['tax'] => {
+const toTax = (values: ProductFormValues): Exclude<CatalogProductInput['tax'], undefined> => {
   if (values.taxMode === TAX_MODE.unset) return null;
   if (values.taxMode === TAX_MODE.noVat) return { kind: 'iva', applies: false, ratePercentage: 0 };
   return { kind: 'iva', applies: true, ratePercentage: parseTaxRate(values.taxRate) ?? 0 };

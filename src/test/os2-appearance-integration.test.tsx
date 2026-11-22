@@ -23,6 +23,7 @@ import {
   type StoreAppearance,
 } from '@/shared/storefront-theme';
 import { TestDataRouter } from './TestDataRouter';
+import { expectDefined } from './expectDefined';
 
 vi.mock('@/shared/session', () => ({
   useSession: () => ({
@@ -189,7 +190,7 @@ describe('Integración OS 2.0: borrador, vista previa y publicación', () => {
     expect(document).toBeDefined();
     if (document?.templates.home) {
       document.templates.home.sections.hero_1 = {
-        ...document.templates.home.sections.hero_1,
+        ...expectDefined(document.templates.home.sections.hero_1),
         type: 'hero',
         enabled: true,
         settings: { ...document.templates.home.sections.hero_1?.settings, title: 'Título de la vista previa' },
@@ -265,7 +266,7 @@ describe('Integración OS 2.0: borrador, vista previa y publicación', () => {
     if (!home) throw new Error('La migración no creó la plantilla home');
     home.sections = {
       hero_1: {
-        ...home.sections.hero_1,
+        ...expectDefined(home.sections.hero_1),
         settings: { ...home.sections.hero_1?.settings, title: 'Portada desde el documento' },
       },
       future_1: {

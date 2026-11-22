@@ -42,28 +42,35 @@ export const PlanCard: React.FC<PlanCardProps> = ({ plan, isCurrent, changeEffec
       </div>
 
       <section aria-label={t('billing.limitsRegion', { plan: plan.name })} className="mt-6 space-y-4">
-        {limits.map(([metric, value]) => (
-          <p key={metric} className="flex items-center gap-2 text-sm text-[var(--color-text-muted)]">
-            <Icon name="Check" size={14} className="text-[var(--color-success-text)] shrink-0" />
-            <span>
-              {t(LIMIT_LABEL[metric])}: {formatNumber(value)}
-            </span>
-          </p>
-        ))}
+        {limits.map(([metric, value]) => {
+          const label = LIMIT_LABEL[metric];
+          if (!label) return null;
+          return (
+            <p key={metric} className="flex items-center gap-2 text-sm text-[var(--color-text-muted)]">
+              <Icon name="Check" size={14} className="text-[var(--color-success-text)] shrink-0" />
+              <span>
+                {t(label)}: {formatNumber(value)}
+              </span>
+            </p>
+          );
+        })}
       </section>
 
       <ul className="mt-6 space-y-2 text-sm text-[var(--color-text-muted)]">
-        {features.map(({ feature, included }) => (
+        {features.map(({ feature, included }) => {
+          const featureLabel = FEATURE_LABEL[feature];
+          return (
           <li key={feature} className={`flex items-center gap-2 ${included ? '' : 'opacity-70'}`}>
             {included ? (
               <Icon name="Check" size={14} className="text-[var(--color-success-text)] shrink-0" />
             ) : (
               <Icon name="Minus" size={14} className="shrink-0" />
             )}
-            <span>{t(FEATURE_LABEL[feature])}</span>
+            <span>{featureLabel ? t(featureLabel) : feature}</span>
             {!included && <span className="sr-only">{t('billing.featureNotIncluded')}</span>}
           </li>
-        ))}
+          );
+        })}
       </ul>
 
       {canManageBilling && changeEffect && (

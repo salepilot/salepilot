@@ -5,7 +5,7 @@ import type { MessageViewModel } from '../api/mappers';
 
 interface DeliveryStatusProps {
   status: MessageViewModel['status'];
-  onRetry?: () => void;
+  onRetry?: (() => void) | undefined;
 }
 
 export const DeliveryStatus: React.FC<DeliveryStatusProps> = ({ status, onRetry }) => {
