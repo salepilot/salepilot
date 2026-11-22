@@ -7,6 +7,7 @@ import { CONTACTS_QUERY_ROOT, EMPTY_CONVERSATION_ERROR, type LeadChannel } from 
 export interface CreateLeadInput {
   name: string;
   phone: string;
+  email?: string | undefined;
   channel: LeadChannel;
 }
 
@@ -17,8 +18,8 @@ export interface CreateLeadInput {
 export const useCreateLead = () => {
   const queryClient = useQueryClient();
   return useMutation<{ id: string; name: string; phone: string }, Error, CreateLeadInput>({
-    mutationFn: async ({ name, phone, channel }) => {
-      const { data } = await apiClient.POST('/contacts', { body: { fullName: name, phone, channel } });
+    mutationFn: async ({ name, phone, email, channel }) => {
+      const { data } = await apiClient.POST('/contacts', { body: { fullName: name, phone, ...(email ? { email } : {}), channel } });
       if (!data) throw new Error(EMPTY_CONVERSATION_ERROR);
       return { id: data.id, name: data.fullName, phone: data.phone };
     },

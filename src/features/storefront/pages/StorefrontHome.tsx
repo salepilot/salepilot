@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { storePath } from '@/shared/navigation';
+import { storePath, usePageTitle } from '@/shared/navigation';
 import { useProducts, useStoreConfig, useCategories, usePreviewMode } from '@/shared/commerce';
 import { ProductGrid } from '@/shared/ui/commerce/organisms/ProductGrid';
 import { ResultStates } from '@/shared/ui/commerce/organisms/ResultStates';
@@ -48,9 +48,7 @@ const SectionedStorefrontHome: React.FC<{ appearance: StoreAppearance }> = ({ ap
   const navigate = useNavigate();
 
   const configBusinessName = config?.businessName;
-  useEffect(() => {
-    document.title = `${t('storefront.home.heroTitle')} | ${configBusinessName || t('storefront.header.title')}`;
-  }, [configBusinessName, t]);
+  usePageTitle(`${t('storefront.home.heroTitle')} | ${configBusinessName || t('storefront.header.title')}`);
 
   // El h1 no existe mientras hay esqueleto: el foco llega cuando termina la carga, no con cada cambio de configuración.
   useEffect(() => {

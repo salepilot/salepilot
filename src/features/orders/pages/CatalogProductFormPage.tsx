@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import type { CatalogProductInput } from '@/shared/api';
-import { ApiError } from '@/shared/api';
-import { ErrorState, BackButton, DetailHeader, Icon, Skeleton, UnsavedChangesGuard } from '@/shared/ui';
+import { DetailStateView, classifyDetailState, DetailHeader, Skeleton, UnsavedChangesGuard } from '@/shared/ui';
 import { useRBAC } from '@/shared/entitlements';
 import { useTranslation } from '@/shared/i18n';
+import { usePageTitle } from '@/shared/navigation';
 import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
 import { useCatalogProduct, useCatalogTaxonomy, useSaveCatalogProduct } from '../api/useCatalogApi';
 import { CatalogProductForm } from '../components/CatalogProductForm';
@@ -32,9 +32,7 @@ export const CatalogProductFormPage = () => {
     if (!isLoading || !canEdit) headingRef.current?.focus({ preventScroll: true });
   }, [isLoading, canEdit]);
 
-  useEffect(() => {
-    document.title = `${t(isEdit ? 'catalog.modalEditTitle' : 'catalog.newProduct')} · ${t('common.appName')}`;
-  }, [isEdit, t]);
+  usePageTitle(`${t(isEdit ? 'catalog.modalEditTitle' : 'catalog.newProduct')} · ${t('common.appName')}`);
 
   const handleSave = async (product: CatalogProductInput) => {
     const saved = await saveProduct.mutateAsync({ ...(id ? { id } : {}), product });
@@ -48,14 +46,15 @@ export const CatalogProductFormPage = () => {
 
   if (!canEdit) {
     return (
-      <div className={`${PAGE_WIDTH_CLASSES.form} space-y-4`}>
-        <div role="alert" className="flex flex-col items-center gap-2 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)] p-8 text-center">
-          <Icon name="ShieldAlert" size={28} className="text-[var(--color-danger)]" />
-          <h1 ref={headingRef} tabIndex={-1} className="text-lg font-bold text-[var(--color-text)] outline-none">{t('catalog.noPermissionTitle')}</h1>
-          <p className="max-w-md text-sm text-[var(--color-text-muted)]">{t('catalog.noPermissionDesc')}</p>
-        </div>
-        <BackButton fallback={CATALOG_PATH} label={t('catalog.backToCatalog')} />
-      </div>
+      <DetailStateView
+        state="forbidden"
+        title={t('catalog.noPermissionTitle')}
+        message={t('catalog.noPermissionDesc')}
+        backFallback={CATALOG_PATH}
+        backLabel={t('catalog.backToCatalog')}
+        headingRef={headingRef}
+        className={PAGE_WIDTH_CLASSES.form}
+      />
     );
   }
 
@@ -70,23 +69,23 @@ export const CatalogProductFormPage = () => {
   }
 
   if (loadError || (isEdit && !productQuery.data)) {
-    const isNotFound = isEdit
-      && !productQuery.data
-      && productQuery.error instanceof ApiError
-      && productQuery.error.status === 404;
+    const state = classifyDetailState(loadError, !isEdit || Boolean(productQuery.data));
+    const isNotFound = state === 'notFound';
     return (
-      <div className={`${PAGE_WIDTH_CLASSES.form} space-y-4`}>
-        <h1 ref={headingRef} tabIndex={-1} className="text-xl font-bold text-[var(--color-text)] outline-none">
-          {t(isNotFound ? 'catalog.productNotFound' : 'catalog.productLoadError')}
-        </h1>
-        <ErrorState
-          error={loadError}
-          title={t(isNotFound ? 'catalog.productNotFound' : 'catalog.productLoadError')}
-          message={t(isNotFound ? 'catalog.productNotFoundDesc' : 'catalog.productLoadErrorDesc')}
-          {...(loadError && !isNotFound ? { onRetry: () => { void taxonomyQuery.refetch(); if (isEdit) void productQuery.refetch(); } } : {})}
-        />
-        <BackButton fallback={fallback} label={t('catalog.backToCatalog')} />
-      </div>
+      <DetailStateView
+        state={state}
+        title={t(isNotFound ? 'catalog.productNotFound' : 'catalog.productLoadError')}
+        message={t(isNotFound ? 'catalog.productNotFoundDesc' : 'catalog.productLoadErrorDesc')}
+        backFallback={fallback}
+        backLabel={t('catalog.backToCatalog')}
+        headingRef={headingRef}
+        error={loadError}
+        onRetry={() => {
+          void taxonomyQuery.refetch();
+          if (isEdit) void productQuery.refetch();
+        }}
+        className={PAGE_WIDTH_CLASSES.form}
+      />
     );
   }
 

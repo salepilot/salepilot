@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { storePath } from '@/shared/navigation';
+import { storePath, usePageTitle } from '@/shared/navigation';
 import { useParams } from 'react-router-dom';
 import { Button, EmptyState, ErrorState, Icon, Skeleton, TextLink } from '@/shared/ui';
 import { useStoreConfig } from '@/shared/commerce';
@@ -26,10 +26,10 @@ export const LegalPolicyPage: React.FC = () => {
   const policyKey = isPolicyKey(key) ? key : undefined;
   const title = policyKey ? t(POLICY_TITLE_KEYS[policyKey]) : t('storefront.legal.unavailableTitle');
 
+  usePageTitle(`${title} | ${config?.businessName || t('storefront.header.title')}`);
   useEffect(() => {
-    document.title = `${title} | ${config?.businessName || t('storefront.header.title')}`;
     h1Ref.current?.focus({ preventScroll: true });
-  }, [title, isLoading, config?.businessName, t]);
+  }, [title, isLoading]);
 
   if (!policyKey) {
     return (

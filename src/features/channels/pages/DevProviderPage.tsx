@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { z } from 'zod';
 import { Badge, Button, Card, FormField, Icon, Select } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
-import { panelPath, redirectToProvider } from '@/shared/navigation';
+import { panelPath, redirectToProvider, usePageTitle } from '@/shared/navigation';
 import { useDeleteChannel, useToggleChannel } from '../api/useChannels';
 import {
   CHANNEL_OPTIONS,
@@ -59,10 +59,10 @@ export const DevProviderPage: React.FC = () => {
   });
   const isBusy = toggleChannel.isPending || deleteChannel.isPending;
 
+  usePageTitle(`${t('settings.devProvider.title')} · ${t('common.appName')}`);
   useEffect(() => {
     headingRef.current?.focus({ preventScroll: true });
-    document.title = `${t('settings.devProvider.title')} · ${t('common.appName')}`;
-  }, [t]);
+  }, []);
 
   const backToChannels = (query: string) => redirectToProvider(`${panelPath.channels()}?${query}`);
 

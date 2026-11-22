@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { storePath } from '@/shared/navigation';
+import { storePath, usePageTitle } from '@/shared/navigation';
 import { Card, Icon, Skeleton, TextLink } from '@/shared/ui';
 import { useStoreConfig } from '@/shared/commerce';
 import {
@@ -38,10 +38,10 @@ export const LegalPoliciesPage: React.FC = () => {
   const version = policyVersionLabel(config);
   const updatedAt = formatUpdatedAt(config?.policiesUpdatedAt);
 
+  usePageTitle(`${t('storefront.legalHub.title')} | ${config?.businessName || t('storefront.header.title')}`);
   useEffect(() => {
-    document.title = `${t('storefront.legalHub.title')} | ${config?.businessName || t('storefront.header.title')}`;
     h1Ref.current?.focus({ preventScroll: true });
-  }, [config?.businessName, t]);
+  }, []);
 
   return (
     <div className={`${PAGE_WIDTH_CLASSES.form} space-y-8 py-8`}>

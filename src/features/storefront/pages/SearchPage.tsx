@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { storePath } from '@/shared/navigation';
+import { storePath, usePageTitle } from '@/shared/navigation';
 import { useNavigate } from 'react-router-dom';
 import { analytics } from '@/shared/analytics';
 import { STORE_EVENTS } from '@/shared/analytics/events.constants';
@@ -24,10 +24,10 @@ export const SearchPage: React.FC = () => {
   const hasQuery = q.trim().length > 0;
   const title = hasQuery ? t('storefront.search.title', { q }) : t('storefront.search.allTitle');
 
+  usePageTitle(hasQuery ? t('storefront.catalog.searchPageTitle', { q }) : t('storefront.search.allTitle'));
   useEffect(() => {
-    document.title = hasQuery ? t('storefront.catalog.searchPageTitle', { q }) : t('storefront.search.allTitle');
     if (hasQuery) analytics.track(STORE_EVENTS.search, { search_term: q });
-  }, [hasQuery, q, t]);
+  }, [hasQuery, q]);
 
   const handleSearch = (term: string) => {
     const next = term.trim();
@@ -36,7 +36,10 @@ export const SearchPage: React.FC = () => {
 
   const searchContent = (
     <div className="flex flex-col gap-6">
-      <SearchBox key={q} initialValue={q} onSearch={handleSearch} placeholder={t('storefront.header.searchPlaceholder')} />
+      {/* Desde `md` la única caja es la de la cabecera (refleja `q`); en móvil la página conserva la suya. */}
+      <div className="md:hidden">
+        <SearchBox key={q} initialValue={q} onSearch={handleSearch} placeholder={t('storefront.header.searchPlaceholder')} />
+      </div>
       <CatalogListingLayout
         title={title}
         loadingLabel={t('storefront.catalog.loadingSearch')}

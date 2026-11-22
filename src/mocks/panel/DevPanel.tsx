@@ -336,7 +336,7 @@ export const DevPanel = () => {
                         <Icon name={item.icon} size={13} />
                         {item.label}
                         {item.id === 'registro' && errorsInLog > 0 ? (
-                          <span className="rounded-full bg-[var(--color-danger)] px-1 text-[9px] font-bold text-white">
+                          <span className="rounded-full bg-[var(--color-danger)] px-1 text-[9px] font-bold text-[var(--color-text-inverse)]">
                             {errorsInLog}
                           </span>
                         ) : null}

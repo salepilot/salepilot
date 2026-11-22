@@ -1,13 +1,14 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { RouterProvider, createMemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
 import { db } from '@/mocks/db';
 import { ContactDetail, CreateContactPage } from '@/features/contacts';
 import { can, type UserRole } from '@/shared/permissions';
+import { ToastProvider } from '@/shared/ui';
 
 const auth = vi.hoisted(() => ({ role: 'owner' as UserRole }));
 
@@ -23,12 +24,18 @@ const makeClient = () => new QueryClient({ defaultOptions: { queries: { retry: f
 const renderAt = (path: string) =>
   render(
     <QueryClientProvider client={makeClient()}>
-      <MemoryRouter initialEntries={[path]}>
-        <Routes>
-          <Route path="/contacts/new" element={<CreateContactPage />} />
-          <Route path="/contacts/:id" element={<ContactDetail />} />
-        </Routes>
-      </MemoryRouter>
+      <ToastProvider>
+        {/* El formulario compartido usa la guarda de cambios, que exige un enrutador de datos. */}
+        <RouterProvider
+          router={createMemoryRouter(
+            [
+              { path: '/contacts/new', element: <CreateContactPage /> },
+              { path: '/contacts/:id', element: <ContactDetail /> },
+            ],
+            { initialEntries: [path] },
+          )}
+        />
+      </ToastProvider>
     </QueryClientProvider>,
   );
 
@@ -45,7 +52,7 @@ describe('Contactos: alta en página', { timeout: 20_000 }, () => {
     fireEvent.change(screen.getByLabelText(/nombre completo/i), { target: { value: 'Cliente Nuevo' } });
     fireEvent.change(screen.getByLabelText(/^teléfono/i), { target: { value: '+573001112233' } });
     fireEvent.change(screen.getByLabelText(/correo electrónico/i), { target: { value: 'nuevo@ejemplo.co' } });
-    fireEvent.click(screen.getByRole('button', { name: /crear contacto/i }));
+    fireEvent.click(screen.getByRole('button', { name: /registrar contacto/i }));
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Cliente Nuevo' })).toBeInTheDocument();
     await waitFor(() => expect(db.contacts.some((contact) => contact.fullName === 'Cliente Nuevo')).toBe(true));
@@ -61,7 +68,7 @@ describe('Contactos: alta en página', { timeout: 20_000 }, () => {
 
     fireEvent.change(await screen.findByLabelText(/nombre completo/i), { target: { value: 'Cliente Nuevo' } });
     fireEvent.change(screen.getByLabelText(/^teléfono/i), { target: { value: '+573001112233' } });
-    fireEvent.click(screen.getByRole('button', { name: /crear contacto/i }));
+    fireEvent.click(screen.getByRole('button', { name: /registrar contacto/i }));
 
     expect(await screen.findByText(/ya existe un contacto con ese teléfono/i)).toBeInTheDocument();
   });
@@ -71,6 +78,6 @@ describe('Contactos: alta en página', { timeout: 20_000 }, () => {
     renderAt('/contacts/new');
 
     expect(await screen.findByRole('heading', { level: 1, name: /no tienes permiso para crear contactos/i })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /crear contacto/i })).toBeNull();
+    expect(screen.queryByRole('button', { name: /registrar contacto/i })).toBeNull();
   });
 });

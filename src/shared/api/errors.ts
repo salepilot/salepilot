@@ -1,8 +1,7 @@
-import { ApiError } from './client';
+import { getRequestId } from '@salepilot/ui/errors';
 
-/** Id de solicitud del servidor para soporte; undefined si el error no vino de la API. */
-export const getRequestId = (error: unknown): string | undefined =>
-  error instanceof ApiError ? error.requestId : undefined;
+/** `getRequestId`, `classifyError` y `retryAfterOf` viven en packages/ui con `ApiError` (R10-CP-06). */
+export { classifyError, getRequestId, retryAfterOf, type ErrorKind } from '@salepilot/ui/errors';
 
 /** Añade el id de solicitud al mensaje cuando existe; `label` ya viene traducido (p. ej. "ID de solicitud"). */
 export const withRequestId = (message: string, error: unknown, label: string): string => {

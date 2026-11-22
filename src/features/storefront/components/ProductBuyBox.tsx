@@ -36,6 +36,8 @@ export interface ProductBuyBoxProps {
   previousPriceMoney: Money | undefined;
   isAvailable: boolean;
   hasVariants: boolean;
+  /** `StoreConfig.taxIncluded`: solo se afirma «IVA incluido» cuando el servidor lo declara. */
+  taxIncluded: boolean;
   selectedVariantId: string | undefined;
   variantError: string | null;
   assistantConversationId: string | null;
@@ -64,6 +66,7 @@ export const ProductBuyBox: React.FC<ProductBuyBoxProps> = ({
   previousPriceMoney,
   isAvailable,
   hasVariants,
+  taxIncluded,
   selectedVariantId,
   variantError,
   assistantConversationId,
@@ -110,7 +113,7 @@ export const ProductBuyBox: React.FC<ProductBuyBoxProps> = ({
           <PriceBlock
             price={currentPriceMoney}
             originalPrice={previousPriceMoney}
-            showTaxes={true}
+            showTaxes={taxIncluded}
           />
 
           {/* Availability */}

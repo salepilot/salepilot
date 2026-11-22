@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 
 const SRC = join(process.cwd(), 'src');
 const FEATURES = join(SRC, 'features');
@@ -74,6 +74,15 @@ describe('Arquitectura: app → features → shared', () => {
     const offenders = listFiles(join(SRC, 'features'))
       .filter((file) => /from '@\/app\/router\/paths'/.test(readFileSync(file, 'utf8')))
       .map((file) => relative(SRC, file));
+    expect(offenders).toEqual([]);
+  });
+
+  it('solo usePageTitle y useRouteFocusAndTitle asignan document.title (R10-LS-12)', () => {
+    const allowed = new Set(['shared/navigation/usePageTitle.ts', 'app/hooks/useRouteFocusAndTitle.ts']);
+    const offenders = listFiles(SRC)
+      .map((file) => relative(SRC, file).split(sep).join('/'))
+      .filter((rel) => !rel.startsWith('test/') && !rel.includes('__tests__/') && !allowed.has(rel))
+      .filter((rel) => /^[ \t]*(?![*/]).*\bdocument\.title\s*=[^=]/m.test(readFileSync(join(SRC, rel), 'utf8')));
     expect(offenders).toEqual([]);
   });
 });

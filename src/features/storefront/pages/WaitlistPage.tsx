@@ -6,7 +6,7 @@ import { AlertBanner, Button, Card, Dialog, ErrorState, Icon, Skeleton } from '@
 import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
 import { formatTime, formatWhen } from '@/shared/commerce/bookingTime';
-import { storePath } from '@/shared/navigation';
+import { storePath, usePageTitle } from '@/shared/navigation';
 import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
 import {
   useAcceptWaitlistOffer,
@@ -65,10 +65,10 @@ export const WaitlistPage: React.FC = () => {
   const accept = useAcceptWaitlistOffer(id);
   const leave = useCancelWaitlistEntry(id);
 
+  usePageTitle(t('storefront.waitlistPage.title'));
   useEffect(() => {
-    document.title = t('storefront.waitlistPage.title');
     h1Ref.current?.focus({ preventScroll: true });
-  }, [entry, t]);
+  }, [entry]);
 
   const containerClass = `${PAGE_WIDTH_CLASSES.narrow} py-6 sm:py-8`;
 

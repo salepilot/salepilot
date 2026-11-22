@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { useTranslation } from '@/shared/i18n';
+import { usePageTitle } from '@/shared/navigation';
 import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
 import { useFeature, useRBAC } from '@/shared/entitlements';
 import { ApiError, withRequestId } from '@/shared/api';
-import { Dialog, Button, DetailHeader, ErrorState, useToast, Icon } from '@/shared/ui';
+import { Dialog, Button, DetailStateView, classifyDetailState, useToast, type DetailStateKind, Icon } from '@/shared/ui';
 import { can } from '@/shared/permissions';
 import { CallbackRequestDialog, ConversationDetailSkeleton, ChatView } from '../components';
 import { useConversationFilters } from '../hooks';
@@ -22,8 +23,8 @@ import {
 } from '../api/useConversationMutations';
 import { CONVERSATIONS_PATH, contactPath, conversationPath } from '../api/conversations.constants';
 
-const HTTP_NOT_FOUND = 404;
 const HTTP_FORBIDDEN = 403;
+const FORBIDDEN_STATE: DetailStateKind = 'forbidden';
 
 /** Ficha de la conversación como página propia (Page-level Master-Detail): `/conversations/:id`. */
 export interface ConversationDetailProps {
@@ -87,12 +88,12 @@ export const ConversationDetail: React.FC<ConversationDetailProps> = ({ quickRep
   }, [conversationId]);
 
   const contactName = conversation?.contactName;
-  useEffect(() => {
-    // Título propio también en carga y error (sin nombre aún, el de la sección).
-    document.title = contactName
+  // Título propio también en carga y error (sin nombre aún, el de la sección).
+  usePageTitle(
+    contactName
       ? t('conversations.detail.documentTitle', { name: contactName, app: t('common.appName') })
-      : t('conversations.documentTitle', { app: t('common.appName') });
-  }, [contactName, t]);
+      : t('conversations.documentTitle', { app: t('common.appName') })
+  );
 
   const backHref = `${CONVERSATIONS_PATH}${search}`;
   const reportError = (error: unknown) => {
@@ -158,24 +159,20 @@ export const ConversationDetail: React.FC<ConversationDetailProps> = ({ quickRep
   }
 
   if (!conversation) {
-    const status = detailQuery.error instanceof ApiError ? detailQuery.error.status : undefined;
-    const isNotFound = status === HTTP_NOT_FOUND;
-    const isForbidden = status === HTTP_FORBIDDEN;
-    const title = isNotFound
-      ? t('conversations.detail.notFound')
-      : isForbidden
-        ? t('conversations.detail.forbidden')
-        : t('conversations.detail.loadError');
+    const forbidden = detailQuery.error instanceof ApiError && detailQuery.error.status === HTTP_FORBIDDEN;
+    const state = forbidden ? FORBIDDEN_STATE : classifyDetailState(detailQuery.error, false);
     return (
-      <div className={`${PAGE_WIDTH_CLASSES.wide} space-y-4`}>
-        <DetailHeader title={title} headingRef={headingRef} backFallback={CONVERSATIONS_PATH} backLabel={t('conversations.detail.backAria')} />
-        <ErrorState
-          error={detailQuery.error}
-          {...(isNotFound ? { title: t('errors.notFound') } : {})}
-          message={isNotFound ? t('conversations.detail.notFoundDesc') : t('conversations.detail.loadErrorDesc')}
-          {...(!isNotFound && !isForbidden ? { onRetry: () => void detailQuery.refetch() } : {})}
-        />
-      </div>
+      <DetailStateView
+        state={state}
+        title={state === 'notFound' ? t('conversations.detail.notFound') : forbidden ? t('conversations.detail.forbidden') : t('conversations.detail.loadError')}
+        message={state === 'notFound' ? t('conversations.detail.notFoundDesc') : t('conversations.detail.loadErrorDesc')}
+        backFallback={CONVERSATIONS_PATH}
+        backLabel={t('conversations.detail.backAria')}
+        headingRef={headingRef}
+        error={detailQuery.error}
+        onRetry={() => void detailQuery.refetch()}
+        className={PAGE_WIDTH_CLASSES.wide}
+      />
     );
   }
 

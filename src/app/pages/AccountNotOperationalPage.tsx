@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useTranslation } from '@/shared/i18n';
+import { usePageTitle } from '@/shared/navigation';
 import { BrandLogo, Button, Card, Icon, TextLink } from '@/shared/ui';
 import { ACCOUNT_SUPPORT_EMAIL } from './accountNotOperational.constants';
 
@@ -19,10 +20,10 @@ export const AccountNotOperationalPage = ({ requestId, onRetry, onLogout }: Acco
   const { t } = useTranslation();
   const headingRef = useRef<HTMLHeadingElement>(null);
 
+  usePageTitle(t('accountNotOperational.title'));
   useEffect(() => {
-    document.title = t('accountNotOperational.title');
     headingRef.current?.focus({ preventScroll: true });
-  }, [t]);
+  }, []);
 
   return (
     <div className="flex min-h-[100dvh] items-center justify-center bg-[var(--color-surface-subtle)] p-4 safe-padding-bottom">

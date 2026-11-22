@@ -1,18 +1,2 @@
-import { useSyncExternalStore } from 'react';
-
-const subscribe = (onChange: () => void): (() => void) => {
-  window.addEventListener('online', onChange);
-  window.addEventListener('offline', onChange);
-  return () => {
-    window.removeEventListener('online', onChange);
-    window.removeEventListener('offline', onChange);
-  };
-};
-
-/** true si el navegador reporta conexión. En servidor se asume conectado. */
-export const useOnlineStatus = (): boolean =>
-  useSyncExternalStore(
-    subscribe,
-    () => navigator.onLine,
-    () => true,
-  );
+/** Hook compartido con apps/admin: vive en packages/ui (R10-CP-06). */
+export * from '@salepilot/ui/hooks/useOnlineStatus';

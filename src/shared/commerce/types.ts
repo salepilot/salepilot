@@ -71,6 +71,9 @@ export type ProductSummary = {
   imageUrl: string;
   /** Servicio con la reserva activa: la tarjeta ofrece «Reservar» en lugar de «Agregar». */
   isBookable?: boolean | undefined;
+  /** El producto tiene opciones (talla, color…): la tarjeta lleva a la ficha en lugar de agregar directo. */
+  hasVariants?: boolean | undefined;
+  requiresVariantSelection?: boolean | undefined;
 };
 
 export type Cart = {

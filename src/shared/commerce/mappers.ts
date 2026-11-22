@@ -21,6 +21,8 @@ export const mapProductSummary = (dto: StoreProductSummary): ProductSummary => (
   isAvailable: dto.isAvailable,
   imageUrl: dto.imageUrl,
   isBookable: dto.isBookable ?? false,
+  hasVariants: dto.hasVariants ?? false,
+  requiresVariantSelection: dto.requiresVariantSelection ?? false,
 });
 
 type ContractImage = StoreProductDetail['images'][number];

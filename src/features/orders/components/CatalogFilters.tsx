@@ -1,13 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React from 'react';
 import type { CatalogCollection, CatalogCategory } from '@/shared/api';
-import { useDebounce, useMediaQuery } from '@/shared/hooks';
+import { useMediaQuery, useSearchDraft } from '@/shared/hooks';
 import { useTranslation } from '@/shared/i18n';
 import { Button, FilterSheet, Icon, Input, Select, type FilterSheetChip } from '@/shared/ui';
 import { DESKTOP_FILTERS_MEDIA_QUERY, RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { CATALOG_CHIP_KEYS, CATALOG_PRODUCT_STATUS } from '../api/catalog.constants';
-
-/** Espera antes de consultar al servidor mientras se escribe. */
-const SEARCH_DEBOUNCE_MS = 300;
 
 interface CatalogFiltersProps {
   search: string;
@@ -40,28 +37,10 @@ export const CatalogFilters: React.FC<CatalogFiltersProps> = ({
 }) => {
   const { t } = useTranslation();
   const isDesktop = useMediaQuery(DESKTOP_FILTERS_MEDIA_QUERY);
-  const [draft, setDraft] = useState(search);
-  const debouncedDraft = useDebounce(draft, SEARCH_DEBOUNCE_MS);
-  /** Último valor que esta barra escribió en la URL: distingue «mis cambios» de «atrás/limpiar». */
-  const pushed = useRef(search);
-
-  useEffect(() => {
-    if (debouncedDraft === pushed.current) return;
-    pushed.current = debouncedDraft;
-    onSearch(debouncedDraft);
-    // onSearch solo reescribe la URL; el efecto debe reaccionar al texto con espera.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedDraft]);
-
-  useEffect(() => {
-    if (search === pushed.current) return;
-    pushed.current = search;
-    setDraft(search);
-  }, [search]);
+  const { draft, setDraft, reset } = useSearchDraft(search, onSearch);
 
   const clearAll = () => {
-    setDraft('');
-    pushed.current = '';
+    reset();
     onClear();
   };
 

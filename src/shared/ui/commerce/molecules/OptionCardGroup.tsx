@@ -75,7 +75,7 @@ export const OptionCardGroup: React.FC<OptionCardGroupProps> = ({
                 </span>
               )}
               {isGallery && (
-                <span aria-hidden="true" className="absolute right-3 top-1/2 hidden -translate-y-1/2 h-6 w-6 items-center justify-center rounded-full bg-[var(--color-primary)] text-white group-has-[:checked]:flex">
+                <span aria-hidden="true" className="absolute right-3 top-1/2 hidden -translate-y-1/2 h-6 w-6 items-center justify-center rounded-full bg-[var(--color-primary)] text-[var(--color-primary-contrast)] group-has-[:checked]:flex">
                   <Icon name="Check" size={14} />
                 </span>
               )}

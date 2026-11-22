@@ -305,7 +305,7 @@ describe('Sesión 12C - Criterios de Aceptación de Tienda', () => {
         <ProductCard product={productWithVariants} />
       </TestWrapper>
     );
-    expect(screen.getByText('Ver opciones')).toBeDefined();
+    expect(screen.getByText('Elegir opciones')).toBeDefined();
   });
 
   it('13 & 14. Accesibilidad (aria-live, h1 focus) y emisión de analítica sin PII', async () => {

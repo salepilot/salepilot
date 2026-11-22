@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { panelPath } from '@/shared/navigation';
+import { panelPath, usePageTitle } from '@/shared/navigation';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useRBAC } from '@/shared/entitlements';
 import { Card, Button, Badge, Skeleton, Icon, DetailHeader, DetailStateView, classifyDetailState, LinkButton, MoneyText } from '@/shared/ui';
@@ -31,10 +31,7 @@ export const ContactDetail: React.FC = () => {
   }, [contact?.id]);
 
   /** Título propio por contacto: la ruta dinámica no está en el mapa de títulos. */
-  useEffect(() => {
-    if (!contact?.name) return;
-    document.title = t('contacts.detail.documentTitle', { name: contact.name, app: t('common.appName') });
-  }, [contact?.name, t]);
+  usePageTitle(contact?.name ? t('contacts.detail.documentTitle', { name: contact.name, app: t('common.appName') }) : null);
 
   if (isLoading) {
     return (

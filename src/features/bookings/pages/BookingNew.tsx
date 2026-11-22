@@ -10,7 +10,7 @@ import { useTranslation } from '@/shared/i18n';
 import { addDaysToKey, formatWhen, todayKey } from '@/shared/commerce/bookingTime';
 import { BOOKING_EMAIL, BOOKING_NOTES_MAX, isValidBookingPhone, normalizePhone } from '@/shared/commerce/bookingCustomer';
 import { BOOKING_PAYMENT_MODE_LABEL } from '@/shared/commerce/bookingLabels';
-import { panelPath } from '@/shared/navigation';
+import { panelPath, usePageTitle } from '@/shared/navigation';
 import { QuantityStepper } from '@/shared/ui/commerce/molecules/QuantityStepper';
 import { BookingSlotPicker } from '@/shared/ui/commerce/organisms/BookingSlotPicker';
 import { PAGE_WIDTH_CLASSES, RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
@@ -80,10 +80,10 @@ export const BookingNew: React.FC = () => {
     excludeBookingId: null,
   });
 
+  usePageTitle(t('bookingsNew.documentTitle', { app: t('common.appName') }));
   useEffect(() => {
-    document.title = t('bookingsNew.documentTitle', { app: t('common.appName') });
     heading?.focus({ preventScroll: true });
-  }, [heading, t]);
+  }, [heading]);
 
   useEffect(() => {
     if (createdId) navigate(panelPath.booking(createdId));

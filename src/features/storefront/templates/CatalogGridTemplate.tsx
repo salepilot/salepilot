@@ -1,5 +1,5 @@
-import React, { useEffect } from 'react';
-import { storePath } from '@/shared/navigation';
+import React from 'react';
+import { storePath, usePageTitle } from '@/shared/navigation';
 import { useCategories, useStoreConfig } from '@/shared/commerce';
 import { CatalogListingLayout } from '@/shared/ui/commerce/templates/CatalogListingLayout';
 import type { FilterFacet } from '@/shared/ui/commerce/organisms/FiltersPanel';
@@ -44,9 +44,7 @@ export const CatalogGridTemplate: React.FC = () => {
         ]
       : listing.facets;
 
-  useEffect(() => {
-    document.title = `${title} | ${config?.businessName || t('storefront.header.title')}`;
-  }, [config?.businessName, t, title]);
+  usePageTitle(`${title} | ${config?.businessName || t('storefront.header.title')}`);
 
   const renderSection: Partial<Record<StoreSectionKey, () => React.ReactNode>> = {
     featured: () => (

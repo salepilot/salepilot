@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { storePath, STORE_ROUTE, useHistoryScrollRestoration } from '@/shared/navigation';
+import { storePath, STORE_ROUTE, STORE_QUERY_PARAM, useHistoryScrollRestoration } from '@/shared/navigation';
 import { useStoreConfig, useCategories, useCart, usePreviewMode } from '@/shared/commerce';
 import { ApiError } from '@/shared/api';
 import { STORE_SUSPENDED_CODE } from '@/shared/api/client';
@@ -11,7 +11,7 @@ import { StoreFooter } from '@/shared/ui/commerce/organisms/StoreFooter';
 import { StoreAnnouncementBar } from '@/shared/ui/commerce/molecules/StoreAnnouncementBar';
 import { StoreHeader } from '@/shared/ui/commerce/organisms/StoreHeader';
 import { CookieConsentManager } from '@/shared/consent/CookieConsentManager';
-import { Link, matchPath, useLocation, useMatch, useNavigate, Outlet } from 'react-router-dom';
+import { Link, matchPath, useLocation, useMatch, useNavigate, useSearchParams, Outlet } from 'react-router-dom';
 import { ErrorState } from '@/shared/ui';
 import { StoreCheckoutHeader } from './StoreCheckoutHeader';
 import { APP_CONTAINER_CLASSES } from '@/shared/ui/responsive.constants';
@@ -23,9 +23,11 @@ interface StorefrontRootProps {
   /** Entrada del asistente en la cabecera: la aporta la capa de aplicación. */
   /** Panel del asistente: la aporta la capa de aplicación. */
   assistantSlot?: React.ReactNode;
+  /** Aísla los fallos de la ruta dentro del marco (cabecera y pie se conservan): la aporta la capa de aplicación. */
+  routeBoundary?: React.ComponentType<{ children: React.ReactNode }>;
 }
 
-export const StorefrontRoot: React.FC<StorefrontRootProps> = ({ children, assistantSlot }) => {
+export const StorefrontRoot: React.FC<StorefrontRootProps> = ({ children, assistantSlot, routeBoundary: RouteBoundary }) => {
   const { t } = useTranslation();
   const { data: config, error: configError, refetch: refetchConfig } = useStoreConfig();
   const { data: categories = [] } = useCategories();
@@ -33,6 +35,10 @@ export const StorefrontRoot: React.FC<StorefrontRootProps> = ({ children, assist
   const navigate = useNavigate();
   const isPreview = usePreviewMode();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
+  // La cabecera refleja `q` solo en la página de búsqueda; en otras rutas el campo arranca vacío.
+  const isSearch = Boolean(matchPath(`/${STORE_ROUTE.search}`, location.pathname));
+  const searchQuery = isSearch ? (searchParams.get(STORE_QUERY_PARAM) ?? '') : '';
   const isCheckout = Boolean(matchPath(`/${STORE_ROUTE.checkout}`, location.pathname));
   useHistoryScrollRestoration();
   // Color, tipografía y radio de la apariencia publicada: se fijan solo en el raíz de la tienda.
@@ -84,6 +90,7 @@ export const StorefrontRoot: React.FC<StorefrontRootProps> = ({ children, assist
             {...(config?.policies?.shipping ? { shippingNotice: firstParagraph(config.policies.shipping) } : {})}
             shippingPolicyHref={policyPath('shipping')}
             shippingRegionLabel={t('storefront.header.shippingRegion')}
+            searchQuery={searchQuery}
             onHome={() => navigate(storePath.home())}
             onOpenSearch={() => navigate(storePath.search())}
             onSearch={(q) => navigate(storePath.search(q))}
@@ -111,7 +118,7 @@ export const StorefrontRoot: React.FC<StorefrontRootProps> = ({ children, assist
           tabIndex={-1}
           className={`${APP_CONTAINER_CLASSES} flex-1 pt-8 pb-28 focus:outline-none`}
         >
-          {children || <Outlet />}
+          {RouteBoundary ? <RouteBoundary>{children || <Outlet />}</RouteBoundary> : children || <Outlet />}
         </main>
 
         {/* Asistente: no se muestra dentro del checkout para no sacar a la persona del pago. */}

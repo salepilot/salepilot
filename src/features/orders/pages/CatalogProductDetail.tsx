@@ -19,6 +19,7 @@ import {
 import { PAGE_WIDTH_CLASSES, RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { useRBAC } from '@/shared/entitlements';
 import { useTranslation, formatDate } from '@/shared/i18n';
+import { usePageTitle } from '@/shared/navigation';
 import {
   useAdjustCatalogInventory,
   useCatalogProduct,
@@ -57,10 +58,7 @@ export const CatalogProductDetail = () => {
     if (product) headingRef.current?.focus({ preventScroll: true });
   }, [product]);
 
-  useEffect(() => {
-    if (!product?.title) return;
-    document.title = t('catalog.detailDocumentTitle', { name: product.title, app: t('common.appName') });
-  }, [product?.title, t]);
+  usePageTitle(product?.title ? t('catalog.detailDocumentTitle', { name: product.title, app: t('common.appName') }) : null);
 
   const handleInventoryAdjustment = async (variantId: string, delta: number, reason: string) => {
     if (!product) return;

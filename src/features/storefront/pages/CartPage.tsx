@@ -341,7 +341,7 @@ const CartBody: React.FC = () => {
           <CartSummary
             subtotal={subtotalMoney}
             total={totalMoney}
-            taxIncluded={true}
+            taxIncluded={config?.taxIncluded === true}
             onCheckout={handleGoToCheckout}
             isProcessing={isProcessingCheckout}
             checkoutBlockedReason={blockedReason}

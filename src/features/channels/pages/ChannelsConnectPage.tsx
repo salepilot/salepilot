@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { DetailHeader, Card } from '@/shared/ui';
+import { DetailHeader, DetailStateView, Card } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
 import { useSession } from '@/shared/session';
+import { usePageTitle } from '@/shared/navigation';
 import { can } from '@/shared/permissions';
 import { ConnectChannelBody } from '../components/ConnectChannelDialog';
 import { ConnectIntegrationBody } from '../components/ConnectIntegrationDialog';
@@ -24,16 +25,22 @@ export const ChannelsConnectPage = () => {
   const canManage = can(user?.role, 'channels:write');
   const backPath = isIntegrations ? `${CHANNELS_PATH}?${CHANNEL_TAB_PARAM}=${CHANNEL_TABS.integrations}` : CHANNELS_PATH;
 
+  usePageTitle(`${t(isIntegrations ? 'settings.connect.integrationTitle' : 'settings.connect.title')} · ${t('common.appName')}`);
   useEffect(() => {
     headingRef.current?.focus({ preventScroll: true });
-    document.title = `${t(isIntegrations ? 'settings.connect.integrationTitle' : 'settings.connect.title')} · ${t('common.appName')}`;
-  }, [isIntegrations, t]);
+  }, []);
 
   if (!canManage) {
     return (
-      <div className={`${PAGE_WIDTH_CLASSES.form} space-y-4`}>
-        <DetailHeader headingRef={headingRef} title={t('settings.noPermission')} backFallback={backPath} backLabel={t('settings.connect.back')} />
-      </div>
+      <DetailStateView
+        state="forbidden"
+        title={t(isIntegrations ? 'settings.connect.integrationTitle' : 'settings.connect.title')}
+        message={t('settings.noPermission')}
+        backFallback={backPath}
+        backLabel={t('settings.connect.back')}
+        headingRef={headingRef}
+        className={PAGE_WIDTH_CLASSES.form}
+      />
     );
   }
 

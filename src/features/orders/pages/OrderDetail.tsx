@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { panelPath, useBackNavigation } from '@/shared/navigation';
+import { panelPath, useBackNavigation, usePageTitle } from '@/shared/navigation';
 import { useParams } from 'react-router-dom';
 import { useRBAC } from '@/shared/entitlements';
 import { Card, Skeleton, Icon, DetailHeader, DetailStateView, classifyDetailState, LinkButton, MoneyText } from '@/shared/ui';
@@ -30,10 +30,7 @@ export const OrderDetail: React.FC = () => {
   }, [order?.id, heading]);
 
   /** Título propio por pedido: la ruta dinámica no está en el mapa de títulos. */
-  useEffect(() => {
-    if (!order?.orderNumber) return;
-    document.title = t('ordersUi.detail.documentTitle', { number: order.orderNumber, app: t('common.appName') });
-  }, [order?.orderNumber, t]);
+  usePageTitle(order?.orderNumber ? t('ordersUi.detail.documentTitle', { number: order.orderNumber, app: t('common.appName') }) : null);
 
   if (isLoading) {
     return (

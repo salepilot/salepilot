@@ -9,4 +9,4 @@ export const TOOLTIP_POSITION = {
 export const TOOLTIP_GAP_PX = 12;
 
 export const TOOLTIP_BASE =
-  'pointer-events-none fixed z-[var(--z-dropdown)] whitespace-nowrap rounded-lg bg-gray-900 px-2.5 py-1.5 text-xs font-medium text-white shadow-md dark:bg-gray-800';
+  'pointer-events-none fixed z-[var(--z-dropdown)] whitespace-nowrap rounded-lg bg-[var(--color-text)] px-2.5 py-1.5 text-xs font-medium text-[var(--color-text-inverse)] shadow-md';

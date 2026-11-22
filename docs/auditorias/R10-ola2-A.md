@@ -35,3 +35,37 @@ Fecha: 2026-11-21. Agente 5 (Arquitecto Frontend) con apoyo del Agente 3 (SaaS/p
 ## Verificación
 
 Typecheck sin errores. ESLint sobre `src` sin errores. Pruebas ejecutadas (todas en verde tras ajustes): router-guards (actualizada: guarda por permiso), restricted-nav, route-focus-hook, marketing-landing (incluye axe), desktop-sidebar, navegación, legal/master-detail routes, onboarding-layout, restricted-access, tenant-suspension, plans-entitlements, architecture, store-paths, design-system-guard, paridad de i18n, roi, skeletons, conversaciones, reservas, catálogo, equipo y facturación. No se corrió la suite completa. Recorrido en navegador a 6 anchos: NO COMPROBADO.
+
+## LS-12 (resto): migración a `usePageTitle`
+
+Estado: corregido. Orden de efectos intacto (`useRouteFocusAndTitle.ts:77`: parámetro, declarado por la pantalla, genérico de la ruta); el foco al h1 sigue en los efectos propios de cada pantalla. Los detalles dinámicos declaran `null` mientras carga (queda el título de la ruta o el de la sección) y el nombre de la entidad al cargar.
+
+| Archivo:línea | Cambio |
+|---|---|
+| `src/shared/ui/templates/PageShell.tsx:29` | `usePageTitle` con la plantilla `routeTitles.template`. |
+| `src/app/pages/AccountNotOperationalPage.tsx`, `src/app/pages/MarketingLandingPage.tsx` | Título fijo declarado. |
+| `src/features/bookings/pages/BookingDetail.tsx`, `BookingNew.tsx` | Detalle: número de reserva (null al cargar). |
+| `src/features/channels/pages/ChannelsConnectPage.tsx`, `DevProviderPage.tsx` | Título fijo; el foco al h1 queda aparte. |
+| `src/features/contacts/pages/ContactDetail.tsx`, `CreateContactPage.tsx` | Detalle: nombre (null al cargar). |
+| `src/features/conversations/pages/ConversationDetail.tsx`, `NewLeadPage.tsx` | Nombre del contacto; mientras carga o en error, título de la sección. |
+| `src/features/orders/pages/CatalogProductDetail.tsx`, `CatalogProductFormPage.tsx`, `OrderDetail.tsx` | Nombre del producto o número del pedido (null al cargar). |
+| `src/features/storefront/pages/{BookingPage,LegalPoliciesPage,LegalPolicyPage,SearchPage,StorefrontHome,WaitlistPage}.tsx`, `templates/{CatalogGridTemplate,MonoproductHeroTemplate}.tsx` | Título con nombre del negocio; `SearchPage` separa la analítica del título. |
+| `src/features/team/pages/TeamInvitePage.tsx` | Título fijo. |
+| `src/test/architecture.test.ts:80` | Prueba nueva: ningún archivo de `src` fuera de `usePageTitle.ts` y `useRouteFocusAndTitle.ts` asigna `document.title` (ignora comentarios, pruebas). Sin regla de lint (no es barata: `eslint.config.js` fuera de alcance). |
+
+Verificación: typecheck sin errores propios (quedan errores ajenos en `src/features/auth/api/authApi.ts`, `apps/admin tenantsApi.ts` y `src/test/csrf-header.test.ts`, de otro agente). ESLint sin errores en los archivos tocados. Vitest: architecture, route-focus-hook, router-guards, tenant-suspension, catalog, contacts, conversations, monoproduct, reservas, equipo y design-system en verde.
+
+## Resultado LS-21 (colores sueltos)
+
+Estado: corregido, con desviaciones aceptadas. Se añaden los tokens `--color-success-solid`/`--color-on-success-solid` y `--color-warning-solid`/`--color-on-warning-solid` (claro 5,0:1 con blanco; oscuro >=8:1) en `packages/ui/src/tokens.css:187-194` (claro), `:291-298` (oscuro) y `:342-349` (automático).
+
+| Archivo:línea | Cambio |
+|---|---|
+| `packages/ui/src/molecules/tooltip.styles.ts:13` | `bg-gray-900 text-white dark:bg-gray-800` pasa a `--color-text` / `--color-text-inverse` (invierte solo en ambos temas) |
+| `src/app/layouts/NavBadge.tsx:13-14` | píldoras `warning`/`success` con tokens `*-solid`; puntos con `--color-warning`/`--color-success` |
+| `src/app/layouts/OnboardingLayout.tsx:47-48` | banner sin conexión con `--color-warning-solid` y `--color-on-warning-solid` |
+| `src/app/components/PageSkeletons.tsx:329` | `border-amber-300` pasa a `--color-warning` |
+| `src/shared/ui/commerce/molecules/OptionCardGroup.tsx:78` | `text-white` pasa a `--color-primary-contrast` |
+| `src/mocks/panel/DevPanel.tsx:339` | `text-white` pasa a `--color-text-inverse` |
+
+Desviaciones aceptadas: `BentoGridFeatures.tsx:49-51` (marca de WhatsApp, Instagram y Messenger, escala 700 con 4,5:1); `designSystemShowcase.constants.ts:371-378` y `homeTemplateSamples.constants.ts` (muestras de colores del negocio); `storefront-theme/*` y `mocks/**` (colores del negocio calculados y fixtures); `auth/MethodIcon.tsx` (logo de Google, marca; fuera de alcance); `Switch.tsx:46` (mando blanco); `backdrop:bg-black/50` (Sheet, Dialog; velo neutro); `HeroBanner.tsx:105,154`, `PromoBanner.tsx:61` (degradado negro sobre imagen para texto sobre foto); `AssistantLauncher.tsx:14` (sombra); `DevPanel.tsx:264` y `mocks/panel/controls.tsx:89` (solo desarrollo). `TrialStatus.tsx` ya no tiene colores sueltos.

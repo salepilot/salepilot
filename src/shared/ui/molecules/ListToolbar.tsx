@@ -1,4 +1,5 @@
 import React from 'react';
+import { ListToolbar as ListToolbarView } from '@salepilot/ui';
 import { useTranslation } from '@/shared/i18n';
 
 export interface ListToolbarProps {
@@ -12,18 +13,14 @@ export interface ListToolbarProps {
 }
 
 /**
- * Barra bajo los filtros de un listado: contador a la izquierda y controles de vista a la derecha.
- * Una sola estructura para pedidos, contactos, catálogo, conversaciones y los canales del bot.
- * No es una tarjeta: se apoya en la página y se separa de la lista solo con espacio.
+ * Barra bajo los filtros de un listado del panel (pedidos, contactos, catálogo, conversaciones y canales del bot). La
+ * vista vive en packages/ui (compartida con apps/admin, R10-CP-06); aquí se inyecta el texto de carga.
  */
 export const ListToolbar: React.FC<ListToolbarProps> = ({ summary, children, isLoading = false, className = '' }) => {
   const { t } = useTranslation();
   return (
-    <div className={`flex flex-wrap items-center justify-between gap-3 ${className}`}>
-      <span className="text-xs font-medium text-[var(--color-text-muted)]" aria-live="polite">
-        {isLoading ? t('common.loading') : summary}
-      </span>
-      {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
-    </div>
+    <ListToolbarView summary={summary} isLoading={isLoading} loadingLabel={t('common.loading')} className={className}>
+      {children}
+    </ListToolbarView>
   );
 };

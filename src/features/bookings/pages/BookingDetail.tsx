@@ -7,7 +7,7 @@ import { useTranslation } from '@/shared/i18n';
 import { formatDate } from '@/shared/i18n/formatters';
 import { formatWhen } from '@/shared/commerce/bookingTime';
 import { BOOKING_PAYMENT_LABEL, BOOKING_PAYMENT_MODE_LABEL, BOOKING_SOURCE_LABEL } from '@/shared/commerce/bookingLabels';
-import { panelPath, useBackNavigation } from '@/shared/navigation';
+import { panelPath, useBackNavigation, usePageTitle } from '@/shared/navigation';
 import { useSession } from '@/shared/session';
 import { PAGE_WIDTH_CLASSES, RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { useBooking } from '../api/useBookings';
@@ -48,9 +48,7 @@ export const BookingDetail: React.FC = () => {
   }, [booking?.id, heading]);
 
   /** Título propio por reserva: la ruta dinámica no está en el mapa de títulos. */
-  useEffect(() => {
-    if (booking?.bookingNumber) document.title = t('bookingsDetail.documentTitle', { number: booking.bookingNumber, app: t('common.appName') });
-  }, [booking?.bookingNumber, t]);
+  usePageTitle(booking?.bookingNumber ? t('bookingsDetail.documentTitle', { number: booking.bookingNumber, app: t('common.appName') }) : null);
 
   if (isLoading) {
     return (

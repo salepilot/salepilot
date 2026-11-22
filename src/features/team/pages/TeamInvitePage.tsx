@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertBanner, DetailHeader, Card, ErrorState, UnsavedChangesGuard, useToast } from '@/shared/ui';
+import { AlertBanner, DetailHeader, DetailStateView, Card, UnsavedChangesGuard, useToast } from '@/shared/ui';
 import { useRBAC } from '@/shared/entitlements';
 import { useTranslation } from '@/shared/i18n';
+import { usePageTitle } from '@/shared/navigation';
 import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
 import { ApiError, withRequestId } from '@/shared/api';
 import { useOnlineStatus } from '@/shared/hooks';
@@ -31,10 +32,10 @@ export const TeamInvitePage = () => {
     if (isSent) navigate(TEAM_PATH, { replace: true });
   }, [isSent, navigate]);
 
+  usePageTitle(t('team.inviteDocumentTitle', { app: t('common.appName') }));
   useEffect(() => {
     headingRef.current?.focus({ preventScroll: true });
-    document.title = t('team.inviteDocumentTitle', { app: t('common.appName') });
-  }, [t]);
+  }, []);
 
   const describeInviteError = (error: unknown): string => {
     if (error instanceof ApiError && error.code === 'already_invited') return t('teamDialogs.inviteAlreadyMember');
@@ -55,15 +56,15 @@ export const TeamInvitePage = () => {
 
   if (!canManageTeam) {
     return (
-      <div className={`${PAGE_WIDTH_CLASSES.form} space-y-4`}>
-        <DetailHeader
-          headingRef={headingRef}
-          title={t('teamDialogs.inviteTitle')}
-          backFallback={TEAM_PATH}
-          backLabel={t('team.inviteBack')}
-        />
-        <ErrorState title={t('team.forbiddenTitle')} message={t('team.forbiddenDesc')} />
-      </div>
+      <DetailStateView
+        state="forbidden"
+        title={t('teamDialogs.inviteTitle')}
+        message={t('team.forbiddenDesc')}
+        backFallback={TEAM_PATH}
+        backLabel={t('team.inviteBack')}
+        headingRef={headingRef}
+        className={PAGE_WIDTH_CLASSES.form}
+      />
     );
   }
 

@@ -1,14 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Input, Select, Button, FilterSheet, Icon, type FilterSheetChip } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
-import { useDebounce, useMediaQuery } from '@/shared/hooks';
+import { useMediaQuery, useSearchDraft } from '@/shared/hooks';
 import { ORDER_PARAMS, ORDER_STATUSES, PAYMENT_STATUSES } from '../api/orders.constants';
 import { ORDER_STATUS_LABEL, PAYMENT_STATUS_LABEL } from '../api/orderLabels.constants';
 import { DESKTOP_FILTERS_MEDIA_QUERY, RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
-
-/** Espera antes de consultar al servidor mientras se escribe. */
-const SEARCH_DEBOUNCE_MS = 300;
 
 export const OrderFilters: React.FC = () => {
   const { t } = useTranslation();
@@ -18,11 +15,6 @@ export const OrderFilters: React.FC = () => {
   const currentStatus = searchParams.get(ORDER_PARAMS.status) ?? '';
   const currentPaymentStatus = searchParams.get(ORDER_PARAMS.paymentStatus) ?? '';
   const hasActiveFilters = Boolean(currentQ || currentStatus || currentPaymentStatus);
-
-  const [draft, setDraft] = useState(currentQ);
-  const debouncedDraft = useDebounce(draft, SEARCH_DEBOUNCE_MS);
-  /** Último valor que esta pantalla escribió en la URL: distingue «mis cambios» de «atrás/adelante». */
-  const pushedQ = useRef(currentQ);
 
   const updateParams = (mutate: (next: URLSearchParams) => void) => {
     setSearchParams(
@@ -36,23 +28,12 @@ export const OrderFilters: React.FC = () => {
     );
   };
 
-  useEffect(() => {
-    if (debouncedDraft === pushedQ.current) return;
-    pushedQ.current = debouncedDraft;
+  const { draft, setDraft, reset } = useSearchDraft(currentQ, (value) =>
     updateParams((next) => {
-      if (debouncedDraft) next.set(ORDER_PARAMS.query, debouncedDraft);
+      if (value) next.set(ORDER_PARAMS.query, value);
       else next.delete(ORDER_PARAMS.query);
-    });
-    // updateParams usa setSearchParams (estable); solo cambia el texto debounced.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedDraft]);
-
-  /** Si la URL cambia por otra vía (atrás, limpiar), el campo se sincroniza. */
-  useEffect(() => {
-    if (currentQ === pushedQ.current) return;
-    pushedQ.current = currentQ;
-    setDraft(currentQ);
-  }, [currentQ]);
+    }),
+  );
 
   const setFilter = (key: string, value: string) => {
     updateParams((next) => {
@@ -62,8 +43,7 @@ export const OrderFilters: React.FC = () => {
   };
 
   const clearFilters = () => {
-    setDraft('');
-    pushedQ.current = '';
+    reset();
     updateParams((next) => {
       next.delete(ORDER_PARAMS.status);
       next.delete(ORDER_PARAMS.paymentStatus);

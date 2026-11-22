@@ -8,6 +8,7 @@ import { useTranslation } from '@/shared/i18n';
 interface CartSummaryProps {
   subtotal: Money;
   total: Money;
+  /** Del contrato (`StoreConfig.taxIncluded`): solo cuando el servidor lo declara `true` se afirma «impuestos incluidos». */
   taxIncluded?: boolean;
   shippingText?: string;
   onCheckout: () => void;
@@ -19,7 +20,7 @@ interface CartSummaryProps {
 export const CartSummary: React.FC<CartSummaryProps> = ({
   subtotal,
   total,
-  taxIncluded = true,
+  taxIncluded = false,
   shippingText,
   onCheckout,
   isProcessing = false,
@@ -58,7 +59,7 @@ export const CartSummary: React.FC<CartSummaryProps> = ({
       <div className="flex justify-between items-baseline pt-4">
         <div className="flex flex-col">
           <span className="text-base font-bold text-[var(--color-text)]">{t('storefront.cart.totalToPay')}</span>
-          <span className="text-xs text-[var(--color-text-muted)]">{t('storefront.cart.taxesIncludedNote')}</span>
+          {taxIncluded && <span className="text-xs text-[var(--color-text-muted)]">{t('storefront.cart.taxesIncludedNote')}</span>}
         </div>
         <MoneyText amount={total.amount} mode="exact" size="xl" className="font-black text-[var(--color-primary)] tracking-tight" />
       </div>

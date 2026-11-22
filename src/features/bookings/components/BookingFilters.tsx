@@ -1,16 +1,13 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Button, FilterSheet, FormField, Icon, Input, Select, type FilterSheetChip } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
-import { useDebounce, useMediaQuery } from '@/shared/hooks';
+import { useMediaQuery, useSearchDraft } from '@/shared/hooks';
 import { BOOKING_STATUS_LABEL } from '@/shared/commerce/bookingLabels';
 import { DESKTOP_FILTERS_MEDIA_QUERY, RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { BOOKING_PARAMS, BOOKING_SCOPE_PARAM, BOOKING_SCOPES, BOOKING_STATUSES, type BookingScope } from '../api/bookings.constants';
 import { BookingScopeControl } from './BookingScopeControl';
 import { useProfessionals } from '../api/useAgendaData';
-
-/** Espera antes de consultar al servidor mientras se escribe. */
-const SEARCH_DEBOUNCE_MS = 300;
 
 /** Búsqueda, estado y rango de fechas de la agenda; todo vive en la dirección para poder compartir el enlace. */
 interface BookingFiltersProps {
@@ -30,11 +27,6 @@ export const BookingFilters: React.FC<BookingFiltersProps> = ({ scope, onScopeCh
   const hasActiveFilters = Boolean(currentQ || currentStatus || currentProfessional || currentFrom || currentTo);
   const professionals = useProfessionals();
 
-  const [draft, setDraft] = useState(currentQ);
-  const debouncedDraft = useDebounce(draft, SEARCH_DEBOUNCE_MS);
-  /** Último valor que esta pantalla escribió en la URL: distingue «mis cambios» de «atrás/adelante». */
-  const pushedQ = useRef(currentQ);
-
   const updateParams = (mutate: (next: URLSearchParams) => void) => {
     setSearchParams(
       (previous) => {
@@ -47,23 +39,12 @@ export const BookingFilters: React.FC<BookingFiltersProps> = ({ scope, onScopeCh
     );
   };
 
-  useEffect(() => {
-    if (debouncedDraft === pushedQ.current) return;
-    pushedQ.current = debouncedDraft;
+  const { draft, setDraft, reset } = useSearchDraft(currentQ, (value) =>
     updateParams((next) => {
-      if (debouncedDraft) next.set(BOOKING_PARAMS.query, debouncedDraft);
+      if (value) next.set(BOOKING_PARAMS.query, value);
       else next.delete(BOOKING_PARAMS.query);
-    });
-    // updateParams usa setSearchParams (estable); solo cambia el texto debounced.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedDraft]);
-
-  /** Si la URL cambia por otra vía (atrás, limpiar), el campo se sincroniza. */
-  useEffect(() => {
-    if (currentQ === pushedQ.current) return;
-    pushedQ.current = currentQ;
-    setDraft(currentQ);
-  }, [currentQ]);
+    }),
+  );
 
   const setFilter = (key: string, value: string) =>
     updateParams((next) => {
@@ -76,8 +57,7 @@ export const BookingFilters: React.FC<BookingFiltersProps> = ({ scope, onScopeCh
     });
 
   const clearFilters = () => {
-    setDraft('');
-    pushedQ.current = '';
+    reset();
     updateParams((next) => {
       next.delete(BOOKING_PARAMS.status);
       next.delete(BOOKING_PARAMS.professionalId);

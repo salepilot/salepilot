@@ -1,16 +1,2 @@
-import { useEffect, useState } from 'react';
-
-export function useDebounce<T>(value: T, delayMs: number): T {
-  const [debouncedValue, setDebouncedValue] = useState<T>(value);
-
-  useEffect(() => {
-    const handler = setTimeout(() => {
-      setDebouncedValue(value);
-    }, delayMs);
-    return () => {
-      clearTimeout(handler);
-    };
-  }, [value, delayMs]);
-
-  return debouncedValue;
-}
+/** Hook compartido con apps/admin: vive en packages/ui (R10-CP-06). */
+export * from '@salepilot/ui/hooks/useDebounce';

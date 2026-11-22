@@ -26,6 +26,7 @@ const BAR = /comprar este producto/i;
 const STORE_CONFIG = {
   businessName: 'Tienda Demo',
   currency: 'COP',
+  taxIncluded: true,
   policies: { shipping: 'Envíos en 2 a 5 días.', returns: 'Devoluciones en 30 días.', warranty: 'Garantía de 90 días.', rightOfWithdrawal: 'Retracto según la ley.' },
   legalData: { companyName: 'Tienda Demo S.A.S.', nit: '900.123.456-7', address: 'Calle 100 # 15-20, Bogotá', phone: '+576013000000', supportEmail: 'soporte@tienda.co' },
   pqrChannelUrl: 'https://tienda.co/pqr',
@@ -125,7 +126,7 @@ describe('Ficha: barra de compra fija en móvil', () => {
     setInView(false);
 
     const bar = await screen.findByRole('region', { name: BAR });
-    expect(within(bar).getByText(/iva incluido/i)).toBeInTheDocument();
+    expect(await within(bar).findByText(/iva incluido/i)).toBeInTheDocument();
     expect(bar.textContent ?? '').toContain(String(product.priceCop).slice(0, 2));
 
     fireEvent.click(within(bar).getByRole('button', { name: /agregar al carrito/i }));

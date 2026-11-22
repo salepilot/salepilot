@@ -33,6 +33,8 @@ interface StoreHeaderProps {
   onHome: () => void;
   onOpenSearch: () => void;
   onSearch: (query: string) => void;
+  /** Búsqueda vigente en la dirección (`q`): el campo de la cabecera la refleja y es la única caja desde `md`. */
+  searchQuery?: string | undefined;
   onCart: () => void;
   onSelectCategory: (slug: string) => void;
   /** Entrada del asistente (u otra acción) junto al carrito. */
@@ -59,6 +61,7 @@ export const StoreHeader: React.FC<StoreHeaderProps> = ({
   onHome,
   onOpenSearch,
   onSearch,
+  searchQuery = '',
   onCart,
   onSelectCategory,
   assistantSlot,
@@ -121,7 +124,7 @@ export const StoreHeader: React.FC<StoreHeaderProps> = ({
 
           {/* En móvil se busca desde el icono (una sola entrada); desde md el campo se integra en la barra. */}
           <div className="order-3 hidden w-full min-w-0 md:order-2 md:block md:w-auto md:flex-1 md:max-w-lg lg:max-w-xl xl:max-w-2xl">
-            <SearchBox onSearch={onSearch} />
+            <SearchBox key={searchQuery} initialValue={searchQuery} onSearch={onSearch} />
           </div>
 
           <div className="order-2 ml-auto flex shrink-0 items-center gap-1 sm:gap-2 md:order-3">

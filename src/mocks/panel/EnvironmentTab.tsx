@@ -52,6 +52,16 @@ const FLAGS: readonly { name: string; value: string; description: string }[] = [
     description: 'Dominio público del panel y de las tiendas.',
   },
   {
+    name: 'VITE_LEGAL_ADDRESS',
+    value: env.VITE_LEGAL_ADDRESS,
+    description: 'Dirección del Responsable que publican los términos y la privacidad de la app.',
+  },
+  {
+    name: 'VITE_LEGAL_PHONE',
+    value: env.VITE_LEGAL_PHONE,
+    description: 'Teléfono del Responsable que publican los términos y la privacidad de la app.',
+  },
+  {
     name: 'VITE_LOCAL_DOMAIN',
     value: env.VITE_LOCAL_DOMAIN,
     description: 'Dominio de las superficies en local.',

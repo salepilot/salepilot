@@ -21,6 +21,7 @@ export * from './ViewModeToggle';
 export * from './DetailHeader';
 export * from './DetailStateView';
 export * from './ListToolbar';
+export * from './LoadingRegion';
 export * from './PageHeader';
 export * from './ChatBubble';
 export * from './SourcesFooter';

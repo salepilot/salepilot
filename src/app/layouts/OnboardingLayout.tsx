@@ -44,8 +44,8 @@ export const OnboardingLayout = ({ children }: OnboardingLayoutProps) => {
       </a>
 
       {isOffline && (
-        <div role="alert" className="flex items-center justify-center gap-2 bg-amber-700 px-4 py-2 text-center text-xs font-bold text-white">
-          <Icon name="WifiOff" size="sm" className="text-white" />
+        <div role="alert" className="flex items-center justify-center gap-2 bg-[var(--color-warning-solid)] px-4 py-2 text-center text-xs font-bold text-[var(--color-on-warning-solid)]">
+          <Icon name="WifiOff" size="sm" className="text-[var(--color-on-warning-solid)]" />
           <span>{t('layout.offlineBanner')}</span>
         </div>
       )}

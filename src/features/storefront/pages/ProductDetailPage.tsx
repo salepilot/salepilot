@@ -242,6 +242,7 @@ export const ProductDetailPage: React.FC = () => {
       previousPriceMoney={previousPriceMoney}
       isAvailable={isAvailable}
       hasVariants={hasVariants}
+      taxIncluded={config?.taxIncluded === true}
       selectedVariantId={selectedVariantId}
       variantError={variantError}
       assistantConversationId={assistantConversationId}
@@ -271,7 +272,7 @@ export const ProductDetailPage: React.FC = () => {
   );
 
   const stickyBar = isAvailable && !isPrimaryActionInView ? (
-    <ProductStickyBar price={currentPriceMoney} originalPrice={previousPriceMoney}>
+    <ProductStickyBar price={currentPriceMoney} originalPrice={previousPriceMoney} taxIncluded={config?.taxIncluded === true}>
       {product.booking ? (
         <Button
           variant="primary"

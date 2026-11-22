@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, within, fireEvent } from '@testing-library/react';
 import { axe } from 'jest-axe';
-import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
+import { Outlet, RouterProvider, createMemoryRouter, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
@@ -50,14 +50,27 @@ const renderAt = (path: string) =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}>
       <ToastProvider>
-        <MemoryRouter initialEntries={[path]}>
-          <LocationProbe />
-          <Routes>
-            <Route path="/conversations" element={<Conversations />} />
-            <Route path="/conversations/new" element={<NewLeadPage />} />
-            <Route path="/conversations/:id" element={<ConversationDetail />} />
-          </Routes>
-        </MemoryRouter>
+        {/* El formulario de alta usa la guarda de cambios, que exige un enrutador de datos. */}
+        <RouterProvider
+          router={createMemoryRouter(
+            [
+              {
+                element: (
+                  <>
+                    <LocationProbe />
+                    <Outlet />
+                  </>
+                ),
+                children: [
+                  { path: '/conversations', element: <Conversations /> },
+                  { path: '/conversations/new', element: <NewLeadPage /> },
+                  { path: '/conversations/:id', element: <ConversationDetail /> },
+                ],
+              },
+            ],
+            { initialEntries: [path] },
+          )}
+        />
       </ToastProvider>
     </QueryClientProvider>,
   );
@@ -453,8 +466,8 @@ describe('Feature: Conversaciones', { timeout: 30_000 }, () => {
       await openPage();
       fireEvent.change(screen.getByLabelText(/nombre completo/i), { target: { value: 'A' } });
       fireEvent.change(screen.getByLabelText(/^teléfono/i), { target: { value: '123' } });
-      fireEvent.click(screen.getByRole('button', { name: /guardar contacto/i }));
-      expect(await screen.findByText(/escribe el nombre del contacto/i)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: /registrar contacto/i }));
+      expect(await screen.findByText(/escribe el nombre completo/i)).toBeInTheDocument();
       expect(screen.getByText(/escribe un teléfono válido/i)).toBeInTheDocument();
     });
 
@@ -462,10 +475,10 @@ describe('Feature: Conversaciones', { timeout: 30_000 }, () => {
       await openPage();
       fireEvent.change(screen.getByLabelText(/nombre completo/i), { target: { value: 'Lucía Prado' } });
       fireEvent.change(screen.getByLabelText(/^teléfono/i), { target: { value: '+57 300 777 1122' } });
-      fireEvent.click(screen.getByRole('button', { name: /guardar contacto/i }));
+      fireEvent.click(screen.getByRole('button', { name: /registrar contacto/i }));
 
       await waitFor(() => expect(db.contacts.some((c) => c.fullName === 'Lucía Prado' && c.phone === '+573007771122')).toBe(true));
-      expect(await screen.findByText(/contacto guardado/i)).toBeInTheDocument();
+      expect(await screen.findByText(/contacto registrado/i)).toBeInTheDocument();
       // La dirección lleva el id del contacto; el teléfono no queda en el buscador ni en la URL.
       await waitFor(() => expect(screen.getByTestId('location-search').textContent).toMatch(/^\?contactId=con_\d+$/));
       expect(screen.getByTestId('location-search').textContent).not.toMatch(/573007771122|Luc/);
@@ -476,7 +489,7 @@ describe('Feature: Conversaciones', { timeout: 30_000 }, () => {
       await openPage();
       fireEvent.change(screen.getByLabelText(/nombre completo/i), { target: { value: 'Otra Persona' } });
       fireEvent.change(screen.getByLabelText(/^teléfono/i), { target: { value: db.contacts[0]?.phone ?? '' } });
-      fireEvent.click(screen.getByRole('button', { name: /guardar contacto/i }));
+      fireEvent.click(screen.getByRole('button', { name: /registrar contacto/i }));
       expect(await screen.findByText(/ya existe un contacto con ese teléfono/i)).toBeInTheDocument();
       expect(screen.getByRole('heading', { level: 1, name: 'Registrar contacto' })).toBeInTheDocument();
     });

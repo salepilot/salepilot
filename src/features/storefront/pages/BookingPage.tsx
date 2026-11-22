@@ -7,7 +7,7 @@ import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
 import { addDaysToKey, formatWhen, todayKey } from '@/shared/commerce/bookingTime';
 import { BOOKING_PAYMENT_MODE_LABEL } from '@/shared/commerce/bookingLabels';
-import { storePath } from '@/shared/navigation';
+import { storePath, usePageTitle } from '@/shared/navigation';
 import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
 import { BookingSlotPicker } from '@/shared/ui/commerce/organisms/BookingSlotPicker';
 import {
@@ -190,10 +190,10 @@ export const BookingPage: React.FC = () => {
 
   const { data: booking, isLoading, error, refetch } = useStoreBooking(id, sessionReady);
 
+  usePageTitle(booking ? t('storefront.bookingPage.title', { number: booking.bookingNumber }) : t('storefront.waitlistPage.title'));
   useEffect(() => {
-    document.title = booking ? t('storefront.bookingPage.title', { number: booking.bookingNumber }) : t('storefront.waitlistPage.title');
     h1Ref.current?.focus({ preventScroll: true });
-  }, [booking, t]);
+  }, [booking]);
 
   const containerClass = `${PAGE_WIDTH_CLASSES.narrow} py-6 sm:py-8`;
 

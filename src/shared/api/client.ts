@@ -1,6 +1,7 @@
 /* eslint-disable i18next/no-literal-string */
 import createClient, { type Middleware } from 'openapi-fetch';
 import type { paths } from '@salepilot/contract';
+import { ApiError } from '@salepilot/ui/errors';
 import { apiEvents } from './events';
 import { isDevelopmentMode } from '@/shared/config/env';
 import { surfaceConfigSchema, type SurfaceConfigPayload } from '@/shared/config/surface.schema';
@@ -16,34 +17,8 @@ export const setAccessToken = (token: string | null): void => {
   accessTokenInMemory = token;
 };
 
-export class ApiError extends Error {
-  readonly code: string;
-  readonly status: number;
-  readonly requestId: string;
-  readonly details?: Record<string, unknown> | undefined;
-  readonly retryAfterSeconds?: number | undefined;
-
-  constructor(
-    status: number,
-    code: string,
-    message: string,
-    requestId: string,
-    details?: Record<string, unknown> | undefined,
-    retryAfterSeconds?: number | undefined
-  ) {
-    super(message);
-    this.name = 'ApiError';
-    this.status = status;
-    this.code = code;
-    this.requestId = requestId;
-    if (details !== undefined) {
-      this.details = details;
-    }
-    if (retryAfterSeconds !== undefined) {
-      this.retryAfterSeconds = retryAfterSeconds;
-    }
-  }
-}
+/** `ApiError` vive en packages/ui (una sola clase para el panel y el Control Plane, R10-CP-06). */
+export { ApiError };
 
 const getApiOrigin = (): string => {
   if (typeof window !== 'undefined' && window.location?.origin && !window.location.origin.includes('null')) {

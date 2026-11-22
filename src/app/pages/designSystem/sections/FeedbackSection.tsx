@@ -9,6 +9,7 @@ import {
   FormField,
   Icon,
   Input,
+  LoadingRegion,
   NoticeBar,
   PaymentCheckoutModal,
   PlanGateModal,
@@ -40,16 +41,17 @@ export const FeedbackSection: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <DsBlock title={t('designSystem.blocks.loading')} description={t('designSystem.blocks.loadingDescription')} layers={[DS_LAYERS.atom]}>
+      <DsBlock title={t('designSystem.blocks.loading')} description={t('designSystem.blocks.loadingDescription')} layers={[DS_LAYERS.atom, DS_LAYERS.molecule]}>
         <DsSample title={t('designSystem.atoms.feedback.loaders')}>
           <div className="flex items-center gap-6">
             <Spinner size="sm" />
             <Spinner size="md" />
             <Spinner size="lg" />
-            <div className="flex-1 space-y-2">
+            {/* LoadingRegion (packages/ui): UN role="status" con «Cargando» sr-only que envuelve los Skeleton decorativos. */}
+            <LoadingRegion className="flex-1 space-y-2">
               <Skeleton className="h-4 w-3/4" />
               <Skeleton className="h-4 w-1/2" />
-            </div>
+            </LoadingRegion>
           </div>
         </DsSample>
       </DsBlock>

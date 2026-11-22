@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { storePath } from '@/shared/navigation';
+import { storePath, usePageTitle } from '@/shared/navigation';
 import { usePreviewMode, useProducts, useStoreConfig } from '@/shared/commerce';
 import { Icon, LinkButton, Skeleton } from '@/shared/ui';
 import { analytics } from '@/shared/analytics';
@@ -32,10 +32,10 @@ export const MonoproductHeroTemplate: React.FC = () => {
   const product: StorefrontProductSummary | undefined =
     data?.items.find((item) => item.isAvailable) ?? data?.items[0];
 
+  usePageTitle(`${product?.name || t('storefront.home.heroTitle')} | ${config?.businessName || t('storefront.header.title')}`);
   useEffect(() => {
-    document.title = `${product?.name || t('storefront.home.heroTitle')} | ${config?.businessName || t('storefront.header.title')}`;
     if (!isPreview && !isLoading && product) headingRef.current?.focus({ preventScroll: true });
-  }, [config?.businessName, isLoading, isPreview, product, t]);
+  }, [isLoading, isPreview, product]);
 
   useEffect(() => {
     if (!isPreview && product) analytics.track(STORE_EVENTS.viewItemList, { list_name: MONOPRODUCT_LIST_NAME });

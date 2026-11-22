@@ -10,8 +10,8 @@ const TONE_CLASSES: Record<Tone, { pill: string; dot: string }> = {
     pill: 'bg-[var(--color-primary)] text-[var(--color-primary-contrast)]',
     dot: 'bg-[var(--color-primary)]',
   },
-  warning: { pill: 'bg-amber-700 text-white', dot: 'bg-amber-600' },
-  success: { pill: 'bg-emerald-700 text-white', dot: 'bg-emerald-600' },
+  warning: { pill: 'bg-[var(--color-warning-solid)] text-[var(--color-on-warning-solid)]', dot: 'bg-[var(--color-warning)]' },
+  success: { pill: 'bg-[var(--color-success-solid)] text-[var(--color-on-success-solid)]', dot: 'bg-[var(--color-success)]' },
 };
 
 interface BadgeView {

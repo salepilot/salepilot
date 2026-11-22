@@ -9,16 +9,13 @@ import { AddToCartButton } from '../molecules/AddToCartButton';
 import { Button } from '../../atoms/Button';
 import { Icon } from '../../atoms/Icon';
 import { mapToMoney } from '../../../commerce/mappers';
-import { useCart, useProductPrefetch } from '../../../commerce/hooks';
+import { useCart, useProductPrefetch, useStoreConfig } from '../../../commerce/hooks';
 import { usePreviewMode } from '../../../commerce/previewMode';
 import { useTranslation } from '@/shared/i18n';
 import { ApiError } from '@/shared/api';
 
-/** El catálogo puede indicar que el producto exige elegir variante (talla, color…) antes de agregarlo. */
-type ProductWithVariantInfo = ProductSummary & { hasVariants?: boolean; requiresVariantSelection?: boolean };
-
 interface ProductCardProps {
-  product: ProductWithVariantInfo;
+  product: ProductSummary;
   compact?: boolean;
   priority?: boolean;
 }
@@ -28,6 +25,8 @@ export const ProductCard = React.memo(({ product, compact = false, priority = fa
   const navigate = useNavigate();
   const { addToCart } = useCart();
   const isPreview = usePreviewMode();
+  const { data: storeConfig } = useStoreConfig();
+  const taxIncluded = storeConfig?.taxIncluded === true;
   const prefetchProduct = useProductPrefetch(product.slug);
   const [addStatus, setAddStatus] = useState<'idle' | 'loading' | 'success' | 'error' | 'disabled'>(
     product.isAvailable ? 'idle' : 'disabled'
@@ -109,6 +108,9 @@ export const ProductCard = React.memo(({ product, compact = false, priority = fa
             currentPrice={mapToMoney(product.priceCop)}
             previousPrice={hasRealDiscount && product.previousPriceCop ? mapToMoney(product.previousPriceCop) : undefined}
           />
+          {taxIncluded && (
+            <span className="text-xs text-[var(--color-text-muted)]">{t('storefront.ui.taxIncluded')}</span>
+          )}
         </div>
       </div>
 
@@ -125,7 +127,7 @@ export const ProductCard = React.memo(({ product, compact = false, priority = fa
             onClick={() => navigate(productHref)}
             className="w-full bg-[var(--primary-color-light)] text-[var(--primary-color)] border-[var(--primary-color)] hover:bg-[var(--primary-color)] hover:text-[var(--primary-color-contrast)]"
           ><Icon name="Eye" size="sm" />
-            {t('storefront.product.viewOptions')}
+            {t('storefront.product.chooseOptions')}
           </Button>
         ) : (
           <AddToCartButton

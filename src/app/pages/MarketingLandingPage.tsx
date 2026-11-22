@@ -1,6 +1,5 @@
-import { useEffect } from 'react';
 import { useTranslation } from '@/shared/i18n';
-import { authPath } from '@/shared/navigation';
+import { authPath, usePageTitle } from '@/shared/navigation';
 import { CookieConsentManager } from '@/shared/consent/CookieConsentManager';
 import { AiTrustSection } from './landing/AiTrustSection';
 import { BentoGridFeatures } from './landing/BentoGridFeatures';
@@ -16,9 +15,7 @@ import { WorkflowSection } from './landing/WorkflowSection';
 export const MarketingLandingPage = () => {
   const { t } = useTranslation();
 
-  useEffect(() => {
-    document.title = t('marketing.pageTitle');
-  }, [t]);
+  usePageTitle(t('marketing.pageTitle'));
 
   return (
     <div className="min-h-screen bg-[var(--color-surface)] text-[var(--color-text)] antialiased selection:bg-[var(--color-primary-light)] selection:text-[var(--color-primary)]">

@@ -1,8 +1,9 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { ErrorState } from '../molecules/ErrorState';
 import { PageHeader } from '../molecules/PageHeader';
 import { Skeleton } from '../atoms/Skeleton';
 import { useTranslation } from '@/shared/i18n';
+import { usePageTitle } from '@/shared/navigation';
 
 export interface PageShellProps {
   title: string;
@@ -27,9 +28,7 @@ export const PageShell: React.FC<PageShellProps> = ({
 }) => {
   const { t } = useTranslation();
 
-  useEffect(() => {
-    document.title = t('routeTitles.template', { page: title, app: t('common.appName') });
-  }, [title, t]);
+  usePageTitle(t('routeTitles.template', { page: title, app: t('common.appName') }));
 
   return (
     <div className={`space-y-6 ${className}`}>

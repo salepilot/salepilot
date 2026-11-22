@@ -1,9 +1,6 @@
-import { Icon } from '../atoms/Icon';
 import React from 'react';
+import { Pagination as PaginationView } from '@salepilot/ui';
 import { useTranslation } from '@/shared/i18n';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { IconButton } from './IconButton';
-import { Button } from '../atoms/Button';
 
 export interface PaginationProps {
   currentPage: number;
@@ -16,65 +13,21 @@ export interface PaginationProps {
   className?: string;
 }
 
-export const Pagination: React.FC<PaginationProps> = ({
-  currentPage,
-  totalPages,
-  onPageChange,
-  isLoading = false,
-  hasMore = false,
-  onLoadMore,
-  mode = 'pagination',
-  className = '',
-}) => {
+/** Paginación del panel: la vista vive en packages/ui (compartida con apps/admin, R10-CP-06); aquí van los textos. */
+export const Pagination: React.FC<PaginationProps> = ({ currentPage, totalPages, ...rest }) => {
   const { t } = useTranslation();
-  if (mode === 'load-more') {
-    if (!hasMore && !isLoading) return null;
-    return (
-      <div className={`flex justify-center py-4 ${className}`}>
-        <Button
-          variant="secondary"
-          size="md"
-          isLoading={isLoading}
-          disabled={!hasMore || isLoading}
-          onClick={onLoadMore}
-        ><Icon name="ChevronDown" size="sm" />
-          {t('ui.loadMore')}
-        </Button>
-      </div>
-    );
-  }
-
-  if (totalPages <= 1) return null;
-
   return (
-    <nav
-      aria-label={t('ui.pagination')}
-      className={`flex items-center justify-between gap-2 py-4 ${className}`}
-    >
-      <div className="text-xs text-[var(--color-text-muted)]">
-        {t('ui.pageOf', { current: currentPage, total: totalPages })}
-      </div>
-      <div className="flex items-center gap-1.5">
-        <IconButton
-          aria-label={t('ui.previousPage')}
-          variant="outline"
-          size="sm"
-          disabled={currentPage <= 1 || isLoading}
-          onClick={() => onPageChange(currentPage - 1)}
-        >
-          <ChevronLeft className="w-4 h-4" />
-        </IconButton>
-
-        <IconButton
-          aria-label={t('ui.nextPage')}
-          variant="outline"
-          size="sm"
-          disabled={currentPage >= totalPages || isLoading}
-          onClick={() => onPageChange(currentPage + 1)}
-        >
-          <ChevronRight className="w-4 h-4" />
-        </IconButton>
-      </div>
-    </nav>
+    <PaginationView
+      currentPage={currentPage}
+      totalPages={totalPages}
+      labels={{
+        navigation: t('ui.pagination'),
+        pageOf: t('ui.pageOf', { current: currentPage, total: totalPages }),
+        previous: t('ui.previousPage'),
+        next: t('ui.nextPage'),
+        loadMore: t('ui.loadMore'),
+      }}
+      {...rest}
+    />
   );
 };

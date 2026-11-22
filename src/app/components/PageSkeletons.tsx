@@ -326,7 +326,7 @@ export const LegalDocumentSkeleton = () => {
         <Skeleton className="h-3 w-28 rounded" />
       </header>
 
-      <div className="space-y-2 rounded-xl border border-amber-300 bg-[var(--color-warning-bg)] p-3">
+      <div className="space-y-2 rounded-xl border border-[var(--color-warning)] bg-[var(--color-warning-bg)] p-3">
         <Skeleton className="h-4 w-40 rounded" />
         <Skeleton className="h-3 w-full rounded" />
       </div>

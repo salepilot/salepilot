@@ -59,13 +59,14 @@ export const StoreCheckoutGroup: React.FC = () => {
               onRemove={(id) => setLines((current) => current.filter((line) => line.id !== id))}
             />
           </div>
-          <CartSummary subtotal={mapToMoney(subtotal)} total={mapToMoney(subtotal)} onCheckout={() => undefined} />
+          <CartSummary subtotal={mapToMoney(subtotal)} total={mapToMoney(subtotal)} taxIncluded onCheckout={() => undefined} />
         </div>
         <DsSample title={t('designSystem.organismSamples.cartBlockedTitle')} description={t('designSystem.organismSamples.cartBlockedDescription')}>
           <div className="max-w-sm">
             <CartSummary
               subtotal={mapToMoney(subtotal)}
               total={mapToMoney(subtotal)}
+              taxIncluded
               shippingText={t('storefront.cart.freeShippingTag')}
               checkoutBlockedReason={t('storefront.cart.minimumBlocked')}
               onCheckout={() => undefined}
