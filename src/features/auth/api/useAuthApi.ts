@@ -106,6 +106,18 @@ export const useDeletePasskeyMutation = () => {
 /** Credencial para restablecer la contraseña: enlace del correo o correo + código de 6 dígitos. */
 export type ResetCredential = { token: string } | { email: string; code: string };
 
+/** Comprueba el código de recuperación sin consumirlo (se consume al guardar la contraseña). */
+export const useVerifyPasswordCodeMutation = () => {
+  return useMutation({
+    mutationFn: async (body: { email: string; code: string }) => {
+      const response = await apiClient.POST('/auth/password/verify-code', { body });
+
+      if (!response.data) throw new Error(EMPTY_AUTH_ERROR);
+      return response.data;
+    },
+  });
+};
+
 /** No inicia sesión: la persona entra después con contraseña o código. */
 export const useResetPasswordMutation = () => {
   return useMutation({

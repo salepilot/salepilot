@@ -112,6 +112,15 @@ const CartBody: React.FC = () => {
     }
   };
 
+  /** Pausa el temporizador del aviso de deshacer mientras hay puntero o foco; al salir reinicia la ventana. */
+  const handleUndoPause = (paused: boolean) => {
+    if (!removedUndoItem) return;
+    clearTimeout(removedUndoItem.timerId);
+    if (paused) return;
+    const timerId = setTimeout(() => setRemovedUndoItem(null), UNDO_REMOVE_WINDOW_MS);
+    setRemovedUndoItem({ ...removedUndoItem, timerId });
+  };
+
   const handleRemoveItem = async (lineId: string, productId?: string) => {
     if (!cart?.lines) return;
     const targetLine = cart.lines.find((l) => l.id === lineId);
@@ -311,6 +320,7 @@ const CartBody: React.FC = () => {
             }))}
             onQuantityChange={handleQuantityChange}
             onRemove={handleRemoveItem}
+            onUndoPause={handleUndoPause}
             removedItemUndo={
               removedUndoItem
                 ? {

@@ -120,3 +120,6 @@ Estados por pantalla (patrón de carga elegido): landing (ruta) con `MarketingLa
 - **`events.ts:29` con `any`** (`GenericCallback`): fuera de este alcance (capa de API); se anota para el agente de API.
 - **`lucide-react` en pruebas** (`src/test/icon-atom.test.tsx` y otras 2): pruebas, exentas por la regla ESLint.
 - **Alineación de `en-US`/dark mode en landing**: sin comprobar visualmente; ver NO COMPROBADO.
+
+## Ola 2 (2026-11-21)
+Los transversales y hallazgos que esta ola dejó pendientes se trataron en: R10-ola2-A.md (LS-01, 02, 03, 04, 05, 06, 07, 09/18, 10, 11, 13, 15, 16, 17, 20, 23, 26, 27; LS-14 desviación aceptada) y R10-ola2-B.md (LS-21 parte de shared/ui; token `--touch-target-min` a 44 px). Las filas de la matriz de arriba cuyo id aparece allí cambian a «corregido (ola 2)»; el estado detallado de cada una está en esos informes.

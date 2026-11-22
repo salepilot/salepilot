@@ -9,7 +9,7 @@ import { AddToCartButton } from '../molecules/AddToCartButton';
 import { Button } from '../../atoms/Button';
 import { Icon } from '../../atoms/Icon';
 import { mapToMoney } from '../../../commerce/mappers';
-import { useCart, useProduct } from '../../../commerce/hooks';
+import { useCart, useProductPrefetch } from '../../../commerce/hooks';
 import { usePreviewMode } from '../../../commerce/previewMode';
 import { useTranslation } from '@/shared/i18n';
 import { ApiError } from '@/shared/api';
@@ -28,7 +28,7 @@ export const ProductCard = React.memo(({ product, compact = false, priority = fa
   const navigate = useNavigate();
   const { addToCart } = useCart();
   const isPreview = usePreviewMode();
-  const { prefetchProduct } = useProduct(product.slug);
+  const prefetchProduct = useProductPrefetch(product.slug);
   const [addStatus, setAddStatus] = useState<'idle' | 'loading' | 'success' | 'error' | 'disabled'>(
     product.isAvailable ? 'idle' : 'disabled'
   );
@@ -63,8 +63,9 @@ export const ProductCard = React.memo(({ product, compact = false, priority = fa
 
   return (
     <article
-      onMouseEnter={() => prefetchProduct()}
-      onFocus={() => prefetchProduct()}
+      onMouseEnter={() => void prefetchProduct()}
+      onFocus={() => void prefetchProduct()}
+      onTouchStart={() => void prefetchProduct()}
       className={`group border border-[var(--color-border)] rounded-2xl p-[calc(0.75rem*var(--store-density,1))] sm:p-[calc(1rem*var(--store-density,1))] flex flex-col justify-between bg-[var(--color-surface)] hover:border-[var(--primary-color)] hover:shadow-md transition-all ${
         compact ? 'gap-[calc(0.5rem*var(--store-density,1))]' : 'gap-[calc(0.75rem*var(--store-density,1))] sm:gap-[calc(1rem*var(--store-density,1))]'
       }`}

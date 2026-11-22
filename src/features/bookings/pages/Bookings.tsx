@@ -2,12 +2,12 @@ import React from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Icon, LinkButton, Skeleton, Tabs, type TabItem, PageHeader } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
-import { Gate, useSubscription } from '@/shared/entitlements';
+import { canRole, Gate, useSubscription } from '@/shared/entitlements';
 import { addDaysToKey, isDateKey, startOfWeekKey, todayKey, weekKeys } from '@/shared/commerce/bookingTime';
 import { panelPath } from '@/shared/navigation';
 import { useSession } from '@/shared/session';
 import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
-import { BOOKING_FEATURE, BOOKING_PARAMS, BOOKING_WRITE_ROLES } from '../api/bookings.constants';
+import { BOOKING_FEATURE, BOOKING_PARAMS } from '../api/bookings.constants';
 import { AgendaViewToggle, type AgendaView } from '../components/AgendaViewToggle';
 import { BookingCalendar } from '../components/BookingCalendar';
 import { BookingsList } from '../components/BookingsList';
@@ -15,7 +15,6 @@ import { WaitlistPanel } from '../components/WaitlistPanel';
 import { ProfessionalsPanel } from '../components/setup/ProfessionalsPanel';
 import { ServicesPanel } from '../components/setup/ServicesPanel';
 import { SettingsPanel } from '../components/setup/SettingsPanel';
-import { SETUP_WRITE_ROLES } from '../model/setup.constants';
 
 /** Parámetros de la dirección del contenedor de la agenda (identificadores, no texto visible). */
 const AGENDA_PARAMS = { tab: 'tab', view: 'view', week: 'week', day: 'day' } as const;
@@ -35,8 +34,8 @@ export const Bookings: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get(AGENDA_PARAMS.tab);
   const activeTab: Tab = Object.values(TABS).find((candidate) => candidate === tabParam) ?? TABS.bookings;
-  const canEditSetup = SETUP_WRITE_ROLES.includes(user?.role ?? '');
-  const canEditBookings = BOOKING_WRITE_ROLES.includes(user?.role ?? '');
+  const canEditSetup = canRole(user?.role, 'manage_booking_setup');
+  const canEditBookings = canRole(user?.role, 'manage_bookings');
   const view: View = searchParams.get(AGENDA_PARAMS.view) === CALENDAR_VIEW ? CALENDAR_VIEW : 'list';
   const weekParam = searchParams.get(AGENDA_PARAMS.week);
   const weekStart = weekParam && isDateKey(weekParam) ? startOfWeekKey(weekParam) : startOfWeekKey(todayKey());

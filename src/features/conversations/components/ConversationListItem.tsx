@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Avatar, Badge, Card, Icon } from '@/shared/ui';
+import { Avatar, Badge, Card, CountBadge, Icon } from '@/shared/ui';
 import { formatRelativeTime, useTranslation } from '@/shared/i18n';
 import type { ConversationViewModel } from '../api/mappers';
 import type { OpportunityDto } from '../api/opportunity.constants';
@@ -40,7 +40,7 @@ export const ConversationListItem: React.FC<ConversationListItemProps> = ({ conv
         <div className="flex-1 min-w-0">
           <div className="mb-1 flex items-center justify-between gap-2">
             <span className="truncate text-sm font-semibold text-[var(--color-text)] group-hover:text-[var(--color-primary)]">{conversation.contactName}</span>
-            <span className="shrink-0 text-[11px] text-[var(--color-text-muted)]">{formatRelativeTime(conversation.lastMessageAt)}</span>
+            <span className="shrink-0 text-xs text-[var(--color-text-muted)]">{formatRelativeTime(conversation.lastMessageAt)}</span>
           </div>
 
           <div className="mb-2 flex items-center gap-1.5">
@@ -76,9 +76,12 @@ export const ConversationListItem: React.FC<ConversationListItemProps> = ({ conv
             </div>
 
             {hasUnread && (
-              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--color-primary)] px-1 text-[11px] font-bold text-[var(--color-primary-contrast)] shadow-sm">
-                {conversation.unreadCount > 9 ? t('conversations.list.unreadMany') : conversation.unreadCount}
-              </span>
+              <CountBadge
+                count={conversation.unreadCount}
+                overflowLabel={t('conversations.list.unreadMany')}
+                label={t('conversations.list.unreadAria', { count: conversation.unreadCount })}
+                className="shadow-sm"
+              />
             )}
           </div>
         </div>

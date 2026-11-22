@@ -127,21 +127,7 @@ export const productQueryOptions = (slug: string) => ({
   enabled: !!slug,
 });
 
-export const useProduct = (slug: string) => {
-  const queryClient = useQueryClient();
-
-  const query = useQuery(productQueryOptions(slug));
-
-  const prefetchProduct = useCallback(async () => {
-    if (!slug) return;
-    await queryClient.prefetchQuery({
-      ...productQueryOptions(slug),
-      staleTime: 1000 * 60 * 5, // 5 minutes
-    });
-  }, [slug, queryClient]);
-
-  return { ...query, prefetchProduct };
-};
+export const useProduct = (slug: string) => useQuery(productQueryOptions(slug));
 
 /**
  * Prefetch de la ficha bajo demanda (hover, foco o toque) sin suscribirse a la consulta (R10-TI-01).

@@ -119,10 +119,20 @@ describe('Recuperar contraseña con código', { timeout: 30_000 }, () => {
     expect(await screen.findByRole('heading', { name: 'Pantalla de ingreso' })).toBeInTheDocument();
   });
 
-  it('goes back to the code step when the server says the code is wrong or expired', async () => {
+  it('rejects a wrong code at the code step, before asking for the password', async () => {
     render(wrap('/forgot-password'));
     await sendEmail();
     pasteCode('000000');
+    expect(await screen.findByRole('alert')).toHaveTextContent(/código incorrecto o vencido/i);
+    expect(screen.getByRole('heading', { level: 1, name: /código de recuperación/i })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 1, name: /nueva contraseña/i })).not.toBeInTheDocument();
+  });
+
+  it('goes back to the code step when the code expires between verifying and saving', async () => {
+    server.use(http.post('/api/v1/auth/reset-password', () => HttpResponse.json({ code: 'AUTH_CODE_INVALID', message: 'x', requestId: 'req_c' }, { status: 400 })));
+    render(wrap('/forgot-password'));
+    await sendEmail();
+    pasteCode(MOCK_SIGNUP_CODE);
     await screen.findByRole('heading', { level: 1, name: /nueva contraseña/i });
     submitNewPassword('Clave1234');
     expect(await screen.findByRole('alert')).toHaveTextContent(/código incorrecto o vencido/i);

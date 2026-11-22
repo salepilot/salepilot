@@ -80,7 +80,7 @@ export const ViewModeToggle: React.FC<ViewModeToggleProps> = ({
         {badgeVisible && (
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--color-primary)] px-1.5 text-[11px] font-bold leading-none text-[var(--color-primary-contrast)] shadow-sm"
+            className="pointer-events-none absolute -right-2 -top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--color-primary)] px-1.5 text-xs font-bold leading-none text-[var(--color-primary-contrast)] shadow-sm"
           >
             {density.columns ?? t('common.viewToggle.badgeAuto')}
           </span>

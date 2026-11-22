@@ -32,7 +32,7 @@ export const PriceBlock: React.FC<PriceBlockProps> = ({
         )}
       </div>
       {showTaxes && (
-        <span className="text-[10px] uppercase tracking-wider text-[var(--color-text-muted)] font-medium">
+        <span className="text-xs uppercase tracking-wider text-[var(--color-text-muted)] font-medium">
           {t('storefront.ui.taxIncluded')}
         </span>
       )}

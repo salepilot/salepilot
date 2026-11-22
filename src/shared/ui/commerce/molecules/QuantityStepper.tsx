@@ -2,6 +2,7 @@ import React from 'react';
 import { Icon } from '../../atoms/Icon';
 import { IconButton } from '../../molecules/IconButton';
 import { useTranslation } from '@/shared/i18n';
+import { STOCK_FALLBACK_MAX_QUANTITY } from './quantityStepper.constants';
 
 interface QuantityStepperProps {
   quantity: number;
@@ -14,7 +15,7 @@ interface QuantityStepperProps {
 export const QuantityStepper: React.FC<QuantityStepperProps> = ({
   quantity,
   min = 1,
-  max = 99,
+  max = STOCK_FALLBACK_MAX_QUANTITY,
   onChange,
   disabled = false,
 }) => {
@@ -31,12 +32,12 @@ export const QuantityStepper: React.FC<QuantityStepperProps> = ({
         <Icon name="Minus" size={16} />
       </IconButton>
 
-      <span
-        className="w-10 text-center font-bold text-sm text-[var(--color-text)] select-none"
-        aria-live="polite"
-        aria-label={t('storefront.ui.currentQuantity', { quantity })}
-      >
+      <span aria-hidden="true" className="w-10 text-center font-bold text-sm text-[var(--color-text)] select-none">
         {quantity}
+      </span>
+      {/* Región viva: anuncia la cantidad nueva al pulsar más o menos (R10-TI-22). */}
+      <span role="status" aria-live="polite" className="sr-only">
+        {t('storefront.ui.currentQuantity', { quantity })}
       </span>
 
       <IconButton

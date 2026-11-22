@@ -15,8 +15,6 @@ export const BOOKINGS_PAGE_SIZE = 20;
 /** Función del plan que habilita la agenda. */
 export const BOOKING_FEATURE = 'bookings' as const;
 
-/** Roles que pueden operar la agenda (crear, mover, cancelar y retirar de la lista de espera). */
-export const BOOKING_WRITE_ROLES: readonly string[] = ['owner', 'admin', 'agent'];
 
 /** Parámetros de la dirección de la lista (identificadores, no texto visible). */
 export const BOOKING_PARAMS = {

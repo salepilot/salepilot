@@ -379,6 +379,38 @@ describe('acceso y cuenta (API completa, Mongo en memoria)', { timeout: 240_000 
       expect((await post('/auth/reset-password', { token: 'rtok_inventado_1234567890', newPassword: 'Suficiente123' })).body['code']).toBe('AUTH_CODE_INVALID');
     });
 
+    it('verify-code: comprueba el código sin consumirlo y luego se restablece con él', async () => {
+      const t = await people();
+      const mail = await forgot(t.emails.agent);
+      const code = String(mail?.code);
+      const ok = await post('/auth/password/verify-code', { email: t.emails.agent, code });
+      expect(ok.status).toBe(200);
+      expect(ok.body).toEqual({ valid: true });
+      // No se consumió: sirve para guardar la contraseña.
+      expect((await post('/auth/reset-password', { email: t.emails.agent, code, newPassword: 'ConVerificar123' })).status).toBe(200);
+      // Ya consumido: la verificación vuelve a fallar.
+      expect((await post('/auth/password/verify-code', { email: t.emails.agent, code })).body['code']).toBe('AUTH_CODE_INVALID');
+    });
+
+    it('verify-code: respuesta neutra (cuenta inexistente o código erróneo dan el mismo error) y límite por correo', async () => {
+      const t = await people();
+      const mail = await forgot(t.emails.owner);
+      const wrong = String(mail?.code) === '000000' ? '111111' : '000000';
+      const known = await post('/auth/password/verify-code', { email: t.emails.owner, code: wrong });
+      const unknown = await post('/auth/password/verify-code', { email: 'nadie@ejemplo.co', code: wrong });
+      expect(known.status).toBe(400);
+      expect(unknown.status).toBe(400);
+      expect(unknown.body['code']).toBe(known.body['code']);
+      expect(unknown.body['message']).toBe(known.body['message']);
+      // Tras 5 fallos del mismo correo: 429.
+      for (let i = 0; i < 3; i += 1) await post('/auth/password/verify-code', { email: t.emails.owner, code: wrong });
+      expect((await post('/auth/password/verify-code', { email: t.emails.owner, code: wrong })).status).toBe(429);
+    });
+
+    it('verify-code: valida el formato del código', async () => {
+      expect((await post('/auth/password/verify-code', { email: 'a@ejemplo.co', code: '12' })).status).toBe(422);
+    });
+
     it('el enlace vence a los 10 minutos', async () => {
       const t = await people();
       const mail = await forgot(t.emails.owner);

@@ -28,7 +28,7 @@ export const SourcesFooter: React.FC<SourcesFooterProps> = ({ sources, confidenc
       aria-label={t('common.sources.verified')}
       className={`mt-2 flex min-w-0 flex-wrap items-center gap-1.5 border-t border-[var(--color-border)] pt-1.5 ${className}`}
     >
-      <span className="shrink-0 text-[11px] font-semibold text-[var(--color-text-muted)]">
+      <span className="shrink-0 text-xs font-semibold text-[var(--color-text-muted)]">
         {t('common.sources.sourceLabel')}
       </span>
       {list.map((source) => (

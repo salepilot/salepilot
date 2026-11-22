@@ -43,7 +43,22 @@ export const BASE_SECURITY_HEADERS: Readonly<Record<string, string>> = {
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
 };
 
+/**
+ * Solo producción (R10-CP-04). HSTS: un año con subdominios (el host admin vive bajo salepilot.co); sin `preload` hasta que
+ * se decida enviar el dominio a la lista (PROPUESTA ajustable). `no-store`: el HTML y todo lo que no sea un asset con hash
+ * nunca se guarda en cachés compartidas ni en el historial del navegador (es una consola privilegiada).
+ */
+export const PRODUCTION_ONLY_HEADERS: Readonly<Record<string, string>> = {
+  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+  'Cache-Control': 'no-store',
+};
+
+/** Los assets de `/assets/*` llevan el hash del contenido en el nombre: pueden cachearse un año sin riesgo de servir código viejo. */
+export const HASHED_ASSET_PATH = '/assets/*';
+export const HASHED_ASSET_CACHE_CONTROL = 'public, max-age=31536000, immutable';
+
 export const securityHeaders = (production: boolean, scriptHashes: readonly string[] = []): Record<string, string> => ({
   ...BASE_SECURITY_HEADERS,
+  ...(production ? PRODUCTION_ONLY_HEADERS : {}),
   'Content-Security-Policy': production ? buildProductionCsp(scriptHashes) : DEVELOPMENT_CSP,
 });

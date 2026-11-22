@@ -14,6 +14,7 @@ export interface ListQuery {
   /** `null` = sin asignar; un id = esa persona. */
   assigneeId?: string | null;
   unreplied?: boolean;
+  contactId?: string;
   /** Texto ya normalizado (sin tildes, en minúsculas). */
   text?: string;
   sort: 'newest' | 'oldest';

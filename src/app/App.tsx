@@ -1,15 +1,17 @@
-import { lazy, Suspense, useState, useEffect } from 'react';
-import { panelPath, NavigationHistoryProvider, useHistoryScrollRestoration } from '@/shared/navigation';
+import { lazy, Suspense, useCallback, useState, useEffect } from 'react';
+import { authPath, panelPath, NavigationHistoryProvider, useHistoryScrollRestoration } from '@/shared/navigation';
 import type { ReactNode } from 'react';
 import { createBrowserRouter, RouterProvider, Route, createRoutesFromElements, Navigate, Outlet } from 'react-router-dom';
 import { AppProviders } from './providers';
-import { GuestOnly, RequireAuth, RequireRole } from './router';
+import { GuestOnly, RequireAccess, RequireAuth, ROUTE_ACCESS, type RouteAccess } from './router';
 import { AUTH_PATHS, PANEL_PATHS, STORE_PATHS, LEGACY_REDIRECTS } from './router/paths';
 import { AppLayout, AuthLayout, OnboardingLayout, PublicDocumentLayout } from './layouts';
 import { useAuth } from '@/features/auth';
 import { useSubscriptionRestriction } from '@/shared/entitlements';
-import { ErrorBoundary } from '@/app/errors';
+import { ErrorBoundary, RouteErrorBoundary } from '@/app/errors';
 import { apiEvents, loadSurfaceConfig } from '@/shared/api';
+import { NoticeBar, Button, Icon } from '@/shared/ui';
+import { t } from '@/shared/i18n';
 import { MaintenancePage } from './pages/MaintenancePage';
 import { AccountNotOperationalPage } from './pages/AccountNotOperationalPage';
 import { isDevelopmentMode } from '@/shared/config/env';
@@ -48,7 +50,7 @@ const WaitlistPage = lazy(() => import('@/features/storefront/pages/WaitlistPage
 const loadDashboard = () => import('./pages/DashboardRoute').then((m) => ({ default: m.DashboardRoute }));
 const Dashboard = lazy(loadDashboard);
 const Conversations = lazy(() => import('@/features/conversations').then((m) => ({ default: m.Conversations })));
-const ConversationDetail = lazy(() => import('@/features/conversations').then((m) => ({ default: m.ConversationDetail })));
+const ConversationDetail = lazy(() => import('./pages/ConversationDetailRoute').then((m) => ({ default: m.ConversationDetailRoute })));
 const NewLeadPage = lazy(() => import('@/features/conversations').then((m) => ({ default: m.NewLeadPage })));
 const Bots = lazy(() => import('@/features/bot').then((m) => ({ default: m.Bots })));
 const BotEditorPage = lazy(() => import('./pages/BotEditorRoute').then((m) => ({ default: m.BotEditorRoute })));
@@ -100,16 +102,6 @@ const StoreAppearancePreviewShell = lazy(() =>
 
 const FALLBACK_HOST = 'localhost';
 
-const ALL_ROLES = ['owner', 'admin', 'agent', 'viewer', 'manager'] as const;
-const ADMIN_ROLES = ['owner', 'admin'] as const;
-/** Crear y cambiar reservas a mano: quienes atienden al público (el servidor vuelve a validar el rol). */
-const BOOKING_WRITE_ROLES = ['owner', 'admin', 'agent'] as const;
-/** Incidentes de pago y reembolsos: solo owner y admin (el servidor decide). */
-const PAYMENT_ADMIN_ROLES = ['owner', 'admin'] as const;
-const STORE_VIEW_ROLES = ['owner', 'admin', 'viewer'] as const;
-/** `bot:read`: todos los roles que pueden consultar la configuración; editar sigue limitado a owner/admin. */
-const BOT_READ_ROLES = ['owner', 'admin', 'agent', 'viewer'] as const;
-
 /** Precarga el inicio del panel mientras la persona escribe sus credenciales (el módulo queda en caché). */
 const PreloadPanelHome = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
@@ -118,17 +110,12 @@ const PreloadPanelHome = ({ children }: { children: ReactNode }) => {
   return <>{children}</>;
 };
 
-const ProtectedPage = ({
-  children,
-  allowedRoles,
-}: {
-  children: ReactNode;
-  allowedRoles: readonly ('owner' | 'admin' | 'agent' | 'viewer' | 'manager')[];
-}) => (
-  <RequireRole allowedRoles={[...allowedRoles]}>
-    {children}
-  </RequireRole>
-);
+/**
+ * Guarda de acceso de una pantalla del panel. El acceso por ruta vive en una sola tabla (`router/access.ts`) y se deriva de
+ * los permisos; sin `access`, basta con tener sesión. El servidor sigue decidiendo: las pantallas conservan su ErrorState.
+ */
+const ProtectedPage = ({ children, access }: { children: ReactNode; access?: RouteAccess }) =>
+  access ? <RequireAccess access={access}>{children}</RequireAccess> : <>{children}</>;
 
 /** Las rutas de herramientas de desarrollo dejan de estar disponibles al simular producción desde el panel. */
 const DevEnvironmentGate = ({ children }: { children: ReactNode }) => {
@@ -169,7 +156,7 @@ export const panelRoutes = createRoutesFromElements(
   <Route
     element={
       <NavigationHistoryProvider>
-        <ErrorBoundary><Suspense fallback={<InternalPageSkeleton />}><Outlet /></Suspense></ErrorBoundary>
+        <RouteErrorBoundary variant="screen"><Suspense fallback={<InternalPageSkeleton />}><Outlet /></Suspense></RouteErrorBoundary>
       </NavigationHistoryProvider>
     }
   >
@@ -192,7 +179,7 @@ export const panelRoutes = createRoutesFromElements(
       element={
         <RequireAuth>
           <SubscriptionGate>
-            <ProtectedPage allowedRoles={STORE_VIEW_ROLES}>
+            <ProtectedPage access={ROUTE_ACCESS.storeSettings}>
               <AppearanceEditorPage />
             </ProtectedPage>
           </SubscriptionGate>
@@ -206,7 +193,7 @@ export const panelRoutes = createRoutesFromElements(
       element={
         <RequireAuth>
           <SubscriptionGate>
-            <ProtectedPage allowedRoles={BOT_READ_ROLES}>
+            <ProtectedPage access={ROUTE_ACCESS.bot}>
               <BotEditorPage />
             </ProtectedPage>
           </SubscriptionGate>
@@ -237,44 +224,44 @@ export const panelRoutes = createRoutesFromElements(
 
     {/* Bienvenida: marco mínimo (solo marca y salida) porque es una tarea única; la guía de configuración vive en el panel. */}
     <Route element={<RequireAuth><OnboardingLayout /></RequireAuth>}>
-      <Route path={PANEL_PATHS.welcome} element={<Suspense fallback={<AuthPageSkeleton />}><ProtectedPage allowedRoles={ADMIN_ROLES}><Welcome /></ProtectedPage></Suspense>} />
+      <Route path={PANEL_PATHS.welcome} element={<Suspense fallback={<AuthPageSkeleton />}><ProtectedPage access={ROUTE_ACCESS.welcome}><Welcome /></ProtectedPage></Suspense>} />
     </Route>
 
     <Route element={<RequireAuth><AppLayout /></RequireAuth>}>
-      <Route path={PANEL_PATHS.dashboard} element={<ProtectedPage allowedRoles={ALL_ROLES}><Dashboard /></ProtectedPage>} />
-      <Route path={PANEL_PATHS.onboarding} element={<ProtectedPage allowedRoles={ALL_ROLES}><OnboardingPage /></ProtectedPage>} />
-      <Route path={PANEL_PATHS.accessMethods} element={<ProtectedPage allowedRoles={ALL_ROLES}><AccessMethods /></ProtectedPage>} />
-      <Route path={PANEL_PATHS.conversations} element={<ProtectedPage allowedRoles={ALL_ROLES}><Conversations /></ProtectedPage>} />
-      <Route path={PANEL_PATHS.conversationNew} element={<ProtectedPage allowedRoles={ALL_ROLES}><NewLeadPage /></ProtectedPage>} />
-      <Route path={PANEL_PATHS.conversation} element={<ProtectedPage allowedRoles={ALL_ROLES}><ConversationDetail /></ProtectedPage>} />
-      <Route path={PANEL_PATHS.orders} element={<ProtectedPage allowedRoles={ALL_ROLES}><Orders /></ProtectedPage>} />
-      <Route path={PANEL_PATHS.paymentIncidents} element={<ProtectedPage allowedRoles={PAYMENT_ADMIN_ROLES}><PaymentIncidents /></ProtectedPage>} />
-      <Route path={PANEL_PATHS.order} element={<ProtectedPage allowedRoles={ALL_ROLES}><OrderDetail /></ProtectedPage>} />
-      <Route path={PANEL_PATHS.bookings} element={<ProtectedPage allowedRoles={ALL_ROLES}><Bookings /></ProtectedPage>} />
-      <Route path={PANEL_PATHS.bookingNew} element={<ProtectedPage allowedRoles={BOOKING_WRITE_ROLES}><BookingNew /></ProtectedPage>} />
-      <Route path={PANEL_PATHS.booking} element={<ProtectedPage allowedRoles={ALL_ROLES}><BookingDetail /></ProtectedPage>} />
-      <Route path={PANEL_PATHS.catalog} element={<ProtectedPage allowedRoles={ALL_ROLES}><Catalog /></ProtectedPage>} />
-      <Route path={PANEL_PATHS.catalogNew} element={<ProtectedPage allowedRoles={ALL_ROLES}><CatalogProductFormPage /></ProtectedPage>} />
-      <Route path={PANEL_PATHS.catalogProductEdit} element={<ProtectedPage allowedRoles={ALL_ROLES}><CatalogProductFormPage /></ProtectedPage>} />
-      <Route path={PANEL_PATHS.catalogProduct} element={<ProtectedPage allowedRoles={ALL_ROLES}><CatalogProductDetail /></ProtectedPage>} />
-      <Route path={PANEL_PATHS.contacts} element={<ProtectedPage allowedRoles={ALL_ROLES}><Contacts /></ProtectedPage>} />
-      <Route path={PANEL_PATHS.contactNew} element={<ProtectedPage allowedRoles={ALL_ROLES}><CreateContactPage /></ProtectedPage>} />
-      <Route path={PANEL_PATHS.contact} element={<ProtectedPage allowedRoles={ALL_ROLES}><ContactDetail /></ProtectedPage>} />
-      <Route path={PANEL_PATHS.bot} element={<ProtectedPage allowedRoles={BOT_READ_ROLES}><Bots /></ProtectedPage>} />
-      <Route path={PANEL_PATHS.channels} element={<ProtectedPage allowedRoles={ADMIN_ROLES}><Settings /></ProtectedPage>} />
-      <Route path={PANEL_PATHS.channelsConnect} element={<ProtectedPage allowedRoles={ADMIN_ROLES}><ChannelsConnectPage /></ProtectedPage>} />
-      <Route path={PANEL_PATHS.storeSettings} element={<ProtectedPage allowedRoles={STORE_VIEW_ROLES}><StoreSettingsPage /></ProtectedPage>} />
-      <Route path={PANEL_PATHS.team} element={<ProtectedPage allowedRoles={ADMIN_ROLES}><TeamManagement /></ProtectedPage>} />
-      <Route path={PANEL_PATHS.teamInvite} element={<ProtectedPage allowedRoles={ADMIN_ROLES}><TeamInvitePage /></ProtectedPage>} />
-      <Route path={PANEL_PATHS.billing} element={<ProtectedPage allowedRoles={ADMIN_ROLES}><SubscriptionPage /></ProtectedPage>} />
-      <Route path={PANEL_PATHS.billingCheckoutResult} element={<ProtectedPage allowedRoles={ADMIN_ROLES}><SubscriptionPage /></ProtectedPage>} />
-      <Route path={PANEL_PATHS.help} element={<ProtectedPage allowedRoles={ALL_ROLES}><HelpPage /></ProtectedPage>} />
-      <Route path={PANEL_PATHS.health} element={<ProtectedPage allowedRoles={ADMIN_ROLES}><AppHealth /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.dashboard} element={<ProtectedPage><Dashboard /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.onboarding} element={<ProtectedPage><OnboardingPage /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.accessMethods} element={<ProtectedPage><AccessMethods /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.conversations} element={<ProtectedPage><Conversations /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.conversationNew} element={<ProtectedPage><NewLeadPage /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.conversation} element={<ProtectedPage><ConversationDetail /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.orders} element={<ProtectedPage><Orders /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.paymentIncidents} element={<ProtectedPage access={ROUTE_ACCESS.paymentIncidents}><PaymentIncidents /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.order} element={<ProtectedPage><OrderDetail /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.bookings} element={<ProtectedPage><Bookings /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.bookingNew} element={<ProtectedPage access={ROUTE_ACCESS.bookingNew}><BookingNew /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.booking} element={<ProtectedPage><BookingDetail /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.catalog} element={<ProtectedPage><Catalog /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.catalogNew} element={<ProtectedPage access={ROUTE_ACCESS.catalogEdit}><CatalogProductFormPage /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.catalogProductEdit} element={<ProtectedPage access={ROUTE_ACCESS.catalogEdit}><CatalogProductFormPage /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.catalogProduct} element={<ProtectedPage><CatalogProductDetail /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.contacts} element={<ProtectedPage><Contacts /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.contactNew} element={<ProtectedPage><CreateContactPage /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.contact} element={<ProtectedPage><ContactDetail /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.bot} element={<ProtectedPage access={ROUTE_ACCESS.bot}><Bots /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.channels} element={<ProtectedPage access={ROUTE_ACCESS.channels}><Settings /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.channelsConnect} element={<ProtectedPage access={ROUTE_ACCESS.channelsConnect}><ChannelsConnectPage /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.storeSettings} element={<ProtectedPage access={ROUTE_ACCESS.storeSettings}><StoreSettingsPage /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.team} element={<ProtectedPage access={ROUTE_ACCESS.team}><TeamManagement /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.teamInvite} element={<ProtectedPage access={ROUTE_ACCESS.teamInvite}><TeamInvitePage /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.billing} element={<ProtectedPage access={ROUTE_ACCESS.billing}><SubscriptionPage /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.billingCheckoutResult} element={<ProtectedPage access={ROUTE_ACCESS.billing}><SubscriptionPage /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.help} element={<ProtectedPage><HelpPage /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.health} element={<ProtectedPage access={ROUTE_ACCESS.health}><AppHealth /></ProtectedPage>} />
       {isDevelopmentMode && (
         <Route
           path={PANEL_PATHS.designSystem}
           element={
-            <ProtectedPage allowedRoles={ALL_ROLES}>
+            <ProtectedPage>
               <DevEnvironmentGate><DesignSystemShowcase /></DevEnvironmentGate>
             </ProtectedPage>
           }
@@ -298,7 +285,7 @@ const MarketingRoute = () => {
   return (
     <NavigationHistoryProvider>
       <Suspense fallback={<MarketingLandingSkeleton />}>
-        <ErrorBoundary><MarketingLandingPage /></ErrorBoundary>
+        <RouteErrorBoundary variant="screen"><MarketingLandingPage /></RouteErrorBoundary>
       </Suspense>
     </NavigationHistoryProvider>
   );
@@ -311,14 +298,16 @@ export const marketingRoutes = createRoutesFromElements(
     <Route
       element={
         <NavigationHistoryProvider>
-          <ErrorBoundary>
+          <RouteErrorBoundary variant="screen">
             <PublicDocumentLayout />
-          </ErrorBoundary>
+          </RouteErrorBoundary>
         </NavigationHistoryProvider>
       }
     >
       <Route path={AUTH_PATHS.terms} element={<Suspense fallback={<LegalDocumentSkeleton />}><TermsPage /></Suspense>} />
       <Route path={AUTH_PATHS.privacy} element={<Suspense fallback={<LegalDocumentSkeleton />}><PrivacyPage /></Suspense>} />
+      {/* Una dirección desconocida en el host de marketing tiene su 404, como el panel y la tienda. */}
+      <Route path="*" element={<Suspense fallback={<LegalDocumentSkeleton />}><NotFoundPage /></Suspense>} />
     </Route>
   </>
 );
@@ -328,7 +317,7 @@ const marketingRouter = createBrowserRouter(marketingRoutes);
 // 2. STORE ROUTER: Public storefront routes
 const storeRouter = createBrowserRouter(
   createRoutesFromElements(
-    <Route path={STORE_PATHS.home} element={<NavigationHistoryProvider><Suspense fallback={<StorefrontPageSkeleton />}><ErrorBoundary><StorefrontRoot /></ErrorBoundary></Suspense></NavigationHistoryProvider>}>
+    <Route path={STORE_PATHS.home} element={<NavigationHistoryProvider><Suspense fallback={<StorefrontPageSkeleton />}><RouteErrorBoundary variant="screen"><StorefrontRoot /></RouteErrorBoundary></Suspense></NavigationHistoryProvider>}>
       <Route index element={<StorefrontHome />} />
       <Route path={STORE_PATHS.category} element={<CategoryPage />} />
       <Route path={STORE_PATHS.search} element={<SearchPage />} />
@@ -346,27 +335,88 @@ const storeRouter = createBrowserRouter(
   )
 );
 
+/** Pantalla de cuenta no operativa con salida: cierra la sesión y vuelve al acceso con recarga completa (el aviso no queda pegado). */
+const AccountBlockedScreen = ({ requestId }: { requestId?: string | undefined }) => {
+  const { logout } = useAuth();
+  return (
+    <AccountNotOperationalPage
+      {...(requestId ? { requestId } : {})}
+      onRetry={() => window.location.reload()}
+      onLogout={() => {
+        void logout().finally(() => window.location.assign(authPath.login()));
+      }}
+    />
+  );
+};
+
+/** Segundos tras los que un aviso de servicio no disponible se retira solo si el servidor no dio `Retry-After` (PROPUESTA ajustable). */
+const MAINTENANCE_NOTICE_DEFAULT_SECONDS = 30;
+
+/** Qué se muestra mientras llega `/config.json`: el esqueleto de la superficie por defecto, sin cambiar de router después. */
+const BootFallback = () => {
+  const path = typeof window !== 'undefined' ? window.location.pathname.replace(/\/+$/, '') || '/' : '/';
+  const host = typeof window !== 'undefined' ? window.location.hostname : FALLBACK_HOST;
+  const surface = resolveSurface(host, DEFAULT_SURFACE_CONFIG, path);
+  if (surface === 'store') return <StorefrontPageSkeleton />;
+  if (path === '/' || path === '/landing' || surface === 'marketing') return <MarketingLandingSkeleton />;
+  if (Object.values(AUTH_PATHS).some((authPath) => authPath === path)) return <AuthPageSkeleton standalone />;
+  return <InternalPageSkeleton />;
+};
+
+/**
+ * Un 503 aislado no reemplaza la aplicación: avisa arriba, deja seguir y se retira al reintentar o pasado
+ * el `Retry-After`. La página completa de mantenimiento queda para la ventana activa que publica `/config.json`.
+ */
+const ServiceNotice = ({ requestId, retryAfterSeconds, onDismiss }: { requestId?: string | undefined; retryAfterSeconds?: number | undefined; onDismiss: () => void }) => {
+  useEffect(() => {
+    const timer = setTimeout(onDismiss, (retryAfterSeconds ?? MAINTENANCE_NOTICE_DEFAULT_SECONDS) * 1000);
+    return () => clearTimeout(timer);
+  }, [onDismiss, retryAfterSeconds]);
+
+  return (
+    <div className="fixed inset-x-0 top-0 z-[100]">
+      <NoticeBar
+        tone="warning"
+        role="status"
+        icon={<Icon name="Wrench" size="sm" />}
+        message={[
+          t('maintenance.description'),
+          retryAfterSeconds ? t('maintenance.retryAfter', { seconds: retryAfterSeconds }) : null,
+          requestId ? t('maintenance.requestId', { requestId }) : null,
+        ].filter(Boolean).join(' ')}
+        action={
+          <Button size="sm" variant="outline" onClick={onDismiss}>
+            <Icon name="RefreshCw" size="sm" />
+            {t('maintenance.retry')}
+          </Button>
+        }
+      />
+    </div>
+  );
+};
+
 export default function App() {
-  const [config, setConfig] = useState<SurfaceConfig>(DEFAULT_SURFACE_CONFIG);
+  // `null` = `/config.json` aún no responde (o falló): la superficie se resuelve UNA sola vez, sin cambiar de router tras el primer render.
+  const [config, setConfig] = useState<SurfaceConfig | null>(null);
   const [maintenanceIncident, setMaintenanceIncident] = useState<{ requestId?: string; retryAfterSeconds?: number } | null>(null);
   // La plataforma suspendió el negocio: el panel no opera hasta que se reactive (403 `account_not_operational`).
   const [accountBlocked, setAccountBlocked] = useState<{ requestId?: string } | null>(null);
 
   useEffect(() => {
-    loadSurfaceConfig().then((data) => {
-      if (
-        data &&
-        Array.isArray(data.panelHosts) &&
-        Array.isArray(data.marketingHosts) &&
-        Array.isArray(data.storeHostPatterns)
-      ) {
-        setConfig(data);
-      }
+    let isActive = true;
+    void loadSurfaceConfig().then((data) => {
+      if (isActive) setConfig(data ?? DEFAULT_SURFACE_CONFIG);
     });
+    return () => {
+      isActive = false;
+    };
   }, []);
 
   useEffect(() => apiEvents.on('maintenance', (detail) => setMaintenanceIncident(detail)), []);
   useEffect(() => apiEvents.on('account_not_operational', (detail) => setAccountBlocked(detail)), []);
+  const dismissMaintenanceIncident = useCallback(() => setMaintenanceIncident(null), []);
+
+  if (!config) return <BootFallback />;
 
   const currentHost = typeof window !== 'undefined' ? window.location.hostname : FALLBACK_HOST;
   const currentPath = typeof window !== 'undefined' ? window.location.pathname.replace(/\/+$/, '') || '/' : '/';
@@ -406,16 +456,7 @@ export default function App() {
       {maintenance?.active ? (
         <MaintenancePage maintenance={maintenance} onRetry={() => window.location.reload()} />
       ) : accountBlocked ? (
-        <AccountNotOperationalPage
-          {...(accountBlocked.requestId ? { requestId: accountBlocked.requestId } : {})}
-          onRetry={() => window.location.reload()}
-        />
-      ) : maintenanceIncident ? (
-        <MaintenancePage
-          requestId={maintenanceIncident.requestId}
-          retryAfterSeconds={maintenanceIncident.retryAfterSeconds}
-          onRetry={() => window.location.reload()}
-        />
+        <AccountBlockedScreen requestId={accountBlocked.requestId} />
       ) : previewRequest ? (
         <ErrorBoundary>
           <Suspense fallback={<StorefrontPageSkeleton />}>
@@ -423,7 +464,16 @@ export default function App() {
           </Suspense>
         </ErrorBoundary>
       ) : (
-        <RouterProvider router={activeRouter} />
+        <>
+          {maintenanceIncident && (
+            <ServiceNotice
+              requestId={maintenanceIncident.requestId}
+              retryAfterSeconds={maintenanceIncident.retryAfterSeconds}
+              onDismiss={dismissMaintenanceIncident}
+            />
+          )}
+          <RouterProvider router={activeRouter} />
+        </>
       )}
     </AppProviders>
   );

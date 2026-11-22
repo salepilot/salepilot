@@ -1,10 +1,9 @@
 import { useTranslation } from '@/shared/i18n';
 import { Icon, LinkButton } from '@/shared/ui';
-import { panelOrigin } from '@/shared/navigation';
+import { landingAuthUrl } from './landingAuthUrl';
 
 export const FinalCtaBanner = () => {
   const { t } = useTranslation();
-  const appUrl = panelOrigin();
 
   return (
     <section aria-labelledby="final-cta-title" className="px-4 py-16 sm:px-6 sm:py-24 lg:px-8 bg-[var(--color-surface)]">
@@ -23,7 +22,7 @@ export const FinalCtaBanner = () => {
         </div>
 
         <div className="w-full shrink-0 md:w-auto">
-          <LinkButton to={`${appUrl}/signup`} variant="secondary" size="lg" fullWidth className="md:w-auto">
+          <LinkButton to={landingAuthUrl.signup()} variant="secondary" size="lg" fullWidth className="md:w-auto">
             {t('marketing.finalCta')}
             <Icon size="sm" name="ArrowRight" />
           </LinkButton>

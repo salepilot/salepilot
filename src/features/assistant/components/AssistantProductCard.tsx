@@ -77,7 +77,7 @@ export const AssistantProductCard: React.FC<AssistantProductCardProps> = ({ prod
           <MoneyText amount={product.price.amount} size="md" className="font-bold" />
           {product.previousPrice && (
             <span className="inline-flex items-baseline gap-1">
-              <span className="text-[10px] font-medium text-[var(--color-text-muted)]">
+              <span className="text-xs font-medium text-[var(--color-text-muted)]">
                 {t('storefront.product.previousPrice')}
               </span>
               <MoneyText
@@ -93,14 +93,14 @@ export const AssistantProductCard: React.FC<AssistantProductCardProps> = ({ prod
             status={availabilityStatusForProduct(product)}
             quantity={product.stock}
             showDot={false}
-            className="text-[10px]"
+            className="text-xs"
           />
           {needsOptions && (
-            <span className="text-[11px] text-[var(--color-text-muted)]">
+            <span className="text-xs text-[var(--color-text-muted)]">
               {t('storefront.assistant.optionsCountMany', { count: product.variants.length })}
             </span>
           )}
-          <span className="text-[10px] font-medium uppercase text-[var(--color-text-muted)]">
+          <span className="text-xs font-medium uppercase text-[var(--color-text-muted)]">
             {t('storefront.assistant.taxIncluded')}
           </span>
         </div>

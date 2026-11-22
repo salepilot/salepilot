@@ -290,7 +290,7 @@ describe('Sesión 12C - Criterios de Aceptación de Tienda', () => {
       </TestWrapper>
     );
 
-    expect(screen.getByText('$ 15.000.000')).toBeDefined();
+    expect(screen.getByTitle('$ 15.000.000')).toBeDefined();
     expect(screen.getByRole('button', { name: 'Agregar' })).toBeDefined();
 
     rerender(
@@ -298,7 +298,7 @@ describe('Sesión 12C - Criterios de Aceptación de Tienda', () => {
         <ProductCard product={productWithoutDiscount} />
       </TestWrapper>
     );
-    expect(screen.queryByText('$ 15.000.000')).toBeNull();
+    expect(screen.queryByTitle('$ 15.000.000')).toBeNull();
 
     rerender(
       <TestWrapper>

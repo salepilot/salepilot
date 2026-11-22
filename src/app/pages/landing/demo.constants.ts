@@ -1,4 +1,5 @@
 import type { components } from '@/shared/api';
+import { t } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
 
 /**
@@ -14,11 +15,12 @@ export const DEMO_PRODUCT = {
  * Fuente y confianza del bot en la demo: el mismo dato que el panel pinta como cita. Es estático y
  * coherente con el producto recomendado (fuente `product`), nunca lo calcula el front.
  */
-export const DEMO_BOT_SOURCE: components['schemas']['BotSource'] = {
+export const getDemoBotSource = (): components['schemas']['BotSource'] => ({
   id: 'demo_catalog_source',
   type: 'product',
-  label: 'Set Facial Botánico Pro',
-};
+  // El nombre sale del catálogo i18n: es el mismo producto que ve la persona en el hilo y en el Bento.
+  label: t('marketing.previewProductName'),
+});
 export const DEMO_BOT_CONFIDENCE = 94;
 
 export type PreviewChannelValue = 'wa' | 'ig' | 'ms';

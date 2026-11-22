@@ -1,14 +1,13 @@
 import { useEffect, useRef } from 'react';
-import { panelPath, useBackNavigation } from '@/shared/navigation';
+import { panelPath, useBackNavigation, usePageTitle } from '@/shared/navigation';
 import { Button, Card, Icon, LinkButton } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
-import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
 
 export const NotFoundPage = () => {
   const { t } = useTranslation();
   const { goBack } = useBackNavigation();
   const h1Ref = useRef<HTMLHeadingElement>(null);
-  useRouteFocusAndTitle(t('errorPages.notFound.title'), h1Ref);
+  usePageTitle(t('routeTitles.template', { page: t('errorPages.notFound.title'), app: t('common.appName') }));
 
   useEffect(() => {
     h1Ref.current?.focus({ preventScroll: true });

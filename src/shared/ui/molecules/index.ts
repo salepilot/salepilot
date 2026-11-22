@@ -19,6 +19,7 @@ export * from './SegmentedControl';
 export * from './ListRowButton';
 export * from './ViewModeToggle';
 export * from './DetailHeader';
+export * from './DetailStateView';
 export * from './ListToolbar';
 export * from './PageHeader';
 export * from './ChatBubble';

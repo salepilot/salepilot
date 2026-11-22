@@ -3,7 +3,6 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from '@/shared/i18n';
 import { PAGE_WIDTH_CLASSES, XL_MEDIA_QUERY } from '@/shared/ui/responsive.constants';
 import { QUERY_PARAM } from '@/app/hooks/useUrlFilters';
-import { useRealtimeSync } from '@/shared/realtime/hooks';
 import { useRBAC } from '@/shared/entitlements';
 import { can } from '@/shared/permissions';
 import { useGridDensity, useMediaQuery } from '@/shared/hooks';
@@ -30,9 +29,8 @@ export const Conversations: React.FC = () => {
   const { search } = useLocation();
   const navigate = useNavigate();
   const { user } = useRBAC();
-  useRealtimeSync();
 
-  const { setParam, setMultipleParams, query, setQuery, statusFilter, view, sort, unreplied, contactId, layout, rememberLayout, listQuery, conversations, isSearchingContact, isWaitingForUser } =
+  const { setParam, setMultipleParams, query, setQuery, statusFilter, view, sort, unreplied, contactId, layout, rememberLayout, listQuery, conversations, isWaitingForUser } =
     useConversationFilters();
   const opportunities = useOpportunitiesByConversation();
   const canCreateLead = user?.role ? can(user.role, 'contacts:write') : false;
@@ -60,7 +58,7 @@ export const Conversations: React.FC = () => {
     });
   };
 
-  const isListLoading = listQuery.isLoading || isWaitingForUser || isSearchingContact;
+  const isListLoading = listQuery.isLoading || isWaitingForUser;
 
   const countLabel = t(conversations.length === 1 ? 'conversations.list.count_one' : 'conversations.list.count_other', {
     count: conversations.length,

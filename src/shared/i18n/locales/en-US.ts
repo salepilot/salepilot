@@ -106,6 +106,7 @@ export const enUS: TranslationDictionary = {
     heroDescription: 'Connect conversations, catalog, and orders in one intelligent flow. Give your team the speed and visibility to move every sale forward.',
     previewLabel: 'An example conversation connected to the catalog and order tracking',
     previewStepsLabel: 'Demo steps',
+    previewTranscriptLabel: 'Transcript of the example conversation',
     previewOnline: 'Online',
     previewChatOrderTitle: 'Order #3049',
     previewOrderTotal: 'Total',
@@ -146,17 +147,17 @@ export const enUS: TranslationDictionary = {
     flowStep0Title: 'Incoming lead',
     flowStep0Msg: 'Hello! Do you have the botanical facial care set in stock?',
     flowStep1Title: 'Catalog recommendation',
-    flowStep1Msg: 'Hello! Yes, we have it available. Here is the product:',
+    flowStep1Msg: 'Hello! I am the AI assistant. Yes, we have it available. Here is the product:',
     flowStep2Title: 'Shipping question',
     flowStep2Msg: 'Can you ship it to Cali today?',
     flowHandoffTitle: 'Handoff to advisor',
-    flowHandoffNotice: 'Transferred to Ana Ríos · Advisor',
+    flowHandoffNotice: 'Conversation handed over to Ana Ríos · Advisor',
     flowAdvisorTitle: 'Advisor replies',
-    flowAdvisorMsg: 'Hi, I am Ana. Yes, we can ship it to Cali today.',
-    flowConfirmTitle: 'Customer confirms',
-    flowConfirmMsg: 'Perfect! I confirm the order.',
-    flowSuccessTitle: 'Sale closed',
-    flowSuccessMsg: 'Payment confirmed. We are preparing the shipping guide for your order.',
+    flowAdvisorMsg: 'Hi, I am Ana. Yes, we can ship it to Cali today. Here is the link to pay.',
+    flowConfirmTitle: 'Customer pays',
+    flowConfirmMsg: 'Perfect! I already paid with the link.',
+    flowSuccessTitle: 'Payment confirmed',
+    flowSuccessMsg: 'Payment confirmed by the system. Order #3049 is ready to prepare for shipping.',
     flowTitle: 'SalePilot • Sales flow',
     flowPaused: 'Paused',
     flowStepIndicator: 'Step {{current}} / {{total}}',
@@ -705,6 +706,7 @@ export const enUS: TranslationDictionary = {
       suggestions: 'Suggestions',
     },
     checkout: {
+      estimatedDeliveryLine: 'Estimated delivery: {{value}}',
       title: 'Checkout',
       contactInfo: 'Contact information',
       shippingAddress: 'Shipping address',
@@ -949,6 +951,18 @@ export const enUS: TranslationDictionary = {
   bookings: {
     createBooking: 'Create booking',
   },
+  errorPages: {
+    unexpected: {
+      retry: 'Try again',
+      home: 'Go to home',
+    },
+  },
+  entitlements: {
+    reasons: {
+      bookingsViewer: 'Your role is read-only and cannot create or change bookings.',
+      bookingSetupRole: 'Only the owner or an admin can set up the agenda.',
+    },
+  },
   ui: {
     passwordInput: {
       show: 'Show password',
@@ -972,6 +986,20 @@ export const enUS: TranslationDictionary = {
       authCardHeaderProgress: 'Step 2 of 3',
       authCardHeaderTitle: 'Verify your email',
       authCardHeaderSubtitle: 'Enter the code we sent to your email.',
+      detailState: 'Detail state',
+      detailStateDescription: 'Error, not found and no permission: header with a back button and a single notice with the request ID. Only the error offers a retry.',
+      detailStateErrorTitle: 'Order',
+      detailStateErrorMessage: 'We could not load the order. Try again.',
+      detailStateNotFoundTitle: 'Order not found',
+      detailStateNotFoundMessage: 'Check the link or go back to the orders list.',
+      detailStateForbiddenTitle: 'Order',
+      detailStateForbiddenMessage: 'Your role cannot view this order. Ask the owner for access.',
+    },
+    atoms: {
+      feedback: {
+        countBadges: 'Count badges',
+        countBadgeAria: '{{count}} unread messages',
+      },
     },
   },
 };

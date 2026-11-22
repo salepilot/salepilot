@@ -2,12 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { panelPath, useBackNavigation } from '@/shared/navigation';
 import { useParams } from 'react-router-dom';
 import { useRBAC } from '@/shared/entitlements';
-import { Card, Button, ErrorState, Skeleton, Icon, DetailHeader, LinkButton, MoneyText } from '@/shared/ui';
+import { Card, Skeleton, Icon, DetailHeader, DetailStateView, classifyDetailState, LinkButton, MoneyText } from '@/shared/ui';
 import { MaskedValue } from '@/shared/ui/molecules';
 import { useTranslation } from '@/shared/i18n';
 import { PAGE_WIDTH_CLASSES, RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { formatDate } from '@/shared/i18n/formatters';
-import { ApiError } from '@/shared/api';
 import { useOrder } from '../api/useOrders';
 import { OrderStatusBadge, PaymentStatusBadge, OrderStatusAction, OrderTimeline, OrderShipmentCard, OrderInvoiceCard, OrderRefundCard, PaymentAlertBanner } from '../components';
 import { PAYMENT_METHOD_LABEL } from '../api/orderLabels.constants';
@@ -16,7 +15,7 @@ import { ORDERS_PATH } from './orders.paths';
 export const OrderDetail: React.FC = () => {
   const { t } = useTranslation();
   const { id } = useParams<{ id: string }>();
-  const { goBack, previous } = useBackNavigation();
+  const { previous } = useBackNavigation();
   const { data: order, isLoading, error, refetch } = useOrder(id);
 
   // El pedido se abre desde la lista y, desde esta sesión, también desde el chat del cliente.
@@ -107,22 +106,20 @@ export const OrderDetail: React.FC = () => {
   }
 
   if (error || !order) {
-    // Solo un 404 significa que el pedido no existe; un fallo de red o del servidor no.
-    const isNotFound = !order && (!error || (error instanceof ApiError && error.status === 404));
-    const title = isNotFound ? t('ordersUi.detail.notFoundTitle') : t('ordersUi.detail.loadErrorTitle');
-    const description = isNotFound ? t('ordersUi.detail.notFoundDesc') : t('ordersUi.detail.loadErrorDesc');
-
+    const state = classifyDetailState(error, Boolean(order));
+    const isNotFound = state === 'notFound';
     return (
-      <div className={`${PAGE_WIDTH_CLASSES.detail} space-y-4`}>
-        <h1 ref={setHeading} tabIndex={-1} className="text-xl font-bold text-[var(--color-text)] outline-none">
-          {title}
-        </h1>
-        <ErrorState message={description} error={error} {...(error ? { onRetry: () => void refetch() } : {})} />
-        <Button variant="outline" onClick={() => goBack(ORDERS_PATH)}>
-          <Icon name="ArrowLeft" size={16} />
-          <span>{backLabel}</span>
-        </Button>
-      </div>
+      <DetailStateView
+        state={state}
+        title={isNotFound ? t('ordersUi.detail.notFoundTitle') : t('ordersUi.detail.loadErrorTitle')}
+        message={isNotFound ? t('ordersUi.detail.notFoundDesc') : t('ordersUi.detail.loadErrorDesc')}
+        backFallback={ORDERS_PATH}
+        backLabel={backLabel}
+        headingRef={setHeading}
+        error={error}
+        onRetry={() => void refetch()}
+        className={PAGE_WIDTH_CLASSES.detail}
+      />
     );
   }
 

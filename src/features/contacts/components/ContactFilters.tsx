@@ -1,23 +1,17 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Input, Button, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
-import { useDebounce } from '@/shared/hooks';
-import { CONTACT_PARAMS, SEARCH_DEBOUNCE_MS } from '../api/contacts.constants';
+import { useSearchDraft } from '@/shared/hooks';
+import { CONTACT_PARAMS } from '../api/contacts.constants';
 
 /** Solo la búsqueda de texto: el contrato de GET /contacts aún no define filtros por canal ni etiqueta. */
 export const ContactFilters: React.FC = () => {
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const currentQ = searchParams.get(CONTACT_PARAMS.query) ?? '';
-  const [draft, setDraft] = useState(currentQ);
-  const debouncedDraft = useDebounce(draft, SEARCH_DEBOUNCE_MS);
-  /** Último valor que esta pantalla escribió en la URL: distingue «mis cambios» de «atrás/adelante». */
-  const pushedQ = useRef(currentQ);
-
   /** Escribe en la URL sin apilar una entrada de historial por tecla. */
   const applyQuery = (value: string) => {
-    pushedQ.current = value;
     setSearchParams(
       (previous) => {
         const next = new URLSearchParams(previous);
@@ -28,33 +22,7 @@ export const ContactFilters: React.FC = () => {
       { replace: true },
     );
   };
-
-  useEffect(() => {
-    if (debouncedDraft === pushedQ.current) return;
-    pushedQ.current = debouncedDraft;
-    setSearchParams(
-      (previous) => {
-        const next = new URLSearchParams(previous);
-        if (debouncedDraft) next.set(CONTACT_PARAMS.query, debouncedDraft);
-        else next.delete(CONTACT_PARAMS.query);
-        return next;
-      },
-      { replace: true },
-    );
-  }, [debouncedDraft, setSearchParams]);
-
-  /** Si la URL cambia por otra vía (atrás, enlace externo, limpiar), el campo se sincroniza. */
-  useEffect(() => {
-    if (currentQ === pushedQ.current) return;
-    pushedQ.current = currentQ;
-    setDraft(currentQ);
-  }, [currentQ]);
-
-  const clear = () => {
-    setDraft('');
-    if (currentQ) applyQuery('');
-    else pushedQ.current = '';
-  };
+  const { draft, setDraft, clear } = useSearchDraft(currentQ, applyQuery);
 
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center">

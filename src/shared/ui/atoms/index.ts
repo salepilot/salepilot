@@ -8,6 +8,7 @@ export * from './Checkbox';
 export * from './ColorInput';
 export * from './Switch';
 export * from './Badge';
+export * from './CountBadge';
 export * from './SourceChip';
 export * from './ConfidenceBadge';
 export * from './Avatar';

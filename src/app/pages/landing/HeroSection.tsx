@@ -1,13 +1,12 @@
 import { Icon, LinkButton } from '@/shared/ui';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from '@/shared/i18n';
-import { panelOrigin } from '@/shared/navigation';
+import { landingAuthUrl } from './landingAuthUrl';
 import { PlatformPreview } from './PlatformPreview';
 
 export const HeroSection = () => {
   const { t } = useTranslation();
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const appUrl = panelOrigin();
 
   useEffect(() => {
     headingRef.current?.focus({ preventScroll: true });
@@ -43,11 +42,11 @@ export const HeroSection = () => {
 
           {/* CTAs: la principal lleva al alta y dice lo mismo que el encabezado y el cierre. */}
           <div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-            <LinkButton to={`${appUrl}/signup`} size="lg" fullWidth className="sm:w-auto">
+            <LinkButton to={landingAuthUrl.signup()} size="lg" fullWidth className="sm:w-auto">
               {t('marketing.createAccount')}
               <Icon size={16} name="ArrowRight" />
             </LinkButton>
-            <LinkButton to={`${appUrl}/login`} variant="outline" size="lg" fullWidth className="sm:w-auto">
+            <LinkButton to={landingAuthUrl.login()} variant="outline" size="lg" fullWidth className="sm:w-auto">
               {t('marketing.logIn')}
             </LinkButton>
           </div>

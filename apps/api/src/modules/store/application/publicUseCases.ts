@@ -39,6 +39,8 @@ export const getStoreConfig = async (deps: StoreDeps, host: string): Promise<Sto
     appearance: store.publishedAppearance,
     businessName,
     currency: 'COP',
+    // Los precios del catálogo ya incluyen el impuesto (`shared/tax`): el servidor lo declara, el front no lo supone.
+    taxIncluded: true,
     policies: store.policies,
     policiesVersion: store.policiesVersion,
     policiesUpdatedAt: store.policiesUpdatedAt ? store.policiesUpdatedAt.toISOString() : null,
@@ -93,7 +95,13 @@ const previousPrice = (product: PublicProduct): number | null => {
   return cheapest?.compareAtPriceCop && cheapest.compareAtPriceCop > cheapest.priceCop ? cheapest.compareAtPriceCop : null;
 };
 
+/** Más de una variante vendible: hay que elegir antes de agregar. Con una sola (la predeterminada) se agrega directo. */
+const requiresVariantSelection = (product: PublicProduct): boolean => product.variants.length > 1;
+const hasVariants = (product: PublicProduct): boolean => product.variants.length > 1 || product.optionNames.length > 0;
+
 const toSummary = (product: PublicProduct): StoreProductSummaryView => ({
+  hasVariants: hasVariants(product),
+  requiresVariantSelection: requiresVariantSelection(product),
   id: product.id,
   name: product.title,
   slug: product.slug,

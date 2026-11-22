@@ -2,14 +2,13 @@ import React, { useEffect, useRef, useState } from 'react';
 import { panelPath } from '@/shared/navigation';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useRBAC } from '@/shared/entitlements';
-import { Card, Button, Badge, ErrorState, Skeleton, Icon, DetailHeader, LinkButton, MoneyText } from '@/shared/ui';
+import { Card, Button, Badge, Skeleton, Icon, DetailHeader, DetailStateView, classifyDetailState, LinkButton, MoneyText } from '@/shared/ui';
 import { MaskedValue } from '@/shared/ui/molecules';
 import { useTranslation } from '@/shared/i18n';
 import { PAGE_WIDTH_CLASSES, RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { formatDate } from '@/shared/i18n/formatters';
 import { useSession } from '@/shared/session';
 import { can } from '@/shared/permissions';
-import { ApiError } from '@/shared/api';
 import { useContact } from '../api/useContacts';
 import { useContactChannelLabel } from '../api/useContactChannelLabel';
 import { CONTACTS_PATH } from '../api/contacts.constants';
@@ -51,16 +50,20 @@ export const ContactDetail: React.FC = () => {
   }
 
   if (error || !contact) {
-    // Solo un 404 significa que el contacto no existe; un fallo de red o del servidor no.
-    const isNotFound = !contact && (!error || (error instanceof ApiError && error.status === 404));
-    const title = isNotFound ? t('contacts.detail.notFoundTitle') : t('contacts.detail.loadErrorTitle');
-    const description = isNotFound ? t('contacts.detail.notFoundDesc') : t('contacts.detail.loadErrorDesc');
-
+    const state = classifyDetailState(error, Boolean(contact));
+    const isNotFound = state === 'notFound';
     return (
-      <div className={`${PAGE_WIDTH_CLASSES.detail} space-y-4`}>
-        <DetailHeader title={title} headingRef={h1Ref} backFallback={CONTACTS_PATH} backLabel={t('contacts.detail.back')} />
-        <ErrorState {...(isNotFound ? { title: t('errors.notFound') } : {})} message={description} error={error} {...(error ? { onRetry: () => void refetch() } : {})} />
-      </div>
+      <DetailStateView
+        state={state}
+        title={isNotFound ? t('contacts.detail.notFoundTitle') : t('contacts.detail.loadErrorTitle')}
+        message={isNotFound ? t('contacts.detail.notFoundDesc') : t('contacts.detail.loadErrorDesc')}
+        backFallback={CONTACTS_PATH}
+        backLabel={t('contacts.detail.back')}
+        headingRef={h1Ref}
+        error={error}
+        onRetry={() => void refetch()}
+        className={PAGE_WIDTH_CLASSES.detail}
+      />
     );
   }
 
@@ -196,7 +199,7 @@ export const ContactDetail: React.FC = () => {
               <Icon name="Search" size={14} />
               <span>{t('contacts.detail.viewOrders')}</span>
             </LinkButton>
-            <p className="text-[11px] text-[var(--color-text-muted)] leading-snug">{t('contacts.detail.searchHint')}</p>
+            <p className="text-xs text-[var(--color-text-muted)] leading-snug">{t('contacts.detail.searchHint')}</p>
             <LinkButton
               to={panelPath.bookingsOfContact(contact.id)}
               variant="outline"

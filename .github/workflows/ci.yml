@@ -64,8 +64,15 @@ jobs:
 
       # Cobertura de apps/* y packages/*: cada workspace mide con su propio umbral (docs/backend/decisiones.md, R2).
       # packages/contract (tipos generados) y packages/ui (sin pruebas propias; se cubre desde el front) quedan fuera.
+      # R10-CP-04: se compila el control plane (genera dist/_headers y el fragmento nginx desde security/headers.ts) y la prueba
+      # de cabeceras verifica que dist/index.html respeta la CSP (hash del script en línea, sin unsafe-inline). Solo compila: no despliega.
+      - name: Compilar el control plane (apps/admin)
+        run: npm run build:admin
+
       - name: Cobertura del control plane (apps/admin)
         run: npm -w apps/admin run test -- --coverage
+        env:
+          REQUIRE_ADMIN_DIST: '1'
 
       - name: Cobertura de auth-rbac (packages/auth-rbac)
         run: npm -w packages/auth-rbac run test -- --coverage

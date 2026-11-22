@@ -47,7 +47,7 @@ const postRefresh = async (): Promise<CpSession> => {
   const response = await globalThis.fetch(`${getApiBaseUrl()}/cp/auth/refresh`, {
     method: 'POST',
     credentials: 'include',
-    headers: { Accept: 'application/json' },
+    headers: { Accept: 'application/json', 'X-Requested-With': 'SalePilot-Client' },
   });
   if (!response.ok) throw await apiErrorFromResponse(response);
   return cpSessionSchema.parse(await response.json());

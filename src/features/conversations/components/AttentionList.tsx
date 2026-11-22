@@ -62,10 +62,10 @@ export const AttentionList = () => {
                     <p className="font-bold text-xs text-[var(--color-text)] truncate">{conv.contactName}</p>
                     <p className="text-xs text-[var(--color-text-muted)] mt-0.5 truncate">{conv.lastMessagePreview || t('conversations.no_messages')}</p>
                     <div className="flex items-center gap-2 mt-2">
-                      <Badge variant="neutral" className="text-[11px] px-1.5 py-0">
+                      <Badge variant="neutral" className="text-xs px-1.5 py-0">
                         {t(CHANNEL_LABEL[conv.channel])}
                       </Badge>
-                      <span className="text-[11px] text-[var(--color-text-muted)]">{formatDateTime(conv.lastMessageAt, { dateStyle: undefined, timeStyle: 'short' })}</span>
+                      <span className="text-xs text-[var(--color-text-muted)]">{formatDateTime(conv.lastMessageAt, { dateStyle: undefined, timeStyle: 'short' })}</span>
                     </div>
                   </div>
                   <Icon name="ArrowRight" size={16} className="shrink-0 mt-1" />

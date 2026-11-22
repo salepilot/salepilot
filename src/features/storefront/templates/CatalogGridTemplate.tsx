@@ -58,6 +58,7 @@ export const CatalogGridTemplate: React.FC = () => {
         products={listing.products}
         facets={facets}
         isLoading={listing.isLoading}
+        isRefreshing={listing.isRefreshing}
         error={listing.error}
         hasNextPage={listing.hasNextPage}
         isFetchingNextPage={listing.isFetchingNextPage}
@@ -100,7 +101,7 @@ export const CatalogGridTemplate: React.FC = () => {
                 count={category.count}
                 image={category.image ?? null}
                 variant="tile"
-                onClick={() => navigate(storePath.category(category.slug))}
+                href={storePath.category(category.slug)}
               />
             ))}
           </div>

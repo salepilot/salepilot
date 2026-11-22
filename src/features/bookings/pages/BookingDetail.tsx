@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { ApiError } from '@/shared/api';
-import { useRBAC } from '@/shared/entitlements';
-import { Badge, DetailHeader, Button, Card, ErrorState, Icon, LinkButton, MoneyText, Skeleton } from '@/shared/ui';
+import { canRole, useRBAC } from '@/shared/entitlements';
+import { Badge, DetailHeader, DetailStateView, classifyDetailState, Card, Icon, LinkButton, MoneyText, Skeleton } from '@/shared/ui';
 import { MaskedValue } from '@/shared/ui/molecules';
 import { useTranslation } from '@/shared/i18n';
 import { formatDate } from '@/shared/i18n/formatters';
@@ -11,7 +10,6 @@ import { BOOKING_PAYMENT_LABEL, BOOKING_PAYMENT_MODE_LABEL, BOOKING_SOURCE_LABEL
 import { panelPath, useBackNavigation } from '@/shared/navigation';
 import { useSession } from '@/shared/session';
 import { PAGE_WIDTH_CLASSES, RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
-import { BOOKING_WRITE_ROLES } from '../api/bookings.constants';
 import { useBooking } from '../api/useBookings';
 import { BookingActions } from '../components/BookingActions';
 import { BookingStatusBadge } from '../components/BookingStatusBadge';
@@ -34,7 +32,7 @@ const SectionTitle: React.FC<{ icon: React.ComponentProps<typeof Icon>['name']; 
 export const BookingDetail: React.FC = () => {
   const { t } = useTranslation();
   const { id } = useParams<{ id: string }>();
-  const { goBack, previous } = useBackNavigation();
+  const { previous } = useBackNavigation();
   const { user } = useSession();
   const { data: booking, isLoading, error, refetch } = useBooking(id);
   const [heading, setHeading] = useState<HTMLHeadingElement | null>(null);
@@ -68,19 +66,20 @@ export const BookingDetail: React.FC = () => {
   }
 
   if (error || !booking) {
-    // Solo un 404 significa que no existe; un fallo de red o del servidor no.
-    const isNotFound = !booking && (!error || (error instanceof ApiError && error.status === 404));
+    const state = classifyDetailState(error, Boolean(booking));
+    const isNotFound = state === 'notFound';
     return (
-      <div className={`${PAGE_WIDTH_CLASSES.detail} space-y-4`}>
-        <h1 ref={setHeading} tabIndex={-1} className="text-xl font-bold text-[var(--color-text)] outline-none">
-          {isNotFound ? t('bookingsDetail.notFoundTitle') : t('bookingsDetail.loadErrorTitle')}
-        </h1>
-        <ErrorState message={isNotFound ? t('bookingsDetail.notFoundDesc') : t('bookingsDetail.loadErrorDesc')} error={error} {...(error ? { onRetry: () => void refetch() } : {})} />
-        <Button variant="outline" onClick={() => goBack(panelPath.bookings())}>
-          <Icon name="ArrowLeft" size={16} />
-          <span>{backLabel}</span>
-        </Button>
-      </div>
+      <DetailStateView
+        state={state}
+        title={isNotFound ? t('bookingsDetail.notFoundTitle') : t('bookingsDetail.loadErrorTitle')}
+        message={isNotFound ? t('bookingsDetail.notFoundDesc') : t('bookingsDetail.loadErrorDesc')}
+        backFallback={panelPath.bookings()}
+        backLabel={backLabel}
+        headingRef={setHeading}
+        error={error}
+        onRetry={() => void refetch()}
+        className={PAGE_WIDTH_CLASSES.detail}
+      />
     );
   }
 
@@ -169,7 +168,7 @@ export const BookingDetail: React.FC = () => {
             </Card>
           )}
 
-          <BookingActions booking={booking} onNotice={setNotice} canEdit={BOOKING_WRITE_ROLES.includes(user?.role ?? '')} />
+          <BookingActions booking={booking} onNotice={setNotice} canEdit={canRole(user?.role, 'manage_bookings')} />
         </div>
 
         <div className="space-y-6">

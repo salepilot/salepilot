@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { t } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
-import { authPath, panelPath } from '@/shared/navigation';
+import { authPath, getDeclaredPageTitle, panelPath } from '@/shared/navigation';
 import { MAIN_CONTENT_ID, MAIN_HEADING_SELECTOR, makeFocusable } from './focus.constants';
 
 /** Título de cada ruta: clave del catálogo i18n (routeTitles.*), indexada por la ruta absoluta. */
@@ -73,7 +73,8 @@ export function useRouteFocusAndTitle(
   useEffect(() => {
     // 1. Update document title
     const currentPath = location.pathname;
-    const title = customTitle || routeTitle(currentPath) || t('common.appName');
+    // Orden: título pasado al hook, título que declaró la pantalla (usePageTitle) y título base de la ruta.
+    const title = customTitle || getDeclaredPageTitle() || routeTitle(currentPath) || t('common.appName');
     document.title = title;
 
     // 2. Focus on provided ref or top H1 tag for screen reader accessibility on route changes

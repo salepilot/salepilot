@@ -63,6 +63,7 @@ export const CategoryPage: React.FC = () => {
       products={listing.products}
       facets={listing.facets}
       isLoading={listing.isLoading}
+      isRefreshing={listing.isRefreshing}
       error={listing.error}
       hasNextPage={listing.hasNextPage}
       isFetchingNextPage={listing.isFetchingNextPage}

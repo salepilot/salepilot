@@ -48,7 +48,7 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
       role="alert"
       className={`flex flex-col items-center justify-center text-center p-6 rounded-2xl border border-[var(--color-danger)]/20 bg-[var(--color-danger-bg)] text-[var(--color-text)] my-4 ${className}`}
     >
-      <div className="w-12 h-12 rounded-full bg-red-100 dark:bg-red-900/30 text-[var(--color-danger)] flex items-center justify-center mb-3 shrink-0">
+      <div className="w-12 h-12 rounded-full bg-[var(--color-surface)] border border-[var(--color-danger)]/30 text-[var(--color-danger)] flex items-center justify-center mb-3 shrink-0">
         <AlertTriangle className="w-6 h-6" />
       </div>
       <h3 className="text-base font-semibold text-[var(--color-text)] mb-1">{displayTitle}</h3>

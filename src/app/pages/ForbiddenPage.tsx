@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { panelPath, useBackNavigation } from '@/shared/navigation';
+import { panelPath, useBackNavigation, usePageTitle } from '@/shared/navigation';
 import { Button, Card, Icon, LinkButton } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
@@ -23,6 +23,7 @@ export const ForbiddenPage = ({ requiredRoles = [], userRole, requestId }: Forbi
   const { t } = useTranslation();
   const { goBack } = useBackNavigation();
   const h1Ref = useRef<HTMLHeadingElement>(null);
+  usePageTitle(t('routeTitles.template', { page: t('errorPages.forbidden.title'), app: t('common.appName') }));
 
   useEffect(() => {
     h1Ref.current?.focus({ preventScroll: true });
@@ -38,7 +39,7 @@ export const ForbiddenPage = ({ requiredRoles = [], userRole, requestId }: Forbi
     <div className="min-h-[80vh] flex items-center justify-center p-4">
       <Card className="max-w-md w-full p-6 sm:p-8 text-center space-y-6">
         <Icon name="ShieldAlert" size={40} className="mx-auto text-[var(--color-warning-text)]" />
-        <div className="space-y-2" role="alert">
+        <div className="space-y-2">
           <h1 ref={h1Ref} tabIndex={-1} className="text-xl sm:text-2xl font-bold text-[var(--color-text)] outline-none">
             {t('errorPages.forbidden.title')}
           </h1>

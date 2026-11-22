@@ -6,3 +6,4 @@ export * from './origins';
 
 export * from './pathBuilder';
 export * from './panelPaths';
+export * from './usePageTitle';

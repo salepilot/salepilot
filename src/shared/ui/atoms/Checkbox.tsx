@@ -27,7 +27,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(
             } ${className}`}
             {...props}
           />
-          <Check className="w-4 h-4 text-white absolute pointer-events-none opacity-0 peer-checked:opacity-100 stroke-[3] transition-opacity" />
+          <Check className="w-4 h-4 text-[var(--color-primary-contrast)] absolute pointer-events-none opacity-0 peer-checked:opacity-100 stroke-[3] transition-opacity" />
         </div>
         {(label || description) && (
           <label htmlFor={inputId} className="cursor-pointer text-sm leading-tight flex-1 pt-1">

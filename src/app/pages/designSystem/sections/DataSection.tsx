@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   Avatar,
   Badge,
+  CountBadge,
   Card,
   CardButton,
   ChatBubble,
@@ -74,6 +75,13 @@ export const DataSection: React.FC = () => {
             <Badge variant="danger">{t('designSystem.atoms.feedback.badgeDanger')}</Badge>
             <Badge variant="info">{t('designSystem.atoms.feedback.badgeInfo')}</Badge>
             <Badge variant="neutral">{t('designSystem.atoms.feedback.badgeNeutral')}</Badge>
+          </div>
+        </DsSample>
+        <DsSample title={t('designSystem.atoms.feedback.countBadges')}>
+          <div className="flex flex-wrap items-center gap-3">
+            <CountBadge count={3} label={t('designSystem.atoms.feedback.countBadgeAria', { count: 3 })} />
+            <CountBadge count={12} overflowLabel="9+" label={t('designSystem.atoms.feedback.countBadgeAria', { count: 12 })} />
+            <CountBadge count={120} max={99} label={t('designSystem.atoms.feedback.countBadgeAria', { count: 120 })} />
           </div>
         </DsSample>
         <DsSample title={t('designSystem.atoms.feedback.avatars')}>

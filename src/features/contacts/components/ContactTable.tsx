@@ -99,7 +99,7 @@ export const ContactTable: React.FC<ContactTableProps> = ({
               <div className="flex flex-wrap gap-1 max-w-48">
                 {contact.tags.length > 0 ? (
                   contact.tags.map((tag) => (
-                    <Badge key={tag} variant="neutral" className="text-[11px] py-0 px-1.5 font-normal">
+                    <Badge key={tag} variant="neutral" className="text-xs py-0 px-1.5 font-normal">
                       {tag}
                     </Badge>
                   ))
@@ -110,7 +110,7 @@ export const ContactTable: React.FC<ContactTableProps> = ({
             </TableCell>
             <TableCell>
               <MoneyText amount={contact.totalSpent.amount} mode="compact" size="md" className="font-bold" />
-              <span className="block text-[11px] text-[var(--color-text-muted)]">
+              <span className="block text-xs text-[var(--color-text-muted)]">
                 {t(contact.totalOrders === 1 ? 'contacts.card.orders_one' : 'contacts.card.orders_other', {
                   count: contact.totalOrders,
                 })}

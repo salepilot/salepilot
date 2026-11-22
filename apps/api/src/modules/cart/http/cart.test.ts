@@ -272,7 +272,7 @@ describe('carrito y checkout de la tienda (API completa, Mongo en memoria)', { t
       const { id } = await readyDraft(store, 2);
       const done = await complete(store, id);
       expect(done.status).toBe(200);
-      expect(done.body['order']).toMatchObject({ orderStatus: 'pending_confirmation', paymentStatus: 'pay_on_delivery', paymentMethodKind: 'cash_on_delivery', totalCop: 212_000, shippingCostCop: 12_000 });
+      expect(done.body['order']).toMatchObject({ orderStatus: 'pending_confirmation', paymentStatus: 'pay_on_delivery', paymentMethodKind: 'cash_on_delivery', totalCop: 212_000, shippingCostCop: 12_000, estimatedDelivery: '2 a 4 días hábiles' });
       expect(String(done.body['orderAccessToken']).length).toBeGreaterThan(20);
       expect(done.body['paymentUrl'] ?? null).toBeNull();
       expect(await stockOf(store)).toBe(3);

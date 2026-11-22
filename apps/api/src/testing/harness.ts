@@ -232,6 +232,8 @@ export interface UploadFile {
 export interface HarnessOptions {
   /** Arranca un Google simulado y configura el API para usarlo. */
   google?: boolean;
+  /** `CORS_ALLOWED_ORIGINS` del API (lista exacta); por defecto vacía. */
+  corsOrigins?: string[];
 }
 
 export interface SentMail {
@@ -377,6 +379,7 @@ export const startHarness = async (options: HarnessOptions = {}): Promise<Harnes
     UPSTREAM_TIMEOUT_MS: '3000',
     WEBAUTHN_RP_ID: 'localhost',
     WEBAUTHN_ORIGINS: 'http://localhost:5173',
+    ...(options.corsOrigins === undefined ? {} : { CORS_ALLOWED_ORIGINS: options.corsOrigins.join(',') }),
     ...(options.google === true
       ? {
           GOOGLE_CLIENT_ID: googleSim.clientId,
@@ -495,7 +498,13 @@ export const startHarness = async (options: HarnessOptions = {}): Promise<Harnes
       const response = await app.inject({
         method,
         url: '/api/v1' + path,
-        headers: { ...(body === undefined ? {} : { 'content-type': 'application/json' }), ...headers },
+        headers: {
+          ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+          // Como el cliente real del Control Plane: toda mutación `/cp/*` lleva la cabecera anti-CSRF. Una prueba la
+          // sustituye (o la vacía con `'x-requested-with': ''`) para comprobar el rechazo.
+          ...(path.startsWith('/cp/') && method !== 'GET' ? { 'x-requested-with': 'SalePilot-Client' } : {}),
+          ...headers,
+        },
         ...(remoteAddress === undefined ? {} : { remoteAddress }),
         ...(body === undefined ? {} : { payload: JSON.stringify(body) }),
       });

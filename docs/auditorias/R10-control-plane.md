@@ -124,3 +124,6 @@ Fecha: 2026-11-21. Agente 9 con apoyo del 5. Solo `apps/admin`.
 - **Transversales pendientes:** mover duplicados a `packages/ui` (06 y 14), `Badge` para `RoleBadge` (23), cabecera anti-CSRF en `apps/api` (05), HSTS, `no-store`, plantilla de despliegue y `build:admin` en CI (04).
 - **Sin comprobar:** recorrido a 6 anchos, contraste y lector de pantalla (no hay navegador).
 - **Pruebas:** nuevas en `apps/admin/src/test/session-resilience.test.tsx`; ajustadas `access-flow`, `routes` y `tenants`.
+
+## Ola 2 (2026-11-21)
+Los transversales y hallazgos que esta ola dejó pendientes se trataron en: R10-ola2-D.md (CP-04 cabeceras y CI, CP-05 anti-CSRF). Siguen pendientes CP-02 (alta y recuperación de MFA: servidor), CP-06/07/14 (duplicados a `packages/ui`, tamaño L). Las filas de la matriz de arriba cuyo id aparece allí cambian a «corregido (ola 2)»; el estado detallado de cada una está en esos informes.

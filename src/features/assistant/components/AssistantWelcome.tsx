@@ -143,7 +143,7 @@ export const AssistantWelcome: React.FC<AssistantWelcomeProps> = ({
             className="h-14 w-14 shrink-0 rounded-lg object-cover"
           />
           <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
+            <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
               {t('storefront.assistant.contextProduct')}
             </p>
             <p className="text-sm font-semibold text-[var(--color-text)] truncate" title={product.name}>
@@ -155,7 +155,7 @@ export const AssistantWelcome: React.FC<AssistantWelcomeProps> = ({
                 status={availabilityStatusForProduct(product)}
                 quantity={product.stock}
                 showDot={false}
-                className="text-[10px]"
+                className="text-xs"
               />
             </div>
           </div>
@@ -185,7 +185,7 @@ export const AssistantWelcome: React.FC<AssistantWelcomeProps> = ({
       )}
 
       <div className="space-y-2">
-        <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
+        <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
           {t('storefront.assistant.startLabel')}
         </p>
         <div className="flex flex-wrap gap-2" role="group" aria-label={t('storefront.assistant.startLabel')}>

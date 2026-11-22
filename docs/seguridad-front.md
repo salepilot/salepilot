@@ -106,6 +106,8 @@ require-trusted-types-for 'script';
 - **CSRF**: Las peticiones de mutación (`POST`, `PUT`, `DELETE`) emplean cookies `SameSite=Strict` o `SameSite=Lax` combinadas con una cabecera personalizada obligatoria (`X-Requested-With: SalePilot-Client` o token anti-CSRF emitido por el backend), previniendo ataques de falsificación de peticiones en sitios cruzados.
 - **Pagos y Trial**: El front nunca procesa, ve ni almacena datos de tarjetas de crédito. Los flujos de pago utilizan exclusivamente redirección a pasarelas alojadas (`hosted_redirect`) validadas contra una lista blanca estricta de URLs. El reloj y los permisos del cliente jamás deciden el estado de la prueba gratuita o la suscripción; el backend autoriza cada acción mediante `entitlements`.
 
+- **CSRF del Control Plane (implementado 2026-11-21)**: el servidor exige `X-Requested-With: SalePilot-Client` en toda mutación `/cp/*` (403 si falta) y, con lista de orígenes configurada, un `Origin` permitido; apps/admin la envía en todas sus peticiones (`shared/api/client.ts`, `refresh.ts`). Ver `docs/backend/decisiones.md`.
+
 ### Extensiones de terceros en la tienda (2026-11-05)
 
 - Cada extensión se pinta en un `iframe` con `sandbox="allow-scripts"` (nunca `allow-same-origin`, `allow-top-navigation`, `allow-forms`, `allow-popups` ni `allow-modals`), `referrerpolicy="no-referrer"`, altura fija y solo `https`. La extensión no puede leer cookies, almacenamiento ni el DOM de la tienda, ni abrir otras páginas.
@@ -120,6 +122,8 @@ require-trusted-types-for 'script';
 
 - `Content-Security-Policy`: `default-src 'self'; script-src 'self' 'sha256-<arranque del tema>'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'`. El hash del script en línea se calcula en la compilación (`vite.config.ts`). En desarrollo se relaja a `unsafe-inline` y `ws:` (HMR y MSW); nunca fuera de `npm run dev:admin`.
 - `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Cross-Origin-Opener-Policy: same-origin`, `Permissions-Policy` sin cámara, micrófono, geolocalización ni pagos.
+- `Strict-Transport-Security: max-age=31536000; includeSubDomains` (sin `preload`) y `Cache-Control: no-store` en la app y los documentos HTML; `/assets/*` (nombre con hash) se cachea un año con `immutable` (2026-11-21).
+- `npm run build:admin` genera `dist/_headers` y `dist/security-headers.nginx.conf` desde `securityHeaders()`; el CI los compila y verifica `dist/index.html` contra la CSP. Publicarlas en el hosting real requiere autorización expresa.
 - Sin indexación: `X-Robots-Tag: noindex, nofollow, noarchive` y `<meta name="robots">`.
 - Cookie de refresh `__Host-cp_refresh` (HttpOnly, Secure, SameSite=Strict): el front nunca la lee. El API y el front deben servirse bajo el mismo sitio (proxy `/api` en el host admin).
 - Navegador: solo `app_theme_mode`. Ni tokens, ni contraseñas, ni códigos, ni datos de la cuenta, ni el `mfaToken` (vive en el estado del componente).

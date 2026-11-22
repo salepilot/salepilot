@@ -903,6 +903,53 @@ paths:
         '422':
           $ref: '#/components/responses/422Error'
 
+  /auth/password/verify-code:
+    post:
+      summary: Verificar el código de recuperación antes de pedir la contraseña nueva
+      operationId: authVerifyPasswordCode
+      x-roles: [public]
+      x-consumer: "Front: paso del código en Olvidé mi contraseña; API: comprueba el código sin consumirlo."
+      security: []
+      description: >
+        Añadido R10 ola 2-C (CU-01). Comprueba el código de 6 dígitos de `/auth/forgot-password` SIN consumirlo: se
+        consume al guardar la contraseña en `/auth/reset-password`. Cada verificación gasta uno de los 5 intentos del
+        código (el mismo contador atómico que el restablecimiento), así que no abre un canal de fuerza bruta adicional.
+        Respuesta neutra: un código incorrecto, vencido, ya usado, agotado o de un correo sin cuenta dan el mismo
+        `400 AUTH_CODE_INVALID`. Además tiene límite por IP (10 fallos en 15 minutos) y por correo (5 fallos en 15
+        minutos), con `429 AUTH_RATE_LIMITED`. No emite sesión ni token.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, code]
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: carlos.mendoza@ejemplo.co
+                code:
+                  type: string
+                  pattern: '^[0-9]{6}$'
+                  example: "123456"
+      responses:
+        '200':
+          description: El código es correcto y sigue vigente (no se consumió).
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [valid]
+                properties:
+                  valid:
+                    type: boolean
+                    example: true
+        '400':
+          $ref: '#/components/responses/AuthCodeInvalidError'
+        '429':
+          $ref: '#/components/responses/AuthRateLimitedError'
+
   /auth/refresh:
     post:
       summary: Renovar el token de acceso mediante cookie HttpOnly
@@ -1188,6 +1235,20 @@ paths:
           description: Si es true, devuelve conversaciones cuyo último mensaje entrante requiere respuesta.
           schema:
             type: boolean
+        - name: contactId
+          in: query
+          required: false
+          description: Id opaco del contacto; devuelve solo sus conversaciones (se combina con los demás filtros).
+          schema:
+            type: string
+            maxLength: 200
+        - name: contactId
+          in: query
+          required: false
+          description: Id opaco del contacto; devuelve solo sus conversaciones (se combina con los demás filtros).
+          schema:
+            type: string
+            maxLength: 200
         - name: q
           in: query
           required: false
@@ -11854,6 +11915,10 @@ components:
           type: string
           enum: [pending_confirmation, confirmed, preparing, shipped, delivered, cancelled, returned]
           example: confirmed
+        estimatedDelivery:
+          type: [string, "null"]
+          description: Añadido R10 ola 2-C. Plazo de entrega que el comprador vio al elegir la opción de entrega (`DeliveryOption.estimatedDays`), copiado al crear el pedido. `null` o ausente en pedidos anteriores o creados sin opción de entrega (panel, bot); se llena con la política de envío cuando exista.
+          example: 3 a 5 días hábiles
         paymentStatus:
           type: string
           enum: [pending, authorized, paid, failed, expired, pay_on_delivery, refunded, partially_refunded]
@@ -13623,6 +13688,10 @@ components:
       type: object
       required: [businessName, currency, policies, policiesVersion, policiesUpdatedAt, legalData, pqrChannelUrl, termsUrl, privacyUrl, assistant, appearance]
       properties:
+        taxIncluded:
+          type: boolean
+          description: Añadido R10 ola 2-C. Los precios publicados ya incluyen los impuestos (el servidor los saca del precio, no los suma). Hoy siempre `true` (modelo de precios del catálogo, `shared/tax`); el front solo afirma «impuestos incluidos» cuando viene `true`. Si no viene, no se afirma.
+          example: true
         purchaseRules:
           $ref: '#/components/schemas/StorePurchaseRules'
         appearance:
@@ -13765,6 +13834,14 @@ components:
         isBookable:
           type: boolean
           description: El producto es un servicio con la reserva activa; la tarjeta ofrece «Reservar» en lugar de «Agregar». Si no viene, es `false`.
+          example: false
+        hasVariants:
+          type: boolean
+          description: Añadido R10 ola 2-C. El producto tiene opciones (talla, color…). El servidor lo calcula del catálogo real. Si no viene, es `false`.
+          example: false
+        requiresVariantSelection:
+          type: boolean
+          description: Añadido R10 ola 2-C. Hay más de una variante vendible, por lo que la tarjeta no agrega directo, lleva a la ficha para elegir. Si no viene, es `false`.
           example: false
         id:
           type: string

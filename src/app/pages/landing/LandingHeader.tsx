@@ -1,21 +1,47 @@
-import { useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useTranslation } from '@/shared/i18n';
-import { panelOrigin } from '@/shared/navigation';
+import { landingAuthUrl } from './landingAuthUrl';
 import { useTheme } from '@/shared/theme';
 import { BrandLogo, Icon, IconButton, LinkButton } from '@/shared/ui';
 import { LANDING_NAV_ITEMS } from './landingSections.constants';
+
+/** Ancho desde el que el menú móvil deja de existir (`lg`). */
+const DESKTOP_QUERY = '(min-width: 1024px)';
 
 export const LandingHeader = () => {
   const { t } = useTranslation();
   const { resolvedTheme, setThemeMode } = useTheme();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const appUrl = panelOrigin();
+  const loginUrl = landingAuthUrl.login();
+  const signupUrl = landingAuthUrl.signup();
+  const menuId = useId();
+  const menuButtonId = useId();
 
   const toggleTheme = () => {
     setThemeMode(resolvedTheme === 'dark' ? 'light' : 'dark');
   };
 
   const closeMobileMenu = () => setMobileMenuOpen(false);
+
+  // Con el menú abierto: Escape lo cierra y devuelve el foco al botón; al llegar a `lg` el menú ya no existe.
+  useEffect(() => {
+    if (!mobileMenuOpen) return undefined;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setMobileMenuOpen(false);
+      document.getElementById(menuButtonId)?.focus();
+    };
+    const desktopQuery = window.matchMedia(DESKTOP_QUERY);
+    const handleDesktop = (event: MediaQueryListEvent) => {
+      if (event.matches) setMobileMenuOpen(false);
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    desktopQuery.addEventListener('change', handleDesktop);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      desktopQuery.removeEventListener('change', handleDesktop);
+    };
+  }, [mobileMenuOpen, menuButtonId]);
 
   return (
     <>
@@ -70,7 +96,7 @@ export const LandingHeader = () => {
 
             {/* Login Link */}
             <LinkButton
-              to={`${appUrl}/login`}
+              to={loginUrl}
               variant="ghost"
               className="max-sm:hidden lg:max-xl:hidden"
             >
@@ -79,9 +105,9 @@ export const LandingHeader = () => {
 
             {/* Create Account Primary CTA */}
             <LinkButton
-              to={`${appUrl}/signup`}
+              to={signupUrl}
               size="md"
-              className="max-[419px]:hidden px-4 sm:px-5"
+              className="max-sm:hidden px-4 sm:px-5"
             >
               {t('marketing.createAccount')}
             </LinkButton>
@@ -90,7 +116,9 @@ export const LandingHeader = () => {
             <IconButton
               variant="outline"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              id={menuButtonId}
               aria-expanded={mobileMenuOpen}
+              aria-controls={menuId}
               aria-label={mobileMenuOpen ? t('marketing.mobileMenuClose') : t('marketing.mobileMenuOpen')}
               title={mobileMenuOpen ? t('marketing.mobileMenuClose') : t('marketing.mobileMenuOpen')}
               className="lg:hidden"
@@ -102,24 +130,24 @@ export const LandingHeader = () => {
 
         {/* Mobile Navigation Drawer */}
         {mobileMenuOpen && (
-          <div className="border-t border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-5 shadow-xl lg:hidden animate-fade-in">
+          <div id={menuId} className="border-t border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-5 shadow-xl lg:hidden animate-fade-in">
             <nav className="flex flex-col gap-3 font-medium text-[var(--color-text)]">
               {LANDING_NAV_ITEMS.map((item) => (
                 <a
                   key={item.id}
                   href={`#${item.id}`}
                   onClick={closeMobileMenu}
-                  className="touch-target flex items-center rounded-lg px-3 py-2 text-sm hover:bg-[var(--color-surface-subtle)] hover:text-[var(--color-primary)]"
+                  className="flex min-h-11 items-center rounded-lg px-3 py-2 text-sm hover:bg-[var(--color-surface-subtle)] hover:text-[var(--color-primary)]"
                 >
                   {t(item.labelKey)}
                 </a>
               ))}
 
               <div className="my-2 border-t border-[var(--color-border)] pt-3 flex flex-col gap-2.5">
-                <LinkButton to={`${appUrl}/login`} variant="outline" fullWidth onClick={closeMobileMenu}>
+                <LinkButton to={loginUrl} variant="outline" fullWidth onClick={closeMobileMenu}>
                   {t('marketing.logIn')}
                 </LinkButton>
-                <LinkButton to={`${appUrl}/signup`} fullWidth onClick={closeMobileMenu}>
+                <LinkButton to={signupUrl} fullWidth onClick={closeMobileMenu}>
                   {t('marketing.createAccount')}
                 </LinkButton>
               </div>

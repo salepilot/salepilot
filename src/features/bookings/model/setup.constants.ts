@@ -1,5 +1,3 @@
-/** Roles que pueden cambiar la configuración de la agenda; el resto la ve en solo lectura. El servidor decide el acceso. */
-export const SETUP_WRITE_ROLES: readonly string[] = ['owner', 'admin'];
 
 export const SLOT_INTERVALS = [5, 10, 15, 20, 30, 60] as const;
 

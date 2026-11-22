@@ -21,6 +21,7 @@ const listQuery = z.object({
   sort: z.enum(['newest', 'oldest']).optional(),
   // El validador del contrato ya convierte el texto en booleano; se aceptan los dos para no depender de ello.
   unreplied: z.union([z.boolean(), z.enum(['true', 'false']).transform((value) => value === 'true')]).optional(),
+  contactId: z.string().min(1).max(200).optional(),
   q: z.string().max(200).optional(),
   cursor: z.string().max(500).optional(),
   limit: z.coerce.number().int().min(1).max(100).optional(),

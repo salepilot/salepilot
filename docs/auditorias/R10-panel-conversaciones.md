@@ -131,3 +131,6 @@ Agente 5 · R10-FIX · 2026-11-21. Alcance: todos los hallazgos de severidad alt
 5. Registrar en `CLAUDE.md` la clave `salepilot.assistant-conversation` (PC-22).
 
 **Pruebas:** 23 archivos de prueba que cubren lo tocado (contactos, conversaciones, bot, canales, asistente, dashboard, rutas) en verde. Añadidas o ajustadas: enlace «Ir al chat» sin teléfono (`contacts-page`, `store-paths`), bandeja filtrada por `contactId` y alta que navega por id (`conversations-page`), retorno de la ficha en error (`conversation-detail-states`), «Configurar bot» como enlace (`bots-overview`), clave del asistente (`assistant-chat`). `npm run typecheck` y `eslint` sobre las carpetas tocadas: sin errores. Sin recorrido en navegador (sigue pendiente, como en la auditoría).
+
+## Ola 2 (2026-11-21)
+Los transversales y hallazgos que esta ola dejó pendientes se trataron en: R10-ola2-A.md (PC-02 conector de respuestas rápidas, PC-05 permisos por ruta), R10-ola2-B.md (PC-08, PC-13 parcial, PC-18, PC-19) y R10-ola2-C.md (PC-01 filtro `contactId` del servidor). Las filas de la matriz de arriba cuyo id aparece allí cambian a «corregido (ola 2)»; el estado detallado de cada una está en esos informes.

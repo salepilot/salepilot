@@ -15,12 +15,13 @@ import { useMaintenance } from '@/app/providers';
 import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
 import { formatDateTime } from '@/shared/i18n/formatters';
 import { RealtimeStatusBanner, useRealtime } from '@/shared/realtime';
-import { useRealtimeSync } from '@/shared/realtime/hooks';
 import { InternalPageSkeleton } from '@/app/components/PageSkeletons';
+import { RouteErrorBoundary } from '@/app/errors';
 import { DesktopSidebar } from './DesktopSidebar';
 import { NavSearch } from './NavSearch';
 import { isNavItemActive } from './navigation';
 import { useVisibleNavItems } from './useVisibleNavItems';
+import { isAccessAllowed, type RouteAccess } from '../router/access';
 import { MobileBottomNav } from './MobileBottomNav';
 import { MobileMoreSheet } from './MobileMoreSheet';
 import { UserMenu } from './UserMenu';
@@ -53,7 +54,6 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
   const { isSidebarOpen, toggleSidebar } = useApp();
   const isDevEnvironment = useIsDevEnvironmentActive();
   const { isOffline } = useRouteFocusAndTitle();
-  useRealtimeSync();
   const { status: subscriptionStatus, cancelAtPeriodEnd } = useTrial();
   const { status: realtimeStatus } = useRealtime();
   const maintenance = useMaintenance();
@@ -88,13 +88,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
   const userName = user?.fullName || t('layout.userFallback');
 
 
-  const isRoleAllowed = (allowedRoles?: string[]) => {
-    if (!allowedRoles || allowedRoles.length === 0) return true;
-    if (allowedRoles.includes(currentUserRole)) return true;
-    if (currentUserRole === 'owner' && allowedRoles.includes('admin')) return true;
-    if (currentUserRole === 'manager' && (allowedRoles.includes('agent') || allowedRoles.includes('admin'))) return true;
-    return false;
-  };
+  const isRoleAllowed = (access?: RouteAccess) => isAccessAllowed(currentUserRole, access);
 
   const { items: filteredNavItems, isRestricted: isNavRestricted } = useVisibleNavItems(isRoleAllowed);
 
@@ -213,7 +207,10 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
             <div className={`${APP_CONTAINER_CLASSES} py-4 pb-24 sm:py-6 md:py-8 lg:pb-8`}>
               {/* Al cambiar de negocio la vista se remonta y vuelve a pedir sus datos. */}
               <Fragment key={user?.tenantId}>
-                <Suspense fallback={<InternalPageSkeleton embedded />}>{children ?? <Outlet />}</Suspense>
+                {/* Un error de render queda dentro del contenido: la navegación sigue viva y el aviso se reinicia al navegar. */}
+                <RouteErrorBoundary>
+                  <Suspense fallback={<InternalPageSkeleton embedded />}>{children ?? <Outlet />}</Suspense>
+                </RouteErrorBoundary>
               </Fragment>
             </div>
           </main>
@@ -261,7 +258,7 @@ export const AuthLayout = ({ children }: AuthLayoutProps) => {
         </SmartLink>
       </header>
       <main className="flex w-full flex-1 justify-center overflow-y-auto px-4 pb-8">
-        <div className="my-auto w-full max-w-md">{children ?? <Outlet />}</div>
+        <div className="my-auto w-full max-w-md"><RouteErrorBoundary>{children ?? <Outlet />}</RouteErrorBoundary></div>
       </main>
     </div>
   );

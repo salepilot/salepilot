@@ -81,7 +81,7 @@ export const VariantSelector = forwardRef<HTMLDivElement, VariantSelectorProps>(
                 ) : null}
                 {isOutOfStock && (
                   <>
-                    <span className="text-[10px] text-[var(--color-danger)] font-bold uppercase tracking-wider">{t('storefront.ui.outOfStock')}</span>
+                    <span className="text-xs text-[var(--color-danger)] font-bold uppercase tracking-wider">{t('storefront.ui.outOfStock')}</span>
                     <span className="sr-only">{t('storefront.ui.unavailableOption')}</span>
                   </>
                 )}

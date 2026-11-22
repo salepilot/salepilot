@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { useTranslation } from '@/shared/i18n';
 import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
-import { useRealtimeSync } from '@/shared/realtime/hooks';
 import { useFeature, useRBAC } from '@/shared/entitlements';
 import { ApiError, withRequestId } from '@/shared/api';
 import { Dialog, Button, DetailHeader, ErrorState, useToast, Icon } from '@/shared/ui';
@@ -27,14 +26,18 @@ const HTTP_NOT_FOUND = 404;
 const HTTP_FORBIDDEN = 403;
 
 /** Ficha de la conversación como página propia (Page-level Master-Detail): `/conversations/:id`. */
-export const ConversationDetail: React.FC = () => {
+export interface ConversationDetailProps {
+  /** Respuestas rápidas del bot: las provee la ruta (la feature de conversaciones no importa de la del bot). */
+  quickReplies?: readonly string[];
+}
+
+export const ConversationDetail: React.FC<ConversationDetailProps> = ({ quickReplies }) => {
   const { id } = useParams<{ id: string }>();
   const { search } = useLocation();
   const { t } = useTranslation();
   const { user } = useRBAC();
   const { showSuccess, showError } = useToast();
 
-  useRealtimeSync();
 
   const { listQuery, conversations } = useConversationFilters();
   const canManageAssignment = user?.role ? can(user.role, 'team:manage') : false;
@@ -184,6 +187,7 @@ export const ConversationDetail: React.FC = () => {
       <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden">
         <ChatView
           key={conversation.id}
+          {...(quickReplies ? { quickReplies } : {})}
           conversation={conversation}
           messages={allMessages}
           isLoadingMessages={messagesQuery.isLoading}

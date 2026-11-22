@@ -43,6 +43,7 @@ export const toOrderView = (order: OrderRecord): OrderView => ({
   shippingCostCop: order.shippingCostCop,
   totalCop: order.totalCop,
   shippingAddress: order.shippingAddress,
+  estimatedDelivery: order.estimatedDelivery ?? null,
   paymentMethodKind: order.paymentMethodKind,
   trackingNumber: order.trackingNumber,
   carrier: order.carrier,
@@ -70,6 +71,8 @@ export interface PlaceOrderInput {
   taxAmountCop: number;
   shippingCostCop: number;
   totalCop: number;
+  /** Plazo de entrega de la opción elegida; `null` si no hay. */
+  estimatedDelivery?: string | null;
   paymentMethodKind: PaymentMethodKind;
   acceptedAt: Date;
   policiesVersion: number;
@@ -147,6 +150,7 @@ export const placeOrder = async (deps: OrderDeps, input: PlaceOrderInput): Promi
     shippingCostCop: input.shippingCostCop,
     totalCop: input.totalCop,
     shippingAddress: input.shippingAddress,
+    estimatedDelivery: input.estimatedDelivery ?? null,
     paymentMethodKind: input.paymentMethodKind,
     trackingNumber: null,
     carrier: null,

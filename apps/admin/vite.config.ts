@@ -1,17 +1,15 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import { securityHeaders } from './security/headers.ts';
+import { inlineScriptHashes } from './security/html.ts';
 
 /** Calcula el hash de cada script en línea del HTML y escribe la CSP en el `<meta>`: producción sin `unsafe-inline`. */
 const cspPlugin = (production: boolean): Plugin => ({
   name: 'admin-csp',
   transformIndexHtml(html) {
-    const hashes = Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/g)).map(
-      (match) => `sha256-${createHash('sha256').update(match[1] ?? '').digest('base64')}`,
-    );
+    const hashes = inlineScriptHashes(html);
     // `frame-ancestors` solo vale como cabecera HTTP (en un <meta> se ignora y el navegador avisa): aquí se omite.
     const policy = (securityHeaders(production, hashes)['Content-Security-Policy'] ?? '').replace(/;\s*frame-ancestors[^;]*/, '');
     return html.replace('__CSP__', policy);

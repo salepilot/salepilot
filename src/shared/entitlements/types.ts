@@ -65,6 +65,10 @@ export type PermissionAction =
   | 'manage_bots'
   | 'sync_odoo'
   | 'edit_catalog'
+  /** Crear y cambiar reservas a mano: quienes atienden al público (todos menos solo lectura). */
+  | 'manage_bookings'
+  /** Configurar profesionales, servicios y ajustes de la agenda: owner y admin. */
+  | 'manage_booking_setup'
   | 'delete_product'
   | 'export_data'
   | 'reply_chats'

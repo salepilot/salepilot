@@ -9,7 +9,7 @@ import { ResetPasswordForm } from '../components/ResetPasswordForm';
 import { ResetPasswordDone } from '../components/ResetPasswordDone';
 import { EmailCodeStep } from '../components/EmailCodeStep';
 import { AccessOfflineNotice } from '../components/AccessOfflineNotice';
-import { useForgotPasswordMutation, useResetPasswordMutation } from '../api/useAuthApi';
+import { useForgotPasswordMutation, useResetPasswordMutation, useVerifyPasswordCodeMutation } from '../api/useAuthApi';
 import { describeAccessError } from '../model/accessErrors';
 import { FORGOT_PASSWORD_ACTION, RECOVER_STEP_TEXT } from '../model/auth.constants';
 import { type ForgotPasswordFormValues, type ResetPasswordFormValues } from '../model/validation';
@@ -32,6 +32,7 @@ export const ForgotPassword = () => {
   const h1Ref = useRef<HTMLHeadingElement>(null);
   const forgotPasswordMutation = useForgotPasswordMutation();
   const resetPasswordMutation = useResetPasswordMutation();
+  const verifyCodeMutation = useVerifyPasswordCodeMutation();
 
   // Foco al <h1> al cambiar de paso (WCAG 2.2).
   useEffect(() => {
@@ -98,14 +99,19 @@ export const ForgotPassword = () => {
           <EmailCodeStep
             email={state.email}
             message={t('auth.recover.codeMessage', { email: state.email })}
-            isVerifying={false}
+            isVerifying={verifyCodeMutation.isPending}
             hasError={error !== null}
             errorId={ERROR_ID}
             resendCooldownSeconds={cooldown}
-            // El código solo lo valida el servidor al restablecer: aquí se guarda en memoria y se pide la contraseña.
-            onVerify={(code) => {
+            // El servidor comprueba el código sin consumirlo; solo si es correcto se pide la contraseña.
+            onVerify={async (code) => {
               setError(null);
-              setState({ step: 'password', email: state.email, code });
+              try {
+                await verifyCodeMutation.mutateAsync({ email: state.email, code });
+                setState({ step: 'password', email: state.email, code });
+              } catch (err: unknown) {
+                fail(err);
+              }
             }}
             onResend={async () => {
               await sendInstructions(state.email);
@@ -117,7 +123,7 @@ export const ForgotPassword = () => {
           />
         )}
 
-        {state.step === 'password' && <ResetPasswordForm onSubmit={handleReset} isLoading={resetPasswordMutation.isPending} hint={t('auth.recover.codeCheckedOnSave')} />}
+        {state.step === 'password' && <ResetPasswordForm onSubmit={handleReset} isLoading={resetPasswordMutation.isPending} />}
 
         <div className="text-center">
           <TextLink to={authPath.login()} standalone tone="inherit" underline="hover" className="text-xs">

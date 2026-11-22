@@ -126,7 +126,7 @@ export const BotSimulator: React.FC<BotSimulatorProps> = ({
           {variant === 'screen' && (
             <div role="separator" className="my-4 hidden items-center gap-3 sm:flex">
               <span aria-hidden="true" className="h-px flex-1 bg-[var(--color-border)]" />
-              <span className="text-[11px] font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
+              <span className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
                 {t('botTest.sessionStart')}
               </span>
               <span aria-hidden="true" className="h-px flex-1 bg-[var(--color-border)]" />
@@ -137,7 +137,7 @@ export const BotSimulator: React.FC<BotSimulatorProps> = ({
               {slots.renderMessage(message)}
               {renderEditLink(message)}
               {message.sources.length > 0 && (
-                <p className="-mt-2 mb-4 flex justify-end px-1 text-right text-[11px] text-[var(--color-text-muted)]">
+                <p className="-mt-2 mb-4 flex justify-end px-1 text-right text-xs text-[var(--color-text-muted)]">
                   {t('botForm.simulator.aiSources', { sources: listFormat.format(message.sources) })}
                 </p>
               )}

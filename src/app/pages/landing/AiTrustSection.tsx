@@ -1,7 +1,7 @@
 import { Icon, SourcesFooter, type IconName } from '@/shared/ui';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { useTranslation } from '@/shared/i18n';
-import { DEMO_BOT_CONFIDENCE, DEMO_BOT_SOURCE } from './demo.constants';
+import { DEMO_BOT_CONFIDENCE, getDemoBotSource } from './demo.constants';
 import { LANDING_SECTION_IDS } from './landingSections.constants';
 import { LandingSectionIntro } from './LandingSectionIntro';
 
@@ -64,7 +64,7 @@ export const AiTrustSection = () => {
                 <p className="text-xs font-bold text-[var(--color-text)]">{t('marketing.previewBotSender')}</p>
                 <div className="mt-1 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 text-sm leading-relaxed text-[var(--color-text)]">
                   <p>{t('marketing.trustExampleAnswer')}</p>
-                  <SourcesFooter sources={[DEMO_BOT_SOURCE]} confidence={DEMO_BOT_CONFIDENCE} />
+                  <SourcesFooter sources={[getDemoBotSource()]} confidence={DEMO_BOT_CONFIDENCE} />
                 </div>
               </div>
             </div>

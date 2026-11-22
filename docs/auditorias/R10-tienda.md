@@ -170,3 +170,6 @@ Conteo: **3 altas, 12 medias, 19 bajas** (34 hallazgos).
   4. `CategoryCard` como `Link`, `AddToCartButton` y `QuantityStepper` con región viva, `StoreFooter` con esqueleto, `CatalogListingLayout` con `ListToolbar` o contador declarado en T2 (TI-16, 21, 22, 25).
   5. Contrato: `hasVariants`, `requiresVariantSelection` y `taxIncluded` en `ProductSummary`/`StoreConfig`; plazo de entrega en `Order`; vendedor y canal de atención en la `readiness` de publicación (TI-06, 07, 32, 33).
 - **Pruebas:** `src/test/storefront-r10-tienda.test.ts` (nuevo: clasificación de errores, parámetros de campaña, alt obligatorio) y `src/test/session12e-storefront-checkout.test.tsx` (total sin confirmar bloquea el pedido); se ajustó `session12d-storefront-product-cart.test.tsx` (5b).
+
+## Ola 2 (2026-11-21)
+Los transversales y hallazgos que esta ola dejó pendientes se trataron en: R10-ola2-B.md (TI-01, TI-02, TI-10, TI-11, TI-18, TI-21, TI-22, TI-25, TI-29) y R10-ola2-C.md (TI-07, TI-32, TI-33; TI-06 desviación aceptada: `legal_data` ya exige vendedor y canal de atención). TI-31 sigue pendiente (decisión legal). Las filas de la matriz de arriba cuyo id aparece allí cambian a «corregido (ola 2)»; el estado detallado de cada una está en esos informes.

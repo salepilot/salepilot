@@ -72,6 +72,8 @@ export interface OrderToPlace {
   taxAmountCop: number;
   shippingCostCop: number;
   totalCop: number;
+  /** Plazo de entrega de la opción elegida (copia para el pedido). */
+  estimatedDelivery?: string | null;
   paymentMethodKind: PaymentKind;
   acceptedAt: Date;
   policiesVersion: number;

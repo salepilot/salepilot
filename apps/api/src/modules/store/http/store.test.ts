@@ -212,6 +212,25 @@ describe('configuración y publicación de la tienda (API completa, Mongo en mem
       expect((await h.shop(store, 'GET', '/config')).body['code']).toBe('store_unavailable');
     });
 
+    it('la tienda declara taxIncluded y cada producto, si exige elegir variante (calculado del catálogo)', async () => {
+      const t = await readyStore();
+      await h.api(t, 'owner', 'POST', '/catalog/products', {
+        ...productBody, title: 'Camiseta', slug: 'camiseta', optionNames: ['Talla'],
+        variants: [
+          { title: 'S', sku: 'C-S', priceCop: 2000, compareAtPriceCop: null, quantity: 0, options: ['S'] },
+          { title: 'M', sku: 'C-M', priceCop: 2000, compareAtPriceCop: null, quantity: 0, options: ['M'] },
+        ],
+      });
+      const published = await h.api(t, 'admin', 'POST', '/store-settings/publish');
+      const slug = String(published.body['slug']);
+      const store = { tenant: t, slug, host: `${slug}.localhost`, productId: '', variantId: '', deliveryOptionId: '', priceCop: 0 };
+      expect((await h.shop(store, 'GET', '/config')).body['taxIncluded']).toBe(true);
+      const list = await h.shop(store, 'GET', '/products');
+      const bySlug = (name: string) => (list.body['items'] as Array<Record<string, unknown>>).find((item) => item['slug'] === name);
+      expect(bySlug('camiseta')).toMatchObject({ hasVariants: true, requiresVariantSelection: true });
+      expect(bySlug('producto')).toMatchObject({ hasVariants: false, requiresVariantSelection: false });
+    });
+
     it('agent y viewer no publican', async () => {
       const t = await readyStore();
       for (const role of ['agent', 'viewer'] as const) expect((await h.api(t, role, 'POST', '/store-settings/publish')).status).toBe(403);

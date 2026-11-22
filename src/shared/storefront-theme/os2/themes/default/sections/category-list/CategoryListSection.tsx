@@ -1,5 +1,6 @@
 import React, { useId } from 'react';
 import { useTranslation } from '@/shared/i18n';
+import { storePath } from '@/shared/navigation';
 import { CategoryCard } from '@/shared/ui/commerce/molecules/CategoryCard';
 import { ACCENT_RULE_CLASS } from '@/shared/ui/commerce/atoms/appearanceImage.constants';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
@@ -37,6 +38,7 @@ export const CategoryListSection: React.FC<SectionComponentProps> = ({
             count={category.count}
             image={category.image ?? null}
             variant={context.categoryVariant}
+            href={storePath.category(category.slug)}
             onClick={() => context.onCategory(category.slug)}
           />
         ))}

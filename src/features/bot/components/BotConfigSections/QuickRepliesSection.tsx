@@ -303,7 +303,7 @@ export const QuickRepliesSection: React.FC<QuickRepliesSectionProps> = ({ contro
                     <div className="space-y-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-mono font-bold text-xs text-[var(--color-text)]">{template.name}</span>
-                        <Badge variant="info" className="text-[11px] py-0 px-1.5">
+                        <Badge variant="info" className="text-xs py-0 px-1.5">
                           {template.category}
                         </Badge>
                       </div>

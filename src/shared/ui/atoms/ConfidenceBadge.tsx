@@ -13,7 +13,7 @@ export const ConfidenceBadge: React.FC<ConfidenceBadgeProps> = ({ value, classNa
   const { t } = useTranslation();
   return (
     <span
-      className={`inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--color-success-text)]/20 bg-[var(--color-success-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--color-success-text)] ${className}`}
+      className={`inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--color-success-text)]/20 bg-[var(--color-success-bg)] px-2 py-0.5 text-xs font-semibold text-[var(--color-success-text)] ${className}`}
     >
       <Icon name="BadgeCheck" size={12} className="shrink-0" />
       <span>{t('common.sources.confidence', { value })}</span>

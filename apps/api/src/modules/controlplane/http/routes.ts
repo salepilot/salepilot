@@ -6,6 +6,7 @@ import { validationFailed } from '../../../shared/errors.js';
 import { setAccountRole, listAccounts } from '../application/accountUseCases.js';
 import { login, logout, refresh, toAccountView, verifyMfa, type CpAuthDeps, type RequestOrigin } from '../application/authUseCases.js';
 import { requireScope } from '../application/scope.js';
+import { withCsrfCheck } from './csrf.js';
 import { createControlGuardFactory, requireCp } from './guard.js';
 import { requireIdempotencyKey, runIdempotent, type IdempotencyDeps } from '../application/idempotency.js';
 import { getMetricsOverview, type CpMetricsDeps } from '../application/metricsUseCases.js';
@@ -19,6 +20,8 @@ export type CpRouteDeps = CpAuthDeps & IdempotencyDeps & CpMetricsDeps & CpTenan
 
 export interface CpHttpOptions {
   cookieSecure: boolean;
+  /** Orígenes exactos permitidos (`CORS_ALLOWED_ORIGINS`): si llega `Origin`, debe estar aquí. Vacío = solo se exige la cabecera. */
+  allowedOrigins?: readonly string[];
 }
 
 /** `__Host-` exige HTTPS, `Path=/` y ausencia de `Domain`; sobre http local no puede usarse. */
@@ -87,7 +90,7 @@ const toAuditView = (entry: AuditEntry): JsonResponse<'cpAuditList', 200>['items
 export const createCpRoutes =
   (deps: CpRouteDeps, guardDeps: Parameters<typeof createControlGuardFactory>[0], options: CpHttpOptions): RouteModule =>
   (app, kit) => {
-    const guardFor = createControlGuardFactory(guardDeps);
+    const guardFor = withCsrfCheck(createControlGuardFactory(guardDeps), options.allowedOrigins ?? []);
     const REFRESH_COOKIE = cookieNameFor(options.cookieSecure);
     /** La cookie solo viaja a las rutas de acceso del Control Plane, nunca al resto del API. */
     const REFRESH_COOKIE_PATH = `${kit.prefix}/cp/auth`;

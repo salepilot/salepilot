@@ -1,7 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React from 'react';
 import { useTranslation } from '@/shared/i18n';
 import { Button, Checkbox, FilterSheet, Icon, Input, SegmentedControl, Select, type FilterSheetChip } from '@/shared/ui';
-import { useDebounce, useMediaQuery } from '@/shared/hooks';
+import { useMediaQuery, useSearchDraft } from '@/shared/hooks';
 import { DESKTOP_FILTERS_MEDIA_QUERY, RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import {
   parseConversationSort,
@@ -28,7 +28,6 @@ interface ConversationFiltersProps {
 }
 
 /** Igual que en Pedidos y Catálogo: la URL se actualiza tras una pausa breve al escribir. */
-const SEARCH_DEBOUNCE_MS = 300;
 
 /**
  * Barra de búsqueda y filtros de la bandeja. Desde `lg`, una franja sin tarjeta: los controles viven
@@ -52,27 +51,10 @@ export const ConversationFilters: React.FC<ConversationFiltersProps> = ({
 }) => {
   const { t } = useTranslation();
   const isDesktop = useMediaQuery(DESKTOP_FILTERS_MEDIA_QUERY);
-  const [draft, setDraft] = useState(searchTerm);
-  const debouncedDraft = useDebounce(draft, SEARCH_DEBOUNCE_MS);
-  /** Último valor que esta barra escribió en la URL: distingue «mis cambios» de «atrás/limpiar». */
-  const pushedQuery = useRef(searchTerm);
-
-  useEffect(() => {
-    if (debouncedDraft === pushedQuery.current) return;
-    pushedQuery.current = debouncedDraft;
-    onSearchChange(debouncedDraft);
-  }, [debouncedDraft, onSearchChange]);
-
-  /** Si la URL cambia por otra vía (atrás, enlace externo, limpiar), el campo se sincroniza. */
-  useEffect(() => {
-    if (searchTerm === pushedQuery.current) return;
-    pushedQuery.current = searchTerm;
-    setDraft(searchTerm);
-  }, [searchTerm]);
+  const { draft, setDraft, reset } = useSearchDraft(searchTerm, onSearchChange);
 
   const clearFilters = () => {
-    setDraft('');
-    pushedQuery.current = '';
+    reset();
     onClearFilters();
   };
 

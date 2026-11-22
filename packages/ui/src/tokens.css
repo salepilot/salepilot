@@ -253,7 +253,7 @@
     --container-max-width: 1280px;
 
     /* Touch target min size */
-    --touch-target-min: 12px; /* Minimum touch target size for accessibility */
+    --touch-target-min: 44px; /* Área táctil mínima (WCAG 2.2 AA, 44×44) */
   }
 
   /* Dark Theme Override */

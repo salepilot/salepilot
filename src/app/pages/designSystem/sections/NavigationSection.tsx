@@ -5,6 +5,7 @@ import {
   Badge,
   Button,
   DetailHeader,
+  DetailStateView,
   EditorLoadError,
   DraftVersionsSheet,
   EditorShell,
@@ -81,6 +82,35 @@ export const NavigationSection: React.FC = () => {
               </Button>
             }
           />
+        </DsSample>
+        <DsSample title={t('designSystem.molecules.detailState')} description={t('designSystem.molecules.detailStateDescription')}>
+          <div className="space-y-6">
+            <DetailStateView
+              headingLevel="h5"
+              state="error"
+              title={t('designSystem.molecules.detailStateErrorTitle')}
+              message={t('designSystem.molecules.detailStateErrorMessage')}
+              backFallback={panelPath.designSystem()}
+              backLabel={t('designSystem.molecules.detailHeaderBack')}
+              onRetry={() => showInfo(t('designSystem.molecules.detailHeaderToast'))}
+            />
+            <DetailStateView
+              headingLevel="h5"
+              state="notFound"
+              title={t('designSystem.molecules.detailStateNotFoundTitle')}
+              message={t('designSystem.molecules.detailStateNotFoundMessage')}
+              backFallback={panelPath.designSystem()}
+              backLabel={t('designSystem.molecules.detailHeaderBack')}
+            />
+            <DetailStateView
+              headingLevel="h5"
+              state="forbidden"
+              title={t('designSystem.molecules.detailStateForbiddenTitle')}
+              message={t('designSystem.molecules.detailStateForbiddenMessage')}
+              backFallback={panelPath.designSystem()}
+              backLabel={t('designSystem.molecules.detailHeaderBack')}
+            />
+          </div>
         </DsSample>
         <DsSample title={t('designSystem.molecules.authCardHeader')} description={t('designSystem.molecules.authCardHeaderDescription')}>
           <AuthCardHeader

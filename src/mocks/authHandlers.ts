@@ -454,6 +454,15 @@ export const authHandlers = [
     HttpResponse.json({ message: 'Si el correo puede recibir instrucciones, las enviaremos.' }, { status: 202 }),
   ),
 
+  // POST /auth/password/verify-code: comprueba el código sin consumirlo; error neutro si no coincide.
+  http.post('/api/v1/auth/password/verify-code', async ({ request }) => {
+    const body = await readBody(request);
+    if (typeof body.email !== 'string' || body.code !== MOCK_SIGNUP_CODE) {
+      return authError('AUTH_CODE_INVALID', 'Código incorrecto o vencido.', 400);
+    }
+    return HttpResponse.json({ valid: true });
+  }),
+
   // POST /auth/reset-password: enlace (token) o correo + código. No inicia sesión.
   http.post('/api/v1/auth/reset-password', async ({ request }) => {
     const body = await readBody(request);

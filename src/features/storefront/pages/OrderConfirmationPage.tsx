@@ -101,6 +101,9 @@ export const OrderConfirmationPage: React.FC = () => {
                 {t('storefront.checkout.orderNumber', { number: order.orderNumber })}
               </p>
               <p className="text-sm text-[var(--color-text-muted)]">{t('storefront.checkout.confirmationEmailNote')}</p>
+              {order.estimatedDelivery ? (
+                <p className="text-sm text-[var(--color-text-muted)]">{t('storefront.checkout.estimatedDeliveryLine', { value: order.estimatedDelivery })}</p>
+              ) : null}
             </div>
 
             <OrderSummary

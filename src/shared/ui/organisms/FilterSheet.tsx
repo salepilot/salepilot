@@ -5,6 +5,7 @@ import { Icon } from '../atoms/Icon';
 import { Chip } from '../molecules/Chip';
 import { IconButton } from '../molecules/IconButton';
 import { Sheet } from './Sheet';
+import { CountBadge } from '../atoms/CountBadge';
 import { FILTER_SHEET_BADGE, FILTER_SHEET_DISPLAY_NAME } from './filterSheet.styles';
 
 /** Filtro activo que se muestra como chip quitable. */
@@ -52,9 +53,7 @@ export const FilterSheet: React.FC<FilterSheetProps> = ({ title, search, chips, 
             <Icon name="SlidersHorizontal" size={18} />
           </IconButton>
           {activeCount > 0 && (
-            <span aria-hidden="true" className={FILTER_SHEET_BADGE}>
-              {activeCount}
-            </span>
+            <CountBadge count={activeCount} max={99} className={FILTER_SHEET_BADGE} />
           )}
         </span>
       </div>

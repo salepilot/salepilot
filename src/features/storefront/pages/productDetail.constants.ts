@@ -1,10 +1,7 @@
 import type { IconName } from '@/shared/ui';
 
-/**
- * Tope de unidades por pedido cuando el servidor no informa existencias. PROPUESTA (ajustable): 99. Es solo
- * comodidad de la interfaz; el servidor valida y un 409 informa si no alcanza.
- */
-export const STOCK_FALLBACK_MAX_QUANTITY = 99;
+/** Tope de unidades sin existencias informadas: fuente única en `shared/ui` (R10-TI-18). */
+export { STOCK_FALLBACK_MAX_QUANTITY } from '@/shared/ui/commerce/molecules/quantityStepper.constants';
 
 /** Iconos de las políticas destacadas en la ficha del producto. */
 export const POLICY_ICONS = {

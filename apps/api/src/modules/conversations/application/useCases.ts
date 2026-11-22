@@ -110,6 +110,7 @@ export interface ListInput {
   assignee?: string | undefined;
   unreplied?: boolean | undefined;
   q?: string | undefined;
+  contactId?: string | undefined;
   sort?: 'newest' | 'oldest' | undefined;
   limit?: number | undefined;
   cursor?: string | undefined;
@@ -127,6 +128,7 @@ export const listConversations = async (
     ...(assigneeId === undefined ? {} : { assigneeId }),
     ...(input.unreplied === true ? { unreplied: true } : {}),
     ...(text ? { text } : {}),
+    ...(input.contactId ? { contactId: input.contactId } : {}),
     sort: input.sort ?? 'newest',
     limit: Math.min(Math.max(input.limit ?? 20, 1), 100),
     ...(input.cursor ? { cursor: input.cursor } : {}),

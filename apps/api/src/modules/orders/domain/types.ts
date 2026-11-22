@@ -43,6 +43,8 @@ export interface OrderRecord {
   shippingCostCop: number;
   totalCop: number;
   shippingAddress: OrderAddress;
+  /** Plazo de entrega que vio el comprador (copia de la opción elegida). Ausente en pedidos anteriores a R10 ola 2-C. */
+  estimatedDelivery?: string | null;
   paymentMethodKind: PaymentMethodKind;
   trackingNumber: string | null;
   carrier: string | null;

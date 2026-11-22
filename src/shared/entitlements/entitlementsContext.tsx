@@ -50,6 +50,10 @@ export const evaluatePermission = (
       return isViewer ? roleDenied('entitlements.reasons.botsViewer', 'admin') : { allowed: true };
     case 'edit_catalog':
       return isViewer ? roleDenied('entitlements.reasons.catalogViewer', 'manager') : { allowed: true };
+    case 'manage_bookings':
+      return isViewer ? roleDenied('entitlements.reasons.bookingsViewer', 'agent') : { allowed: true };
+    case 'manage_booking_setup':
+      return role === 'admin' || role === 'owner' ? { allowed: true } : roleDenied('entitlements.reasons.bookingSetupRole', 'admin');
     case 'delete_product':
       return role === 'admin' || role === 'owner' ? { allowed: true } : roleDenied('entitlements.reasons.deleteProductRole', 'admin');
     case 'reply_chats':
@@ -62,6 +66,17 @@ export const evaluatePermission = (
       return { allowed: true };
   }
 };
+
+const USER_ROLES: readonly UserRole[] = ['owner', 'admin', 'manager', 'agent', 'viewer'];
+const toUserRole = (role: string | null | undefined): UserRole | null =>
+  USER_ROLES.find((candidate) => candidate === role) ?? null;
+
+/**
+ * Atajo para acciones que dependen solo del rol (no del plan ni de la prueba), útil en rutas y pantallas sin proveedor.
+ * Un rol desconocido o ausente no habilita nada (mínimo privilegio). Es experiencia: el servidor decide.
+ */
+export const canRole = (role: string | null | undefined, action: PermissionAction): boolean =>
+  evaluatePermission(toUserRole(role), false, () => false, action).allowed;
 
 const EntitlementsContext = createContext<EntitlementsState | null>(null);
 

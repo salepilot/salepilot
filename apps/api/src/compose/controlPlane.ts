@@ -36,7 +36,7 @@ export const composeControlPlane = async (p: Platform) => {
       policy: { refreshTtlHours: config.CP_REFRESH_TTL_HOURS },
     },
     { tokens: cpTokens, accounts: cpAccounts },
-    { cookieSecure: config.COOKIE_SECURE },
+    { cookieSecure: config.COOKIE_SECURE, allowedOrigins: config.CORS_ALLOWED_ORIGINS },
   );
   return cpRoutes;
 };

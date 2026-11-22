@@ -1,6 +1,7 @@
 import React from 'react';
 import type { StoreAppearance, StoreDensity, StoreSectionKey, StoreTemplateId } from '@/shared/storefront-theme';
 import { useTranslation } from '@/shared/i18n';
+import { storePath } from '@/shared/navigation';
 import { RESPONSIVE_GRID } from '../../responsive.constants';
 import { ACCENT_RULE_CLASS } from '../atoms/appearanceImage.constants';
 import { BannersBlock } from '../organisms/BannersBlock';
@@ -130,6 +131,7 @@ export const StoreHomeLayout: React.FC<StoreHomeLayoutProps> = ({
                 count={category.count}
                 image={category.image ?? null}
                 variant={categoryVariant}
+                href={storePath.category(category.slug)}
                 onClick={() => onCategory(category.slug)}
               />
             ))}

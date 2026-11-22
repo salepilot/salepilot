@@ -125,7 +125,7 @@ export const MarketingLandingSkeleton = () => {
           </div>
           <div className="flex items-center gap-2 sm:gap-3">
             <Skeleton className="hidden h-11 w-20 sm:block" />
-            <Skeleton className="hidden h-11 w-32 min-[420px]:block" />
+            <Skeleton className="hidden h-11 w-32 sm:block" />
             <Skeleton className="h-11 w-11 rounded-xl lg:hidden" />
           </div>
         </div>

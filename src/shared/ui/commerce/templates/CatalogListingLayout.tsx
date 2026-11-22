@@ -22,6 +22,8 @@ export interface CatalogListingLayoutProps {
   products: ProductSummary[];
   facets: FilterFacet[];
   isLoading: boolean;
+  /** Recarga con datos visibles (filtro u orden): la rejilla se atenúa con aria-busy, sin esqueleto. */
+  isRefreshing?: boolean;
   error: unknown;
   hasNextPage: boolean;
   isFetchingNextPage: boolean;
@@ -52,6 +54,7 @@ export const CatalogListingLayout: React.FC<CatalogListingLayoutProps> = ({
   products,
   facets,
   isLoading,
+  isRefreshing = false,
   error,
   hasNextPage,
   isFetchingNextPage,
@@ -73,8 +76,12 @@ export const CatalogListingLayout: React.FC<CatalogListingLayoutProps> = ({
   /** Con filtros laterales la rejilla ocupa 3/4 del ancho: tope de 4 columnas. */
   const density = useGridDensity('storefront', STOREFRONT_GRID_MAX_COLUMNS);
 
+  // El foco va al título solo cuando cambia (no en cada recarga por filtro u orden).
+  const focusedTitleRef = useRef<string | null>(null);
   useEffect(() => {
-    if (focusHeading && !isLoading) h1Ref.current?.focus({ preventScroll: true });
+    if (!focusHeading || isLoading || focusedTitleRef.current === title) return;
+    focusedTitleRef.current = title;
+    h1Ref.current?.focus({ preventScroll: true });
   }, [title, isLoading, focusHeading]);
 
   // Al pasar al layout de escritorio, el panel lateral reemplaza la hoja de filtros:
@@ -136,6 +143,7 @@ export const CatalogListingLayout: React.FC<CatalogListingLayoutProps> = ({
             <ViewModeToggle density={density} />
           </div>
         </div>
+        {/* Contador propio del listado de tienda (patrón T2): honesto y anunciado; no usa ListToolbar del panel (R10-TI-16). */}
         <p className="text-sm text-[var(--color-text-muted)]" aria-live="polite">
           {foundLabel}
         </p>
@@ -152,7 +160,10 @@ export const CatalogListingLayout: React.FC<CatalogListingLayoutProps> = ({
           resultsCount={products.length}
         />
 
-        <div className="flex flex-col gap-8 lg:col-span-3">
+        <div
+          aria-busy={isRefreshing}
+          className={`flex flex-col gap-8 transition-opacity lg:col-span-3 ${isRefreshing ? 'opacity-60' : ''}`}
+        >
           {products.length === 0 ? (
             emptyState
           ) : (

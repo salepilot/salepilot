@@ -41,6 +41,8 @@ interface ChatViewProps {
   onClose: () => void;
   onRetryMessage: (messageId: string) => void;
   isMutating: { taking: boolean; releasing: boolean; closing: boolean; sending: boolean };
+  /** Respuestas rápidas del bot (las lee la ruta de la aplicación; esta feature no importa de otra). */
+  quickReplies?: readonly string[];
   /** La lista con sus filtros: destino fijo de «Volver». */
   listHref: string;
   /** El título de la ficha recibe el foco al abrirla (lo gestiona la página). */
@@ -68,6 +70,7 @@ interface ChatViewProps {
 }
 
 export const ChatView: React.FC<ChatViewProps> = ({
+  quickReplies,
   conversation,
   messages,
   isLoadingMessages,
@@ -188,7 +191,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
             </Badge>
             <ResponseDueBadge dueAt={conversation.responseDueAt} />
           </div>
-          <div className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-[var(--color-text-muted)]">
+          <div className="mt-0.5 flex items-center gap-1 text-xs font-medium text-[var(--color-text-muted)]">
             <Icon name="Phone" size={12} />
             <MaskedValue value={conversation.contactPhone} type="phone" visible={canSeeFullPii} showToggle={false} revealable={canSeeFullPii} />
           </div>
@@ -273,6 +276,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
             onSend={onSendMessage}
             disabled={!isAssignedToMe || isMutating.sending}
             placeholder={!isAssignedToMe ? t('conversations.take_to_reply') : undefined}
+            {...(quickReplies ? { quickReplies } : {})}
           />
         )
       ) : (

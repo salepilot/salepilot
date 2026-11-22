@@ -7,12 +7,13 @@ import { SidebarDevPanelButton } from './SidebarDevPanelButton';
 import { SidebarLink } from './SidebarLink';
 import { useNavBadges } from './useNavBadges';
 import { useVisibleNavItems } from './useVisibleNavItems';
+import type { RouteAccess } from '../router/access';
 
 interface DesktopSidebarProps {
   isOpen: boolean;
   onToggle: () => void;
   pathname: string;
-  isRoleAllowed: (roles?: string[]) => boolean;
+  isRoleAllowed: (access?: RouteAccess) => boolean;
 }
 
 export const DesktopSidebar = ({ isOpen, onToggle, pathname, isRoleAllowed }: DesktopSidebarProps) => {

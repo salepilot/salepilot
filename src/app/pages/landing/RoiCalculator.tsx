@@ -3,7 +3,7 @@ import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { useId, useState } from 'react';
 import { useTranslation } from '@/shared/i18n';
 import { formatCurrencyCOP, formatNumber, toMetricCurrency, toMetricNumber } from '@/shared/i18n/formatters';
-import { panelOrigin } from '@/shared/navigation';
+import { landingAuthUrl } from './landingAuthUrl';
 import { LANDING_SECTION_IDS } from './landingSections.constants';
 import { LandingSectionIntro } from './LandingSectionIntro';
 import { METRICS_SOURCE_URL } from './metrics.constants';
@@ -54,7 +54,6 @@ export const RoiCalculator = () => {
   const [improvementPct, setImprovementPct] = useState<number>(ROI_DEFAULTS.improvementPct);
   const ticketId = useId();
   const ticketHintId = useId();
-  const appUrl = panelOrigin();
 
   const result = calculateRoi({ chats, ticketCop, closeRatePct, improvementPct });
   const percent = (value: number) => t('marketing.calcPercent', { value: formatNumber(value) });
@@ -169,7 +168,7 @@ export const RoiCalculator = () => {
                   label={t('marketing.calcExtraSalesLabel')}
                 />
               </div>
-              <LinkButton to={`${appUrl}/signup`} size="lg" fullWidth className="mt-4">
+              <LinkButton to={landingAuthUrl.signup()} size="lg" fullWidth className="mt-4">
                 {t('marketing.calcCta')}
                 <Icon size={16} name="ArrowRight" />
               </LinkButton>

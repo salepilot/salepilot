@@ -62,14 +62,14 @@ export const ContactCard: React.FC<ContactCardProps> = ({
 
       <dl className="space-y-2 text-xs">
         <div>
-          <dt className="text-[11px] font-medium text-[var(--color-text-muted)]">{t('contacts.card.phone')}</dt>
+          <dt className="text-xs font-medium text-[var(--color-text-muted)]">{t('contacts.card.phone')}</dt>
           <dd className="text-[var(--color-text)]">
             <MaskedValue value={contact.phone} type="phone" visible={showData} showToggle={false} />
           </dd>
         </div>
         {contact.email && (
           <div>
-            <dt className="text-[11px] font-medium text-[var(--color-text-muted)]">{t('contacts.card.email')}</dt>
+            <dt className="text-xs font-medium text-[var(--color-text-muted)]">{t('contacts.card.email')}</dt>
             <dd className="text-[var(--color-text)]">
               <MaskedValue value={contact.email} type="email" visible={showData} showToggle={false} />
             </dd>
@@ -83,7 +83,7 @@ export const ContactCard: React.FC<ContactCardProps> = ({
           <ul className="flex flex-wrap gap-1 items-center" aria-label={t('contacts.tags.title')}>
           {contact.tags.map((tag) => (
             <li key={tag}>
-              <Badge variant="neutral" className="text-[11px] font-normal">
+              <Badge variant="neutral" className="text-xs font-normal">
                 {tag}
               </Badge>
             </li>
@@ -94,7 +94,7 @@ export const ContactCard: React.FC<ContactCardProps> = ({
 
       <div className="space-y-2 pt-3">
         <div className="min-w-0">
-          <span className="block text-[11px] text-[var(--color-text-muted)]">{t('contacts.card.spent')}</span>
+          <span className="block text-xs text-[var(--color-text-muted)]">{t('contacts.card.spent')}</span>
           <MoneyText amount={contact.totalSpent.amount} mode="compact" size="md" className="font-bold" />
         </div>
 

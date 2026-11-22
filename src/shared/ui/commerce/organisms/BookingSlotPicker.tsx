@@ -151,9 +151,9 @@ export const BookingSlotPicker: React.FC<BookingSlotPickerProps> = ({
                     >
                       <span className="font-semibold">{formatTime(slot.startsAt)}</span>
                       {isFull ? (
-                        <span className="text-[11px]">{t('storefront.booking.slotFull')}</span>
+                        <span className="text-xs">{t('storefront.booking.slotFull')}</span>
                       ) : slot.remainingCapacity <= LOW_CAPACITY ? (
-                        <span className="text-[11px]">{t('storefront.booking.slotLeft', { count: slot.remainingCapacity })}</span>
+                        <span className="text-xs">{t('storefront.booking.slotLeft', { count: slot.remainingCapacity })}</span>
                       ) : null}
                     </button>
                   </li>

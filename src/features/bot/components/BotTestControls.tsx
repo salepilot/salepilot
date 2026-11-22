@@ -38,7 +38,7 @@ export const BotTestControls: React.FC<BotTestControlsProps> = ({ config, chat }
             <Icon name="Bot" size={22} />
           </div>
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
+            <p className="text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
               {t('botTest.identityTitle')}
             </p>
             <h2 className="truncate text-sm font-bold text-[var(--color-text)]" title={botName}>{botName}</h2>
@@ -47,7 +47,7 @@ export const BotTestControls: React.FC<BotTestControlsProps> = ({ config, chat }
             </p>
           </div>
         </div>
-        <p className="text-[11px] text-[var(--color-text-muted)]">{t('botTest.configNote')}</p>
+        <p className="text-xs text-[var(--color-text-muted)]">{t('botTest.configNote')}</p>
       </Card>
 
       <Card className="overflow-hidden">

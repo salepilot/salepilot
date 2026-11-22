@@ -2,6 +2,7 @@ import type { IconName } from '@/shared/ui';
 import type { TranslationKey } from '@/shared/i18n/types';
 import { isDevelopmentMode } from '@/shared/config/env';
 import { panelPath } from '@/shared/navigation';
+import { ROUTE_ACCESS, type RouteAccess } from '../router/access';
 
 export type NavGroupId = 'operation' | 'business' | 'system';
 
@@ -13,7 +14,8 @@ export interface NavItem {
   labelKey: TranslationKey;
   icon: IconName;
   group: NavGroupId;
-  roles?: string[]; // Roles permitidos (si se omite, accesible para todos)
+  /** Acceso del enlace (el mismo de su ruta, tabla única en router/access); si se omite, cualquier persona con sesión. */
+  access?: RouteAccess;
   badge?: NavBadgeKind;
   /** Solo visible con el ambiente de desarrollo activo (se puede simular producción desde el panel). */
   devOnly?: boolean;
@@ -33,14 +35,14 @@ export const NAV_ITEMS: NavItem[] = [
   { path: panelPath.bookings(), labelKey: 'layout.nav.bookings', icon: 'CalendarDays', group: 'operation' },
   { path: panelPath.contacts(), labelKey: 'layout.nav.contacts', icon: 'Users', group: 'operation' },
   { path: panelPath.catalog(), labelKey: 'layout.nav.catalog', icon: 'Package', group: 'business' },
-  { path: panelPath.storeSettings(), labelKey: 'layout.nav.store', icon: 'Store', group: 'business', roles: ['owner', 'admin', 'viewer'] },
-  { path: panelPath.bot(), labelKey: 'layout.nav.bot', icon: 'Bot', group: 'business', roles: ['owner', 'admin', 'agent', 'viewer'], badge: 'ai' },
-  { path: panelPath.channels(), labelKey: 'layout.nav.channels', icon: 'Radio', group: 'business', roles: ['owner', 'admin'], badge: 'channels' },
+  { path: panelPath.storeSettings(), labelKey: 'layout.nav.store', icon: 'Store', group: 'business', access: ROUTE_ACCESS.storeSettings },
+  { path: panelPath.bot(), labelKey: 'layout.nav.bot', icon: 'Bot', group: 'business', access: ROUTE_ACCESS.bot, badge: 'ai' },
+  { path: panelPath.channels(), labelKey: 'layout.nav.channels', icon: 'Radio', group: 'business', access: ROUTE_ACCESS.channels, badge: 'channels' },
   // `ShieldUsers` no existe en la versión instalada de lucide: ShieldCheck es el equivalente más cercano.
-  { path: panelPath.team(), labelKey: 'layout.nav.team', icon: 'ShieldCheck', group: 'business', roles: ['owner', 'admin'] },
-  { path: panelPath.billing(), labelKey: 'layout.nav.plan', icon: 'CreditCard', group: 'system', roles: ['owner', 'admin'] },
+  { path: panelPath.team(), labelKey: 'layout.nav.team', icon: 'ShieldCheck', group: 'business', access: ROUTE_ACCESS.team },
+  { path: panelPath.billing(), labelKey: 'layout.nav.plan', icon: 'CreditCard', group: 'system', access: ROUTE_ACCESS.billing },
   { path: panelPath.help(), labelKey: 'layout.nav.help', icon: 'CircleQuestionMark', group: 'system' },
-  { path: panelPath.health(), labelKey: 'layout.nav.status', icon: 'Activity', group: 'system', roles: ['owner', 'admin'] },
+  { path: panelPath.health(), labelKey: 'layout.nav.status', icon: 'Activity', group: 'system', access: ROUTE_ACCESS.health },
   ...(isDevelopmentMode
     ? [{
         path: panelPath.designSystem(),

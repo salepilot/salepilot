@@ -4,12 +4,12 @@ import type { CatalogProduct } from '@/shared/api';
 import { ApiError, withRequestId } from '@/shared/api';
 import {
   Badge,
-  BackButton,
   DetailHeader,
   Button,
   Card,
   Dialog,
-  ErrorState,
+  DetailStateView,
+  classifyDetailState,
   Icon,
   LinkButton,
   MoneyText,
@@ -98,20 +98,20 @@ export const CatalogProductDetail = () => {
   }
 
   if (productQuery.error || !product) {
-    const isNotFound = !product && (!productQuery.error || (productQuery.error instanceof ApiError && productQuery.error.status === 404));
+    const state = classifyDetailState(productQuery.error, Boolean(product));
+    const isNotFound = state === 'notFound';
     return (
-      <div className={`${PAGE_WIDTH_CLASSES.form} space-y-4`}>
-        <h1 ref={headingRef} tabIndex={-1} className="text-xl font-bold text-[var(--color-text)] outline-none">
-          {isNotFound ? t('catalog.productNotFound') : t('catalog.productLoadError')}
-        </h1>
-        <ErrorState
-          error={productQuery.error}
-          title={isNotFound ? t('catalog.productNotFound') : t('catalog.productLoadError')}
-          message={isNotFound ? t('catalog.productNotFoundDesc') : t('catalog.productLoadErrorDesc')}
-          {...(productQuery.error && !isNotFound ? { onRetry: () => void productQuery.refetch() } : {})}
-        />
-        <BackButton fallback={CATALOG_PATH} label={t('catalog.backToCatalog')} />
-      </div>
+      <DetailStateView
+        state={state}
+        title={isNotFound ? t('catalog.productNotFound') : t('catalog.productLoadError')}
+        message={isNotFound ? t('catalog.productNotFoundDesc') : t('catalog.productLoadErrorDesc')}
+        backFallback={CATALOG_PATH}
+        backLabel={t('catalog.backToCatalog')}
+        headingRef={headingRef}
+        error={productQuery.error}
+        onRetry={() => void productQuery.refetch()}
+        className={PAGE_WIDTH_CLASSES.form}
+      />
     );
   }
 

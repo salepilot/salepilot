@@ -66,6 +66,8 @@ const toSummary = (p: ProductFixtureLike): StoreProductSummary => ({
   isAvailable: p.inStock,
   imageUrl: p.images[0] ?? '',
   isBookable: isBookableProduct(p.id),
+  hasVariants: p.variants.length > 1,
+  requiresVariantSelection: p.variants.length > 1,
 });
 
 const toDetail = (p: ProductFixtureLike): StoreProductDetail => ({
@@ -112,6 +114,7 @@ const buildStoreConfig = (businessName: string): StoreConfig => {
   return {
     businessName,
     currency: 'COP',
+    taxIncluded: true,
     policies: settings.policies,
     policiesVersion: settings.policiesVersion,
     policiesUpdatedAt: settings.policiesUpdatedAt,
@@ -852,6 +855,7 @@ export const storeHandlers = [
       taxAmountCop: cart.taxAmountCop,
       shippingCostCop,
       totalCop,
+      estimatedDelivery: option.estimatedDays,
       shippingAddress: {
         addressLine: checkout.shippingAddress.addressLine,
         city: checkout.shippingAddress.city ?? '',

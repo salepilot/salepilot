@@ -72,10 +72,14 @@ export const AddToCartButton: React.FC<AddToCartButtonProps> = ({
         )}
       </Button>
       {status === 'disabled' && reason && (
-        <span className="text-[10px] text-[var(--color-danger)] font-medium text-center">
+        <span className="text-xs text-[var(--color-danger)] font-medium text-center">
           {reason}
         </span>
       )}
+      {/* Región viva: anuncia agregado o error sin mover el foco (R10-TI-21). */}
+      <span role="status" aria-live="polite" className="sr-only">
+        {isSuccess ? t('storefront.ui.added') : isError ? t('storefront.ui.addError') : ''}
+      </span>
     </div>
   );
 };

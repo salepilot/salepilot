@@ -146,3 +146,6 @@ Agente 5 con apoyo del agente 6. Corregidos 13 de 22; pendientes 7; 2 desviacion
 - Prueba `src/shared/i18n/__tests__/locale-parity.test.ts`: falla por el tope de claves sin traducir (4738 frente a 4704) por claves de otras áreas; en esta tarea el balance de claves es neutro (3 añadidas, 3 sustituidas).
 
 **Pruebas:** nuevas o ajustadas en `catalog-list-page`, `catalog-product-form-page`, `catalog-master-detail`, `booking-new-page`, `bookings-panel`, `dashboard-page` y `orders-expanded`. Sin comprobar en navegador (recorrido a 6 anchos pendiente).
+
+## Ola 2 (2026-11-21)
+Los transversales y hallazgos que esta ola dejó pendientes se trataron en: R10-ola2-A.md (CO-02 ruta de alta/edición por permiso, CO-03 permisos de reservas, CO-06 título dinámico) y R10-ola2-B.md (CO-13 `DetailStateView`). Las filas de la matriz de arriba cuyo id aparece allí cambian a «corregido (ola 2)»; el estado detallado de cada una está en esos informes.

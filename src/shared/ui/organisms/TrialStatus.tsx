@@ -49,7 +49,7 @@ const CARD_DETAIL_ID = 'trial-status-card-detail';
 const COLLAPSED_CLASS =
   'relative flex min-h-11 w-full items-center justify-center rounded-lg transition-all duration-300 hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]';
 const DOT_CLASS = 'absolute right-1 top-0 h-2.5 w-2.5 rounded-full ring-2 ring-[var(--color-surface)]';
-const PILL_BADGE_CLASS = 'shrink-0 rounded-full px-1.5 py-0.5 text-[11px] font-bold leading-none';
+const PILL_BADGE_CLASS = 'shrink-0 rounded-full px-1.5 py-0.5 text-xs font-bold leading-none';
 
 type StatusDot = 'attention' | 'info' | null;
 
@@ -69,7 +69,7 @@ const CollapsedStatus: React.FC<CollapsedStatusProps> = ({ icon, fullText, dot, 
       {dot && (
         <span
           aria-hidden="true"
-          className={`${DOT_CLASS} ${dot === 'attention' ? 'bg-amber-600' : 'bg-[var(--color-primary)]'}`}
+          className={`${DOT_CLASS} ${dot === 'attention' ? 'bg-[var(--color-warning)]' : 'bg-[var(--color-primary)]'}`}
         />
       )}
     </span>
@@ -195,7 +195,7 @@ export const TrialStatus: React.FC<TrialStatusProps> = ({ collapsed = false, det
                 className={`${PILL_BADGE_CLASS} ${
                   isTrialing && daysRemaining > 3
                     ? 'bg-[var(--color-primary-light)] text-[var(--color-primary)]'
-                    : 'bg-amber-700 text-white'
+                    : 'bg-[var(--color-warning-bg)] text-[var(--color-warning-text)]'
                 }`}
               >
                 {compactDetail}

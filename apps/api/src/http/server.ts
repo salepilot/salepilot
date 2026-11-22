@@ -40,7 +40,7 @@ export const buildServer = (deps: ServerDeps): FastifyInstance => {
       origin: allowedOrigins,
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
-      allowedHeaders: ['authorization', 'content-type', 'idempotency-key', 'if-match'],
+      allowedHeaders: ['authorization', 'content-type', 'idempotency-key', 'if-match', 'x-requested-with'],
       exposedHeaders: ['x-request-id', 'retry-after', 'etag'],
       maxAge: 600,
     });

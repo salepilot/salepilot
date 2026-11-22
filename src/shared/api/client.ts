@@ -1,8 +1,9 @@
-/* eslint-disable i18next/no-literal-string, @typescript-eslint/no-explicit-any */
+/* eslint-disable i18next/no-literal-string */
 import createClient, { type Middleware } from 'openapi-fetch';
 import type { paths } from '@salepilot/contract';
 import { apiEvents } from './events';
 import { isDevelopmentMode } from '@/shared/config/env';
+import { surfaceConfigSchema, type SurfaceConfigPayload } from '@/shared/config/surface.schema';
 
 /** Cabecera anti-CSRF que exige el contrato 0.2 en toda mutación basada en cookie. */
 export const CSRF_HEADER_NAME = 'X-Requested-With';
@@ -323,16 +324,22 @@ const apiMiddleware: Middleware = {
 
 apiClient.use(apiMiddleware);
 
-export async function loadSurfaceConfig(): Promise<any | null> {
+const SURFACE_CONFIG_TIMEOUT_MS = 4000;
+
+export async function loadSurfaceConfig(): Promise<SurfaceConfigPayload | null> {
   try {
-    const res = await fetch('/config.json');
+    // Sin respuesta en 4 s se sigue con la configuración por defecto: el arranque no queda a la espera de un archivo estático.
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), SURFACE_CONFIG_TIMEOUT_MS);
+    const res = await fetch('/config.json', { signal: controller.signal }).finally(() => clearTimeout(timer));
     if (res.ok) {
       // Ensure we don't try to parse html if missing
       const contentType = res.headers.get('content-type');
       if (contentType && contentType.includes('text/html')) {
         return null;
       }
-      return await res.json();
+      const parsed = surfaceConfigSchema.safeParse(await res.json());
+      return parsed.success ? parsed.data : null;
     }
   } catch {
     // ignore

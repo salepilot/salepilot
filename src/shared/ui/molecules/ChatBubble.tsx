@@ -68,7 +68,7 @@ export const ChatBubble: React.FC<ChatBubbleProps> = ({
         <div className={`relative min-w-0 rounded-2xl px-3 py-2 text-sm shadow-sm ${palette.body} ${tailClasses}`}>
           {children}
           {(time || status) && (
-            <div className={`mt-1 flex items-center justify-end gap-1.5 text-[11px] leading-none ${palette.meta}`}>
+            <div className={`mt-1 flex items-center justify-end gap-1.5 text-xs leading-none ${palette.meta}`}>
               {time && <span>{time}</span>}
               {status}
             </div>

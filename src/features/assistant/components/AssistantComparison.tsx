@@ -135,7 +135,7 @@ export const AssistantComparison: React.FC<AssistantComparisonProps> = ({ produc
                   status={availabilityStatusForProduct(product)}
                   label={availabilityLabels[availabilityStatusForProduct(product)]}
                   showDot={false}
-                  className="text-[10px]"
+                  className="text-xs"
                 />
               </td>
             ))}

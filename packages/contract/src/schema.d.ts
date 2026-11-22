@@ -287,6 +287,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/password/verify-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verificar el código de recuperación antes de pedir la contraseña nueva
+         * @description Añadido R10 ola 2-C (CU-01). Comprueba el código de 6 dígitos de `/auth/forgot-password` SIN consumirlo: se consume al guardar la contraseña en `/auth/reset-password`. Cada verificación gasta uno de los 5 intentos del código (el mismo contador atómico que el restablecimiento), así que no abre un canal de fuerza bruta adicional. Respuesta neutra: un código incorrecto, vencido, ya usado, agotado o de un correo sin cuenta dan el mismo `400 AUTH_CODE_INVALID`. Además tiene límite por IP (10 fallos en 15 minutos) y por correo (5 fallos en 15 minutos), con `429 AUTH_RATE_LIMITED`. No emite sesión ni token.
+         */
+        post: operations["authVerifyPasswordCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/refresh": {
         parameters: {
             query?: never;
@@ -6223,6 +6243,11 @@ export interface components {
              */
             orderStatus: "pending_confirmation" | "confirmed" | "preparing" | "shipped" | "delivered" | "cancelled" | "returned";
             /**
+             * @description Añadido R10 ola 2-C. Plazo de entrega que el comprador vio al elegir la opción de entrega (`DeliveryOption.estimatedDays`), copiado al crear el pedido. `null` o ausente en pedidos anteriores o creados sin opción de entrega (panel, bot); se llena con la política de envío cuando exista.
+             * @example 3 a 5 días hábiles
+             */
+            estimatedDelivery?: string | null;
+            /**
              * @example paid
              * @enum {string}
              */
@@ -7444,6 +7469,11 @@ export interface components {
             minimumOrderCop: number | null;
         };
         StoreConfig: {
+            /**
+             * @description Añadido R10 ola 2-C. Los precios publicados ya incluyen los impuestos (el servidor los saca del precio, no los suma). Hoy siempre `true` (modelo de precios del catálogo, `shared/tax`); el front solo afirma «impuestos incluidos» cuando viene `true`. Si no viene, no se afirma.
+             * @example true
+             */
+            taxIncluded?: boolean;
             purchaseRules?: components["schemas"]["StorePurchaseRules"];
             appearance: components["schemas"]["StoreAppearance"];
             /** @example Moda & Estilo Colombia */
@@ -7550,6 +7580,16 @@ export interface components {
              * @example false
              */
             isBookable?: boolean;
+            /**
+             * @description Añadido R10 ola 2-C. El producto tiene opciones (talla, color…). El servidor lo calcula del catálogo real. Si no viene, es `false`.
+             * @example false
+             */
+            hasVariants?: boolean;
+            /**
+             * @description Añadido R10 ola 2-C. Hay más de una variante vendible, por lo que la tarjeta no agrega directo, lleva a la ficha para elegir. Si no viene, es `false`.
+             * @example false
+             */
+            requiresVariantSelection?: boolean;
             /** @example prd_101 */
             id: string;
             /** @example Chaqueta de Cuero Clasica */
@@ -8949,6 +8989,43 @@ export interface operations {
             422: components["responses"]["422Error"];
         };
     };
+    authVerifyPasswordCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: email
+                     * @example carlos.mendoza@ejemplo.co
+                     */
+                    email: string;
+                    /** @example 123456 */
+                    code: string;
+                };
+            };
+        };
+        responses: {
+            /** @description El código es correcto y sigue vigente (no se consumió). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example true */
+                        valid: boolean;
+                    };
+                };
+            };
+            400: components["responses"]["AuthCodeInvalidError"];
+            429: components["responses"]["AuthRateLimitedError"];
+        };
+    };
     authRefresh: {
         parameters: {
             query?: never;
@@ -9217,6 +9294,8 @@ export interface operations {
                 sort?: "newest" | "oldest";
                 /** @description Si es true, devuelve conversaciones cuyo último mensaje entrante requiere respuesta. */
                 unreplied?: boolean;
+                /** @description Id opaco del contacto; devuelve solo sus conversaciones (se combina con los demás filtros). */
+                contactId?: string;
                 /** @description Busca por nombre o teléfono del contacto. No busca por número de pedido; para llegar a la conversación de un pedido se usa `Order.conversationId`. */
                 q?: string;
                 cursor?: string;

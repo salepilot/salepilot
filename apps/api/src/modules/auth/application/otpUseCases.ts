@@ -8,6 +8,9 @@ import {
   validationFailed,
 } from '../../../shared/errors.js';
 import { OTP_POLICY, type CodePurpose } from '../domain/otpPolicy.js';
+import { FEDERATED_ACCESS_POLICY } from '../domain/identityPolicy.js';
+import { LOGIN_POLICY } from '../domain/loginPolicy.js';
+import type { IdentityDeps } from './identityDeps.js';
 import { checkNewPassword } from '../domain/passwordPolicy.js';
 import type { CaptchaPort, CodeCrypto, CodeStore, MailPort } from './otpPorts.js';
 import type { AuthContext, UserRecord } from '../domain/types.js';
@@ -174,6 +177,41 @@ export const setPasswordWithCode = async (
   }
   await consumeCode(deps, 'password_reset', normalizeEmail(user.email), input.reauthCode);
   await applyNewPassword(deps, user.id, input.newPassword, presentedToken);
+};
+
+/** Segundos que faltan para volver a intentar la clave de límite dada, o `null` si no está limitada. */
+const throttleWait = async (deps: OtpDeps, key: string, maxFailures: number, windowMinutes: number): Promise<number | null> => {
+  const now = deps.clock.now();
+  const windowMs = windowMinutes * 60_000;
+  const failures = await deps.loginAttempts.failuresSince(key, new Date(now.getTime() - windowMs));
+  const oldest = failures[0];
+  return oldest && failures.length >= maxFailures ? (oldest.getTime() + windowMs - now.getTime()) / 1000 : null;
+};
+
+/**
+ * Comprueba el código de recuperación SIN consumirlo (se consume al restablecer). Gasta un intento del código, igual que
+ * restablecer: el total de intentos por código sigue siendo 5. Todos los fallos (incorrecto, vencido, usado, sin cuenta)
+ * dan el mismo `AUTH_CODE_INVALID`. Límite por IP y por correo; la IP solo se guarda como hash (en `login_attempts`, con TTL).
+ */
+export const verifyPasswordResetCode = async (
+  deps: OtpDeps & Pick<IdentityDeps, 'identityCrypto'>,
+  input: { email: string; code: string; remoteIp: string },
+): Promise<void> => {
+  const email = normalizeEmail(input.email);
+  const ipKey = `pwverify-ip:${deps.identityCrypto.sha256(input.remoteIp)}`;
+  const emailKey = `pwverify-email:${email}`;
+  const ipWait = await throttleWait(deps, ipKey, FEDERATED_ACCESS_POLICY.maxFailures, FEDERATED_ACCESS_POLICY.windowMinutes);
+  if (ipWait !== null) throw authRateLimited(ipWait);
+  const emailWait = await throttleWait(deps, emailKey, LOGIN_POLICY.maxFailures, LOGIN_POLICY.windowMinutes);
+  if (emailWait !== null) throw authRateLimited(emailWait);
+
+  const now = deps.clock.now();
+  const record = await deps.codes.spendAttempt(email, 'password_reset', now, OTP_POLICY.maxAttempts);
+  if (!record || !deps.codeCrypto.equals(deps.codeCrypto.hashCode(email, 'password_reset', input.code), record.codeHash)) {
+    await deps.loginAttempts.recordFailure(ipKey, now);
+    await deps.loginAttempts.recordFailure(emailKey, now);
+    throw authCodeInvalid();
+  }
 };
 
 export type ResetPasswordInput =

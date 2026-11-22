@@ -111,3 +111,6 @@ Agente 5 (Arquitecto Frontend) con apoyo de Agente 3 (SaaS) y Agente 9 (Segurida
 **Pruebas:** `src/test/r10-panel-cuenta.test.tsx` (nuevo), `team-page.test.tsx` (alta con guarda y sin permiso) y `session12-team-billing.test.tsx` (sin la gráfica retirada). Suite del área (auth, billing, team, design-system-guard y design-system-lab) en verde.
 
 **NO COMPROBADO (sin navegador):** recorrido a los 6 anchos (en particular `OtpInput` a 360 px), contraste AA, anuncio con lector de pantalla y tamaño táctil medido.
+
+## Ola 2 (2026-11-21)
+Los transversales y hallazgos que esta ola dejó pendientes se trataron en: R10-ola2-A.md (guardas por permiso de billing y team) y R10-ola2-C.md (CU-01 `POST /auth/password/verify-code`). Las filas de la matriz de arriba cuyo id aparece allí cambian a «corregido (ola 2)»; el estado detallado de cada una está en esos informes.

@@ -7,6 +7,8 @@ import { ProductImage } from '../atoms/ProductImage';
 import { Button } from '../../atoms/Button';
 import { IconButton } from '../../molecules/IconButton';
 import { mapToMoney } from '@/shared/commerce/mappers';
+import { MoneyText } from '../../molecules/MoneyText';
+import { STOCK_FALLBACK_MAX_QUANTITY } from '../molecules/quantityStepper.constants';
 import { Link } from 'react-router-dom';
 
 export interface CartLineItem {
@@ -32,6 +34,8 @@ interface CartLinesProps {
     line: CartLineItem;
     onUndo: () => void;
   } | null;
+  /** El aviso de deshacer pide pausar su temporizador mientras el puntero o el foco están encima (WCAG 2.2.1). */
+  onUndoPause?: (paused: boolean) => void;
 }
 
 export const CartLines: React.FC<CartLinesProps> = ({
@@ -39,6 +43,7 @@ export const CartLines: React.FC<CartLinesProps> = ({
   onQuantityChange,
   onRemove,
   removedItemUndo,
+  onUndoPause,
 }) => {
   const { t } = useTranslation();
   return (
@@ -48,7 +53,11 @@ export const CartLines: React.FC<CartLinesProps> = ({
         <div
           role="status"
           aria-live="polite"
-          className="bg-[var(--color-text)] text-white p-4 rounded-2xl flex items-center justify-between shadow-lg animate-slide-down"
+          onMouseEnter={() => onUndoPause?.(true)}
+          onMouseLeave={() => onUndoPause?.(false)}
+          onFocus={() => onUndoPause?.(true)}
+          onBlur={() => onUndoPause?.(false)}
+          className="bg-[var(--color-surface-subtle)] text-[var(--color-text)] border border-[var(--color-border)] p-4 rounded-2xl flex items-center justify-between gap-3 shadow-lg animate-slide-down"
         >
           <span className="text-sm font-medium">
             {t('storefront.ui.removedProduct', { name: removedItemUndo.line.productName || t('storefront.ui.fallbackProduct') })}
@@ -57,7 +66,7 @@ export const CartLines: React.FC<CartLinesProps> = ({
             variant="ghost"
             size="sm"
             onClick={removedItemUndo.onUndo}
-            className="text-[var(--color-primary)] hover:text-[var(--color-primary-contrast)] underline"
+            className="shrink-0 text-[var(--color-text)] underline"
           >
             <Icon name="Undo2" size={16} />
             <span>{t('storefront.ui.undo')}</span>
@@ -68,7 +77,7 @@ export const CartLines: React.FC<CartLinesProps> = ({
       {lines.map((line, index) => {
         const unitMoney = line.unitPriceCop ? mapToMoney(line.unitPriceCop) : line.price ? mapToMoney(line.price.amount) : mapToMoney(0);
         const totalMoney = line.totalPriceCop ? mapToMoney(line.totalPriceCop) : mapToMoney(unitMoney.amount * line.quantity);
-        const maxStock = line.stock ?? 99;
+        const maxStock = line.stock ?? STOCK_FALLBACK_MAX_QUANTITY;
         const productUrl = line.productSlug ? storePath.product(line.productSlug) : '#';
 
         return (
@@ -124,9 +133,12 @@ export const CartLines: React.FC<CartLinesProps> = ({
 
               <div className="text-right min-w-[90px]">
                 <span className="text-xs text-[var(--color-text-muted)] block">{t('storefront.ui.lineTotal')}</span>
-                <span className="font-extrabold text-[var(--color-primary)] text-base">
-                  {totalMoney.formatted}
-                </span>
+                <MoneyText
+                  amount={totalMoney.amount}
+                  mode="exact"
+                  size="lg"
+                  className="block font-extrabold text-[var(--color-primary)]"
+                />
               </div>
 
               <IconButton

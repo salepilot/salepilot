@@ -23,6 +23,7 @@ export const ensureConversationIndexes = async (db: Db): Promise<void> => {
   await conversations.ensureIndex({ tenantId: 1, status: 1, lastMessageAt: -1 });
   await conversations.ensureIndex({ tenantId: 1, assigneeId: 1, lastMessageAt: -1 });
   await conversations.ensureIndex({ tenantId: 1, contactId: 1, channel: 1, status: 1 });
+  await conversations.ensureIndex({ tenantId: 1, contactId: 1, lastMessageAt: -1 });
   const messages = tenantCollection(db, MESSAGES);
   await messages.ensureIndex({ tenantId: 1, conversationId: 1, createdAt: -1, _id: -1 });
   // Un reintento del proveedor (mismo id de mensaje) no duplica nada.
@@ -122,6 +123,7 @@ export const createMongoConversationStore = (db: Db): ConversationStore => {
         filter.lastMessageDirection = 'inbound';
         filter.status = query.status ?? { $in: ['waiting_agent', 'agent_active'] };
       }
+      if (query.contactId) filter.contactId = query.contactId;
       if (query.text) filter.searchText = { $regex: escapeRegex(query.text) };
       const cursor = decodeCursor(query.cursor);
       const direction = query.sort === 'newest' ? -1 : 1;

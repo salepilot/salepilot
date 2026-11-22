@@ -10,11 +10,16 @@ export const PUBLIC_PATHS: readonly string[] = ['/cp/auth/login', '/cp/auth/mfa/
 /** Rutas que envían o fijan la cookie de refresh (HttpOnly, SameSite=Strict). */
 const COOKIE_PATHS: readonly string[] = [...PUBLIC_PATHS, '/cp/auth/logout'];
 
+/** Defensa anti-CSRF (R10-CP-05): el servidor exige esta cabecera en toda mutación `/cp/*`; un sitio ajeno no puede fijarla. */
+export const CLIENT_HEADER = 'X-Requested-With';
+export const CLIENT_HEADER_VALUE = 'SalePilot-Client';
+
 /** Copia de la petición original por id: el cuerpo de un POST se consume al enviarlo y el reintento necesita una copia. */
 const pending = new Map<string, Request>();
 
 const middleware: Middleware = {
   onRequest({ request, schemaPath, id }) {
+    request.headers.set(CLIENT_HEADER, CLIENT_HEADER_VALUE);
     if (!PUBLIC_PATHS.includes(schemaPath)) {
       pending.set(id, request.clone());
       const token = getAccessToken();

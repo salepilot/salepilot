@@ -7,13 +7,15 @@ interface AccountNotOperationalPageProps {
   /** Referencia del error 403, si el servidor la dio. */
   requestId?: string;
   onRetry: () => void;
+  /** Salida: cerrar la sesión. La pone quien monta la pantalla dentro de los proveedores de sesión. */
+  onLogout?: () => void;
 }
 
 /**
  * Pantalla completa cuando la plataforma suspendió el negocio (403 `account_not_operational`): el panel no opera.
  * No muestra el motivo de la suspensión (es interno); da el canal de soporte y deja reintentar. Los datos se conservan.
  */
-export const AccountNotOperationalPage = ({ requestId, onRetry }: AccountNotOperationalPageProps) => {
+export const AccountNotOperationalPage = ({ requestId, onRetry, onLogout }: AccountNotOperationalPageProps) => {
   const { t } = useTranslation();
   const headingRef = useRef<HTMLHeadingElement>(null);
 
@@ -34,7 +36,7 @@ export const AccountNotOperationalPage = ({ requestId, onRetry }: AccountNotOper
         </h1>
         <p className="text-sm leading-relaxed text-[var(--color-text-muted)]">{t('accountNotOperational.description')}</p>
         {requestId && (
-          <p className="text-[11px] text-[var(--color-text-subtle)]">{t('accountNotOperational.requestId', { requestId })}</p>
+          <p className="text-xs text-[var(--color-text-muted)]">{t('accountNotOperational.requestId', { requestId })}</p>
         )}
         <div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
           <Button variant="primary" onClick={() => window.location.assign(`mailto:${ACCOUNT_SUPPORT_EMAIL}`)}>
@@ -46,6 +48,12 @@ export const AccountNotOperationalPage = ({ requestId, onRetry }: AccountNotOper
             <span>{t('accountNotOperational.retry')}</span>
           </Button>
         </div>
+        {onLogout && (
+          <Button variant="ghost" onClick={onLogout}>
+            <Icon name="LogOut" size={16} />
+            <span>{t('layout.logout')}</span>
+          </Button>
+        )}
         <TextLink href={`mailto:${ACCOUNT_SUPPORT_EMAIL}`} underline="always" className="text-xs">
           {ACCOUNT_SUPPORT_EMAIL}
         </TextLink>

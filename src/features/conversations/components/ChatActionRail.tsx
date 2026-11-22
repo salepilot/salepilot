@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from '@/shared/i18n';
-import { Icon, IconButton, LinkButton, Tooltip } from '@/shared/ui';
+import { CountBadge, Icon, IconButton, LinkButton, Tooltip } from '@/shared/ui';
 import { useBackNavigation } from '@/shared/navigation';
 import type { TranslationKey } from '@/shared/i18n/types';
 import { resolveBackOrigin, type BackOrigin } from '../api/conversations.constants';
@@ -118,12 +118,11 @@ export const ChatActionRail: React.FC<ChatActionRailProps> = ({
             tooltipPosition="right"
           />
           {ordersCount ? (
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute -right-0.5 -top-0.5 min-w-5 rounded-full bg-[var(--color-primary)] px-1 text-center text-[11px] font-bold leading-5 text-[var(--color-primary-contrast)]"
-            >
-              {ordersCount}
-            </span>
+            <CountBadge
+              count={ordersCount}
+              max={99}
+              className="pointer-events-none absolute -right-0.5 -top-0.5"
+            />
           ) : null}
         </div>
       )}

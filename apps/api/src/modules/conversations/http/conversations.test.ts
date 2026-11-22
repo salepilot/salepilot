@@ -151,6 +151,10 @@ describe('conversaciones, mensajes y avisos en tiempo real (API completa, Mongo 
       expect(items(await list('?q=GOMEZ')).map((item) => item['id'])).toEqual([luis]);
       expect(items(await list('?q=2020')).map((item) => item['id'])).toEqual([luis]);
       expect(items(await list('?q=nadie')).map((item) => item['id'])).toEqual([]);
+      const anaContact = String((await view(t, ana)).body['contactId']);
+      expect(items(await list(`?contactId=${anaContact}`)).map((item) => item['id'])).toEqual([ana]);
+      expect(items(await list(`?contactId=${anaContact}&status=agent_active`))).toEqual([]);
+      expect(items(await list('?contactId=con_inexistente'))).toEqual([]);
       const mine = await h.api(t, 'agent', 'GET', '/conversations?assignee=me');
       expect(items(mine).map((item) => item['id'])).toEqual([luis]);
     });
@@ -180,6 +184,8 @@ describe('conversaciones, mensajes y avisos en tiempo real (API completa, Mongo 
       const b = await people();
       const id = await conversation(a);
       expect(items(await h.api(b, 'owner', 'GET', '/conversations'))).toEqual([]);
+      const contactOfA = String((await view(a, id)).body['contactId']);
+      expect(items(await h.api(b, 'owner', 'GET', `/conversations?contactId=${contactOfA}`))).toEqual([]);
       expect((await view(b, id)).status).toBe(404);
       expect((await act(b, 'owner', id, 'take')).status).toBe(404);
       expect((await h.api(b, 'owner', 'GET', `/conversations/${id}/messages`)).status).toBe(404);

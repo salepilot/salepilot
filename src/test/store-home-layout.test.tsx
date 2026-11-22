@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { MemoryRouter } from 'react-router-dom';
 import { StoreHomeLayout } from '@/shared/ui/commerce/templates/StoreHomeLayout';
 import { HeroBanner } from '@/shared/ui/commerce/organisms/HeroBanner';
 import { CategoryCard } from '@/shared/ui/commerce/molecules/CategoryCard';
@@ -15,6 +16,7 @@ const renderHome = (appearance: StoreAppearance, contact = DS_SAMPLE_HOME_CONTAC
   const onExplore = vi.fn();
   const onCategory = vi.fn();
   const view = render(
+    <MemoryRouter>
     <StoreHomeLayout
       appearance={appearance}
       businessName="Tienda de muestra"
@@ -24,7 +26,8 @@ const renderHome = (appearance: StoreAppearance, contact = DS_SAMPLE_HOME_CONTAC
       policies={<p>Política de muestra</p>}
       onExplore={onExplore}
       onCategory={onCategory}
-    />,
+    />
+    </MemoryRouter>,
   );
   return { ...view, renderFeatured, onExplore, onCategory };
 };
@@ -100,7 +103,7 @@ describe('StoreHomeLayout', () => {
 
   it('elegir una categoría y explorar llaman a las acciones recibidas', () => {
     const { onCategory, onExplore } = renderHome(DS_SAMPLE_APPEARANCES.showcase);
-    fireEvent.click(screen.getByRole('button', { name: /Camisetas/ }));
+    fireEvent.click(screen.getByRole('link', { name: /Camisetas/ }));
     expect(onCategory).toHaveBeenCalledWith('camisetas');
     fireEvent.click(screen.getByRole('button', { name: /Explorar Catálogo/ }));
     expect(onExplore).toHaveBeenCalled();

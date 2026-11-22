@@ -40,6 +40,7 @@ export const conversationsHandlers = [
     const assignee = url.searchParams.get('assignee');
     const sort = url.searchParams.get('sort') === 'oldest' ? 'oldest' : 'newest';
     const unreplied = url.searchParams.get('unreplied') === 'true';
+    const contactId = url.searchParams.get('contactId');
     const q = (url.searchParams.get('q') ?? '').trim().toLowerCase();
     const offset = offsetFrom(url.searchParams.get('cursor'));
     const limit = Number(url.searchParams.get('limit')) || PAGE_SIZE_DEFAULT;
@@ -49,6 +50,7 @@ export const conversationsHandlers = [
         (!status || c.status === status) &&
         (!channel || c.channel === channel) &&
         (!assignee || (assignee === 'unassigned' ? !c.assigneeId : c.assigneeId === assignee)) &&
+        (!contactId || c.contactId === contactId) &&
         (!unreplied || c.lastMessageDirection === 'inbound') &&
         (!q || c.contactName.toLowerCase().includes(q) || c.contactPhone.includes(q)),
     );

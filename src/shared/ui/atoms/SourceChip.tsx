@@ -18,7 +18,7 @@ export interface SourceChipProps {
 export const SourceChip: React.FC<SourceChipProps> = ({ source, className = '' }) => {
   return (
     <span
-      className={`inline-flex min-w-0 max-w-full items-center gap-1 rounded-full border border-[var(--color-border)] bg-[var(--color-surface-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--color-text-muted)] ${className}`}
+      className={`inline-flex min-w-0 max-w-full items-center gap-1 rounded-full border border-[var(--color-border)] bg-[var(--color-surface-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--color-text-muted)] ${className}`}
     >
       <Icon name={SOURCE_TYPE_ICON[source.type]} size={12} className="shrink-0 text-[var(--color-primary)]" />
       <span className="truncate">{source.label}</span>

@@ -384,20 +384,25 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
   });
 
   it.each([
-    ['/bots', ['owner', 'admin', 'agent', 'viewer']],
-  ])('%s only admits the roles declared for the bot surface', (path, expectedRoles) => {
+    ['/bots', 'bot:read'],
+    ['/channels', 'channels:read'],
+    ['/team', 'team:read'],
+    ['/team/invite', 'team:manage'],
+    ['/billing', 'billing:read'],
+    ['/orders/payment-incidents', 'payments:refund'],
+  ])('%s se protege con el permiso %s (tabla única de acceso)', (path, permission) => {
     const matches = matchRoutes(panelRoutes, path);
     expect(matches).not.toBeNull();
 
-    // La última guarda del árbol es la más específica (la prueba añade su propio límite sobre el layout).
+    // La última guarda del árbol es la más específica.
     const guard = [...(matches ?? [])]
       .reverse()
       .map((match) => match.route.element)
-      .find((element) => isValidElement<{ allowedRoles?: string[] }>(element) && Array.isArray(element.props.allowedRoles));
+      .find((element) => isValidElement<{ access?: { permission?: string } }>(element) && element.props.access !== undefined);
 
     expect(guard).toBeDefined();
-    if (guard && isValidElement<{ allowedRoles?: string[] }>(guard)) {
-      expect(guard.props.allowedRoles).toEqual(expectedRoles);
+    if (guard && isValidElement<{ access?: { permission?: string } }>(guard)) {
+      expect(guard.props.access?.permission).toBe(permission);
     }
   });
 

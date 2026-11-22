@@ -19,6 +19,7 @@ export interface ConversationListFilters {
   sort?: ConversationSort | undefined;
   unreplied?: boolean | undefined;
   q?: string | undefined;
+  contactId?: string | undefined;
 }
 
 export const conversationKeys = {

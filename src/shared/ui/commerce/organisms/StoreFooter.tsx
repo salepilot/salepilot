@@ -4,6 +4,7 @@ import { storePath } from '@/shared/navigation';
 import { useStoreConfig } from '../../../commerce/hooks';
 import { CONSUMER_AUTHORITY_URL, policyPath, safeExternalUrl } from '../../../commerce/policies';
 import { Icon } from '../../atoms/Icon';
+import { Skeleton } from '../../atoms/Skeleton';
 import { useTranslation } from '@/shared/i18n';
 import { useConsent } from '@/shared/consent';
 import { FOOTER_LINK_CLASS } from './storeFooter.styles';
@@ -18,8 +19,22 @@ import { RESPONSIVE_GRID } from '../../responsive.constants';
  */
 export const StoreFooter: React.FC = () => {
   const { t } = useTranslation();
-  const { data: config } = useStoreConfig();
+  const { data: config, isLoading } = useStoreConfig();
   const { openPreferences } = useConsent();
+
+  if (isLoading && !config) {
+    // Esqueleto con la altura final del pie (patrón de carga de sección, R10-TI-25).
+    return (
+      <footer className="mt-12 border-t border-[var(--color-border)] bg-[var(--color-surface-subtle)] px-4 py-10 sm:px-6 lg:px-8">
+        <div role="status" aria-busy="true" className={`mx-auto max-w-7xl ${RESPONSIVE_GRID.plans}`}>
+          <span className="sr-only">{t('common.loading')}</span>
+          {[1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-28 w-full rounded-xl" />
+          ))}
+        </div>
+      </footer>
+    );
+  }
 
   if (!config) return null;
 

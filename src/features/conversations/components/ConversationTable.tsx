@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell, Badge, Icon, LinkButton, Tooltip } from '@/shared/ui';
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell, Badge, CountBadge, Icon, LinkButton, Tooltip } from '@/shared/ui';
 import { formatRelativeTime, useTranslation } from '@/shared/i18n';
 import type { ConversationViewModel } from '../api/mappers';
 import type { OpportunityDto } from '../api/opportunity.constants';
@@ -76,7 +76,7 @@ export const ConversationTable: React.FC<ConversationTableProps> = ({ conversati
                       <Badge variant={OPPORTUNITY_STATUS_VARIANT[opportunity.status]} size="sm">
                         {t(OPPORTUNITY_STATUS_LABEL[opportunity.status])}
                       </Badge>
-                      <span className="text-[11px] text-[var(--color-text-muted)]">
+                      <span className="text-xs text-[var(--color-text-muted)]">
                         {t(OPPORTUNITY_NEXT_ACTION_LABEL[opportunity.nextAction])}
                       </span>
                     </div>
@@ -101,12 +101,11 @@ export const ConversationTable: React.FC<ConversationTableProps> = ({ conversati
               </TableCell>
               <TableCell>
                 {hasUnread ? (
-                  <span
-                    className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--color-primary)] px-1 text-[11px] font-bold text-[var(--color-primary-contrast)]"
-                    aria-label={t('conversations.list.unreadAria', { count: conversation.unreadCount })}
-                  >
-                    {conversation.unreadCount > 9 ? t('conversations.list.unreadMany') : conversation.unreadCount}
-                  </span>
+                  <CountBadge
+                    count={conversation.unreadCount}
+                    overflowLabel={t('conversations.list.unreadMany')}
+                    label={t('conversations.list.unreadAria', { count: conversation.unreadCount })}
+                  />
                 ) : (
                   <span className="text-[var(--color-text-subtle)]">
                     <Icon name="Minus" size={14} />

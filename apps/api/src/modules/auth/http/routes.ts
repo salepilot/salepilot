@@ -18,6 +18,7 @@ import { completeSignup, SIGNUP_SESSION_SECONDS, verifySignupCode } from '../app
 import {
   requestCode,
   resetPassword,
+  verifyPasswordResetCode,
   setPasswordWithCode,
   verifyLoginCode,
   type ResetPasswordInput,
@@ -211,6 +212,13 @@ export const createAuthRoutes =
         message: 'Si el correo puede recibir instrucciones, las enviaremos.',
       };
       return reply.code(202).send(body);
+    });
+
+    kit.define(app, 'authVerifyPasswordCode', async (request) => {
+      const { email, code } = request.body;
+      await verifyPasswordResetCode(deps, { email, code, remoteIp: request.ip });
+      const body: JsonResponse<'authVerifyPasswordCode', 200> = { valid: true };
+      return body;
     });
 
     kit.define(app, 'authResetPassword', async (request) => {

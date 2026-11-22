@@ -32,6 +32,7 @@ export const useConversationsList = (filters: ConversationListFilters = {}, enab
             ...(filters.assignee ? { assignee: filters.assignee } : {}),
             ...(filters.sort ? { sort: filters.sort } : {}),
             ...(filters.unreplied ? { unreplied: true } : {}),
+            ...(filters.contactId ? { contactId: filters.contactId } : {}),
             ...(filters.q ? { q: filters.q } : {}),
             ...(pageParam ? { cursor: pageParam } : {}),
             limit: CONVERSATIONS_PAGE_SIZE,

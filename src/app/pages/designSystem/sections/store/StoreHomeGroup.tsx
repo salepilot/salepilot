@@ -11,6 +11,7 @@ import { TestimonialsBlock } from '@/shared/ui/commerce/organisms/TestimonialsBl
 import { HowItWorks } from '@/shared/ui/commerce/organisms/HowItWorks';
 import { StoryBlock } from '@/shared/ui/commerce/organisms/StoryBlock';
 import { useTranslation } from '@/shared/i18n';
+import { panelPath } from '@/shared/navigation';
 import { DS_COMPONENT_TITLES, DS_CATEGORY_NAMES, DS_LAYERS } from '../../../designSystemShowcase.constants';
 import { DS_SAMPLE_ACCENT, DS_SAMPLE_HOME_CONTACT, DS_SAMPLE_PARTNER_LOGO } from '../../homeTemplateSamples.constants';
 import { DesignSystemHomeTemplateSamples } from '../../DesignSystemHomeTemplateSamples';
@@ -111,7 +112,7 @@ export const StoreHomeGroup: React.FC = () => {
         <DsSample title={DS_COMPONENT_TITLES.categoryOnly}>
           <div className="grid max-w-md grid-cols-2 gap-3">
             <CategoryCard name={DS_CATEGORY_NAMES.toys} count={12} onClick={() => showInfo(t('designSystem.commerce.categorySelected'))} />
-            <CategoryCard name={DS_CATEGORY_NAMES.construction} count={8} onClick={() => showInfo(t('designSystem.commerce.categorySelected'))} />
+            <CategoryCard name={DS_CATEGORY_NAMES.construction} count={8} href={panelPath.designSystem()} onClick={() => showInfo(t('designSystem.commerce.categorySelected'))} />
           </div>
         </DsSample>
         <DsSample title={DS_COMPONENT_TITLES.policy}>
