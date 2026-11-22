@@ -11,7 +11,8 @@
     "test": "vitest run --passWithNoTests",
     "keys:generate": "tsx scripts/generate-keys.ts",
     "seed:dev": "tsx scripts/seed-dev.ts",
-    "cp:create-account": "tsx scripts/create-cp-account.ts"
+    "cp:create-account": "tsx scripts/create-cp-account.ts",
+    "cp:reset-mfa": "tsx scripts/reset-cp-mfa.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",

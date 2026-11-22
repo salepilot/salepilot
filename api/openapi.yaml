@@ -7565,15 +7565,29 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [mfaToken, expiresIn]
+                required: [mfaToken, expiresIn, mfaStatus]
                 properties:
                   mfaToken:
                     type: string
-                    description: Token de un solo uso, solo válido para `/cp/auth/mfa/verify`.
+                    description: >-
+                      Token de un solo uso del segundo factor. Con `mfaStatus: verify` solo vale para `/cp/auth/mfa/verify`;
+                      con `mfaStatus: enroll`, solo para `/cp/auth/mfa/enroll/start` y `/cp/auth/mfa/enroll/confirm`.
                   expiresIn:
                     type: integer
                     description: Segundos de vigencia del `mfaToken`.
                     example: 300
+                  mfaStatus:
+                    type: string
+                    enum: [verify, enroll]
+                    description: >-
+                      `verify`: la cuenta tiene TOTP y presenta un código (TOTP o de recuperación). `enroll`: la cuenta no tiene
+                      TOTP y su ventana de alta (abierta por un SUPER_ADMIN o el operador) sigue vigente. Sin TOTP y sin
+                      ventana, el login responde el mismo 401 genérico que una contraseña errónea.
+                    example: verify
+              example:
+                mfaToken: mfa_9c1f0e7b2a
+                expiresIn: 300
+                mfaStatus: verify
         '401':
           $ref: '#/components/responses/401Error'
         '422':
@@ -7583,11 +7597,11 @@ paths:
 
   /cp/auth/mfa/verify:
     post:
-      summary: Control Plane, segundo factor TOTP
+      summary: Control Plane, segundo factor (TOTP o código de recuperación)
       operationId: cpAuthMfaVerify
       security: []
       x-cp-permission: public
-      x-consumer: "apps/admin: pantalla de acceso, paso del código; API: verifica el TOTP, emite el access token `cp` y fija el refresh en cookie HttpOnly."
+      x-consumer: "apps/admin: pantalla de acceso, paso del código; API: verifica el TOTP o consume un código de recuperación (un solo uso), emite el access token `cp` y fija el refresh en cookie HttpOnly. Con 3 o menos códigos restantes la UI avisa."
       parameters:
         - $ref: '#/components/parameters/SalePilotClientHeader'
       requestBody:
@@ -7600,18 +7614,144 @@ paths:
               properties:
                 mfaToken:
                   type: string
+                  maxLength: 256
                 code:
                   type: string
-                  pattern: '^[0-9]{6}$'
+                  description: >-
+                    Código TOTP de 6 dígitos o código de recuperación `XXXXX-XXXXX` (Crockford base32; sin distinguir
+                    mayúsculas, guion opcional). Un código de recuperación ya usado se rechaza con el 401 genérico.
+                  pattern: '^([0-9]{6}|[0-9A-Za-z]{5}-?[0-9A-Za-z]{5})$'
+                  example: '123456'
+            example:
+              mfaToken: mfa_9c1f0e7b2a
+              code: 7K3QD-M9X2P
       responses:
         '200':
           description: Sesión del Control Plane iniciada. El refresh viaja en la cookie `__Host-cp_refresh` (HttpOnly, Secure, SameSite=Strict).
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/CpSession'
+                $ref: '#/components/schemas/CpMfaVerifySession'
         '401':
           $ref: '#/components/responses/401Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+        '429':
+          $ref: '#/components/responses/429Error'
+
+  /cp/auth/mfa/enroll/start:
+    post:
+      summary: Control Plane, iniciar el alta del segundo factor
+      operationId: cpAuthMfaEnrollStart
+      security: []
+      x-cp-permission: public
+      x-consumer: "apps/admin: pantalla de acceso, alta del TOTP (QR y secreto); API: con un `mfaToken` de `mfaStatus: enroll`, propone un secreto TOTP guardado cifrado en el reto. Reenviar con el mismo reto devuelve el mismo secreto."
+      parameters:
+        - $ref: '#/components/parameters/SalePilotClientHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mfaToken]
+              properties:
+                mfaToken:
+                  type: string
+                  maxLength: 256
+            example:
+              mfaToken: mfa_9c1f0e7b2a
+      responses:
+        '200':
+          description: Secreto propuesto. Se muestra para escanear o copiar; no se activa hasta confirmarlo con un código.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpMfaEnrollment'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+        '429':
+          $ref: '#/components/responses/429Error'
+
+  /cp/auth/mfa/enroll/confirm:
+    post:
+      summary: Control Plane, confirmar el alta del segundo factor
+      operationId: cpAuthMfaEnrollConfirm
+      security: []
+      x-cp-permission: public
+      x-consumer: "apps/admin: pantalla de acceso, confirmación del alta y entrega de los códigos de recuperación; API: verifica el código contra el secreto propuesto, activa el TOTP, emite 10 códigos de recuperación (solo esta vez), abre la sesión y fija el refresh en cookie HttpOnly."
+      parameters:
+        - $ref: '#/components/parameters/SalePilotClientHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mfaToken, code]
+              properties:
+                mfaToken:
+                  type: string
+                  maxLength: 256
+                code:
+                  type: string
+                  pattern: '^[0-9]{6}$'
+                  example: '123456'
+            example:
+              mfaToken: mfa_9c1f0e7b2a
+              code: '123456'
+      responses:
+        '200':
+          description: Segundo factor activo y sesión iniciada. `recoveryCodes` no se vuelve a mostrar.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpMfaEnrolledSession'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+        '429':
+          $ref: '#/components/responses/429Error'
+
+  /cp/auth/recovery-codes:
+    post:
+      summary: Control Plane, regenerar los códigos de recuperación
+      operationId: cpAuthRecoveryCodesRegenerate
+      x-cp-permission: session
+      x-consumer: "apps/admin: menú de cuenta, seguridad; API: exige un código TOTP vigente (no uno de recuperación), sustituye los 10 códigos y los devuelve una sola vez. Repetir la misma `Idempotency-Key` responde 409 sin volver a mostrar los códigos."
+      parameters:
+        - $ref: '#/components/parameters/SalePilotClientHeader'
+        - $ref: '#/components/parameters/CpIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code:
+                  type: string
+                  pattern: '^[0-9]{6}$'
+                  example: '123456'
+            example:
+              code: '123456'
+      responses:
+        '200':
+          description: Códigos nuevos; los anteriores dejaron de servir.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpRecoveryCodes'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
         '429':
           $ref: '#/components/responses/429Error'
 
@@ -7731,6 +7871,46 @@ paths:
           $ref: '#/components/responses/403Error'
         '404':
           $ref: '#/components/responses/404Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /cp/accounts/{accountId}/mfa/reset:
+    post:
+      summary: Control Plane, restablecer el segundo factor de una cuenta
+      operationId: cpAccountMfaReset
+      x-cp-permission: 'cprole:manage'
+      x-consumer: "apps/admin: Configuración, cuentas, acción crítica con confirmación y motivo; API: solo SUPER_ADMIN y nunca sobre la propia cuenta. Quita el TOTP y los códigos de recuperación, cierra todas las sesiones de la cuenta y abre una ventana de alta (24 h, PROPUESTA ajustable). 409 `last_super_admin` si dejaría el Control Plane sin un SUPER_ADMIN activo con segundo factor. Deja registro `account.mfa_reset` con el motivo."
+      parameters:
+        - $ref: '#/components/parameters/SalePilotClientHeader'
+        - name: accountId
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/CpIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CpReasonBody'
+            example:
+              reason: Perdió el teléfono con la app de autenticación; verificado por videollamada.
+      responses:
+        '200':
+          description: Segundo factor restablecido; la cuenta queda con `mfaEnabled=false` y `mfaEnrollmentOpen=true`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpAccount'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          $ref: '#/components/responses/409Error'
         '422':
           $ref: '#/components/responses/422Error'
 
@@ -8711,6 +8891,15 @@ components:
             $ref: '#/components/schemas/CpPermission'
         mfaEnabled:
           type: boolean
+        mfaEnrollmentOpen:
+          type: boolean
+          description: Sin TOTP y con la ventana de alta vigente (tras un reset de MFA o el script de operador).
+          example: false
+        recoveryCodesRemaining:
+          type: integer
+          minimum: 0
+          description: Códigos de recuperación aún sin usar. Con 3 o menos la UI sugiere regenerarlos.
+          example: 10
 
     CpSession:
       type: object
@@ -8725,6 +8914,54 @@ components:
           example: 600
         account:
           $ref: '#/components/schemas/CpAccount'
+
+    CpMfaVerifySession:
+      allOf:
+        - $ref: '#/components/schemas/CpSession'
+        - type: object
+          required: [recoveryCodesRemaining]
+          properties:
+            recoveryCodesRemaining:
+              type: integer
+              minimum: 0
+              description: Códigos de recuperación que quedan tras este acceso. Con 3 o menos la UI avisa.
+              example: 9
+
+    CpMfaEnrollment:
+      type: object
+      required: [secret, otpauthUri, expiresIn]
+      properties:
+        secret:
+          type: string
+          description: Secreto TOTP en base32 (160 bits). Solo se muestra durante el alta; no se registra en logs.
+          example: JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP
+        otpauthUri:
+          type: string
+          description: Dirección `otpauth://` para el código QR (emisor «SalePilot Control», cuenta = correo).
+          example: otpauth://totp/SalePilot%20Control:ana%40salepilot.co?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=SalePilot%20Control&digits=6&period=30
+        expiresIn:
+          type: integer
+          description: Segundos que le quedan al reto para confirmar el alta.
+          example: 280
+
+    CpRecoveryCodes:
+      type: object
+      required: [recoveryCodes]
+      properties:
+        recoveryCodes:
+          type: array
+          description: Códigos de un solo uso `XXXXX-XXXXX` (Crockford base32, 50 bits). Se muestran solo esta vez; el servidor guarda solo su hash.
+          minItems: 10
+          maxItems: 10
+          items:
+            type: string
+            pattern: '^[0-9A-HJKMNP-TV-Z]{5}-[0-9A-HJKMNP-TV-Z]{5}$'
+          example: [7K3QD-M9X2P, 0B4ZR-T8WQ1, H2N6V-KX9C3, M5P0S-ZJ4D8, Q8R1T-B6YW2, V3W7X-C0N5K, Z9A2B-D4E6F, 1G3H5-J7K9M, 4N6P8-Q0R2S, 8T1V3-W5X7Y]
+
+    CpMfaEnrolledSession:
+      allOf:
+        - $ref: '#/components/schemas/CpSession'
+        - $ref: '#/components/schemas/CpRecoveryCodes'
 
     CpReasonBody:
       type: object

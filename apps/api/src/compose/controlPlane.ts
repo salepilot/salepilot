@@ -33,7 +33,7 @@ export const composeControlPlane = async (p: Platform) => {
       cipher,
       limiter,
       clock,
-      policy: { refreshTtlHours: config.CP_REFRESH_TTL_HOURS },
+      policy: { refreshTtlHours: config.CP_REFRESH_TTL_HOURS, mfaEnrollWindowHours: config.CP_MFA_ENROLL_WINDOW_HOURS },
     },
     { tokens: cpTokens, accounts: cpAccounts },
     { cookieSecure: config.COOKIE_SECURE, allowedOrigins: config.CORS_ALLOWED_ORIGINS },

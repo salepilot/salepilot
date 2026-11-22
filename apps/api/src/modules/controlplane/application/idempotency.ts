@@ -29,12 +29,14 @@ export interface IdempotentResult {
 /**
  * Ejecuta `run` una sola vez por (cuenta, operación, clave). Repetir la clave con los mismos datos devuelve el resultado
  * guardado sin repetir el efecto; con otros datos, 409. Si `run` falla, la clave se libera para poder reintentar.
- * El resultado guardado no debe contener secretos (los tokens no pasan por aquí).
+ * El resultado guardado no debe contener secretos (los tokens no pasan por aquí): si `run` devuelve uno (códigos de
+ * recuperación), `persist` indica qué se guarda en su lugar y una repetición recibe eso, nunca el secreto.
  */
 export const runIdempotent = async (
   deps: IdempotencyDeps,
   scope: { accountId: string; operation: string; key: string; payload: unknown },
   run: () => Promise<IdempotentResult>,
+  persist: (result: IdempotentResult) => IdempotentResult = (result) => result,
 ): Promise<IdempotentResult> => {
   const storeKey = `${scope.accountId}:${scope.operation}:${scope.key}`;
   const now = deps.clock.now();
@@ -52,7 +54,8 @@ export const runIdempotent = async (
   }
   try {
     const result = await run();
-    await deps.idempotency.complete(storeKey, result.statusCode, result.body);
+    const stored = persist(result);
+    await deps.idempotency.complete(storeKey, stored.statusCode, stored.body);
     return result;
   } catch (error) {
     await deps.idempotency.release(storeKey);

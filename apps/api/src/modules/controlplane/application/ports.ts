@@ -14,6 +14,23 @@ export interface CpAccountStore {
   countActiveSuperAdmins(): Promise<number>;
   /** Acepta el paso TOTP solo si es mayor que el último usado; atómico. */
   consumeTotpStep(id: string, step: number): Promise<boolean>;
+  /** SUPER_ADMIN activos con TOTP enrolado (los que pueden entrar y administrar el plano). */
+  countActiveSuperAdminsWithMfa(): Promise<number>;
+  /**
+   * Activa el segundo factor de una alta: solo si la cuenta sigue sin TOTP, habilitada y con la ventana vigente (atómico).
+   * Guarda el paso usado, los hashes de los códigos de recuperación y cierra la ventana. `null` si no se cumplió.
+   */
+  activateTotp(
+    id: string,
+    input: { totpSecretEnc: string; step: number; recoveryCodeHashes: readonly string[] },
+    now: Date,
+  ): Promise<CpAccountRecord | null>;
+  /** Retira un código de recuperación (por su hash) de forma atómica; devuelve cuántos quedan o `null` si no estaba. */
+  consumeRecoveryCode(id: string, hash: string): Promise<number | null>;
+  /** Sustituye los códigos de recuperación de una cuenta con TOTP activo; `false` si no tiene TOTP. */
+  replaceRecoveryCodes(id: string, hashes: readonly string[]): Promise<boolean>;
+  /** Quita TOTP y códigos y abre la ventana de alta hasta `enrollmentUntil`; `null` si la cuenta no existe. */
+  resetMfa(id: string, enrollmentUntil: Date): Promise<CpAccountRecord | null>;
 }
 
 export interface CpSessionStore {
@@ -34,6 +51,11 @@ export interface MfaChallengeStore {
   registerAttempt(tokenHash: string, now: Date, maxAttempts: number): Promise<MfaChallengeRecord | null>;
   /** Marca el reto como usado; `false` si ya lo estaba. */
   consume(id: string): Promise<boolean>;
+  /**
+   * Guarda el secreto pendiente del alta solo si el reto aún no tenía uno, y devuelve el que quedó guardado (el propio o
+   * el de una petición anterior): reenviar el inicio del alta devuelve siempre el mismo secreto. `null` si el reto no existe.
+   */
+  setPendingSecret(id: string, pendingTotpEnc: string): Promise<string | null>;
 }
 
 export interface AuditFilter {

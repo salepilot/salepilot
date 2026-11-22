@@ -2,9 +2,10 @@ import { cpPermissionSchema, cpRoleSchema, GLOBAL_SCOPE } from '@salepilot/auth-
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { JsonResponse, RouteModule } from '../../../http/contract/routeKit.js';
-import { validationFailed } from '../../../shared/errors.js';
+import { AppError, validationFailed } from '../../../shared/errors.js';
 import { setAccountRole, listAccounts } from '../application/accountUseCases.js';
-import { login, logout, refresh, toAccountView, verifyMfa, type CpAuthDeps, type RequestOrigin } from '../application/authUseCases.js';
+import { login, logout, refresh, toAccountView, verifyMfa, type CpAuthDeps, type CpIssuedSession, type RequestOrigin } from '../application/authUseCases.js';
+import { confirmMfaEnrollment, regenerateRecoveryCodes, resetAccountMfa, startMfaEnrollment } from '../application/mfaUseCases.js';
 import { requireScope } from '../application/scope.js';
 import { withCsrfCheck } from './csrf.js';
 import { createControlGuardFactory, requireCp } from './guard.js';
@@ -34,6 +35,13 @@ const originOf = (request: FastifyRequest): RequestOrigin => ({
 
 const accountParams = z.object({ accountId: z.string().min(1) });
 const roleBody = z.object({ role: cpRoleSchema, extraPermissions: z.array(cpPermissionSchema).max(40).optional() });
+const mfaToken = z.string().min(1).max(256);
+const totpCode = z.string().regex(/^[0-9]{6}$/);
+const mfaVerifyBody = z.object({ mfaToken, code: z.string().regex(/^([0-9]{6}|[0-9A-Za-z]{5}-?[0-9A-Za-z]{5})$/) });
+const enrollStartBody = z.object({ mfaToken });
+const enrollConfirmBody = z.object({ mfaToken, code: totpCode });
+const totpOnlyBody = z.object({ code: totpCode });
+const mfaResetBody = z.object({ reason: z.string().trim().min(10).max(500) });
 const AUDIT_MAX_LIMIT = 100;
 const auditQuery = z.object({
   actorId: z.string().min(1).max(64).optional(),
@@ -114,28 +122,72 @@ export const createCpRoutes =
       return body;
     });
 
+    /** Fija la cookie del refresh y devuelve la parte pública de la sesión (el refresh nunca va en el cuerpo). */
+    const deliverSession = (reply: FastifyReply, session: CpIssuedSession): JsonResponse<'cpAuthRefresh', 200> => {
+      setRefreshCookie(reply, session.refreshToken, session.refreshExpiresAt);
+      return { accessToken: session.accessToken, expiresIn: session.expiresIn, account: session.account };
+    };
+
     kit.defineControl(app, 'cpAuthMfaVerify', guardFor, async (request, reply) => {
       noStore(reply);
-      const session = await verifyMfa(deps, request.body, originOf(request));
-      setRefreshCookie(reply, session.refreshToken, session.refreshExpiresAt);
+      const session = await verifyMfa(deps, mfaVerifyBody.parse(request.body), originOf(request));
       const body: JsonResponse<'cpAuthMfaVerify', 200> = {
-        accessToken: session.accessToken,
-        expiresIn: session.expiresIn,
-        account: session.account,
+        ...deliverSession(reply, session),
+        recoveryCodesRemaining: session.recoveryCodesRemaining,
       };
       return body;
+    });
+
+    kit.defineControl(app, 'cpAuthMfaEnrollStart', guardFor, async (request, reply) => {
+      noStore(reply);
+      const body: JsonResponse<'cpAuthMfaEnrollStart', 200> = await startMfaEnrollment(
+        deps,
+        enrollStartBody.parse(request.body),
+        originOf(request),
+      );
+      return body;
+    });
+
+    kit.defineControl(app, 'cpAuthMfaEnrollConfirm', guardFor, async (request, reply) => {
+      noStore(reply);
+      const session = await confirmMfaEnrollment(deps, enrollConfirmBody.parse(request.body), originOf(request));
+      const body: JsonResponse<'cpAuthMfaEnrollConfirm', 200> = {
+        ...deliverSession(reply, session),
+        recoveryCodes: session.recoveryCodes,
+      };
+      return body;
+    });
+
+    kit.defineControl(app, 'cpAuthRecoveryCodesRegenerate', guardFor, async (request, reply) => {
+      const actor = requireCp(request);
+      const input = totpOnlyBody.parse(request.body);
+      const key = requireIdempotencyKey(request.headers['idempotency-key']);
+      const origin = originOf(request);
+      noStore(reply);
+      const result = await runIdempotent(
+        deps,
+        { accountId: actor.account.id, operation: 'cpAuthRecoveryCodesRegenerate', key, payload: input },
+        async () => {
+          const body: JsonResponse<'cpAuthRecoveryCodesRegenerate', 200> = await regenerateRecoveryCodes(deps, actor, input, origin);
+          return { statusCode: 200, body };
+        },
+        // Los códigos no se guardan en la tabla de idempotencia: repetir la clave no los vuelve a mostrar.
+        () => ({ statusCode: 409, body: null }),
+      );
+      if (result.statusCode !== 200) {
+        throw new AppError(
+          409,
+          'recovery_codes_already_issued',
+          'Esos códigos ya se entregaron con esta solicitud y no se vuelven a mostrar. Si no los guardaste, genera otros.',
+        );
+      }
+      return reply.code(200).send(result.body);
     });
 
     kit.defineControl(app, 'cpAuthRefresh', guardFor, async (request, reply) => {
       noStore(reply);
       const session = await refresh(deps, request.cookies[REFRESH_COOKIE], originOf(request));
-      setRefreshCookie(reply, session.refreshToken, session.refreshExpiresAt);
-      const body: JsonResponse<'cpAuthRefresh', 200> = {
-        accessToken: session.accessToken,
-        expiresIn: session.expiresIn,
-        account: session.account,
-      };
-      return body;
+      return deliverSession(reply, session);
     });
 
     kit.defineControl(app, 'cpAuthLogout', guardFor, async (request, reply) => {
@@ -146,7 +198,7 @@ export const createCpRoutes =
 
     kit.defineControl(app, 'cpAuthMe', guardFor, async (request, reply) => {
       noStore(reply);
-      const body: JsonResponse<'cpAuthMe', 200> = toAccountView(requireCp(request).account);
+      const body: JsonResponse<'cpAuthMe', 200> = toAccountView(requireCp(request).account, deps.clock.now());
       return body;
     });
 
@@ -171,6 +223,20 @@ export const createCpRoutes =
         );
         return { statusCode: 200, body };
       });
+      return reply.code(result.statusCode).send(result.body);
+    });
+
+    kit.defineControl(app, 'cpAccountMfaReset', guardFor, async (request, reply) => {
+      const actor = requireCp(request);
+      const { accountId } = accountParams.parse(request.params);
+      const { reason } = mfaResetBody.parse(request.body);
+      const key = requireIdempotencyKey(request.headers['idempotency-key']);
+      const origin = originOf(request);
+      const result = await runIdempotent(deps, { accountId: actor.account.id, operation: 'cpAccountMfaReset', key, payload: { accountId, reason } }, async () => {
+        const body: JsonResponse<'cpAccountMfaReset', 200> = await resetAccountMfa(deps, actor, accountId, reason, origin);
+        return { statusCode: 200, body };
+      });
+      reply.header('cache-control', 'no-store');
       return reply.code(result.statusCode).send(result.body);
     });
 

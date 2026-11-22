@@ -13,9 +13,11 @@
  *   slow         el dashboard y los negocios tardan 2,5 s (para ver el esqueleto y la recarga)
  *   conflict     suspender o reactivar responde 409: otra persona cambió el estado mientras se revisaba la ficha
  *   scoped       la cuenta está limitada a 3 negocios: el listado solo trae esos y los demás responden 403
+ *   mfa-enroll   el login responde `mfaStatus: enroll` (cuenta sin TOTP con la ventana de alta abierta)
+ *   recovery-low el acceso con código responde `recoveryCodesRemaining: 2` (aviso de pocos códigos)
  * `rate-limit` también responde 429 con Retry-After en los negocios (con la sesión ya restaurada).
  */
-export const SCENARIO_NAMES = ['rate-limit', 'offline', 'mfa-wrong', 'unauthorized', 'revoked', 'short-token', 'server-error', 'empty', 'forbidden', 'slow', 'conflict', 'scoped'] as const;
+export const SCENARIO_NAMES = ['rate-limit', 'offline', 'mfa-wrong', 'unauthorized', 'revoked', 'short-token', 'server-error', 'empty', 'forbidden', 'slow', 'conflict', 'scoped', 'mfa-enroll', 'recovery-low'] as const;
 export type ScenarioName = (typeof SCENARIO_NAMES)[number];
 
 const active = new Set<ScenarioName>();

@@ -36,7 +36,8 @@ const createGuard =
       throw unauthenticated();
     }
     const account = await deps.accounts.findById(claims.sub);
-    if (account === null || account.disabled) {
+    // Sin TOTP (segundo factor restablecido) el access token vigente deja de servir de inmediato, no al vencer.
+    if (account === null || account.disabled || account.totpSecretEnc === null) {
       throw unauthenticated();
     }
     const context: CpRequestContext = {

@@ -13,6 +13,13 @@ export interface CpAccountRecord {
   totpSecretEnc: string | null;
   /** Último paso TOTP aceptado: un código ya usado no se acepta otra vez (anti-repetición). */
   lastTotpStep: number;
+  /**
+   * Hasta cuándo puede enrolar el segundo factor una cuenta sin TOTP. Solo la abre un SUPER_ADMIN (reset de MFA) o el
+   * script de operador; `null` = sin ventana (sin TOTP y sin ventana no hay acceso).
+   */
+  mfaEnrollmentUntil: Date | null;
+  /** SHA-256 de los códigos de recuperación aún sin usar; nunca se guardan en claro. */
+  recoveryCodeHashes: string[];
   disabled: boolean;
   createdAt: Date;
 }
@@ -30,10 +37,16 @@ export interface CpSessionRecord {
   createdAt: Date;
 }
 
+/** `verify`: la cuenta ya tiene TOTP y presenta un código; `enroll`: la cuenta enrola el segundo factor en su ventana. */
+export type MfaChallengePurpose = 'verify' | 'enroll';
+
 export interface MfaChallengeRecord {
   id: string;
   tokenHash: string;
   accountId: string;
+  purpose: MfaChallengePurpose;
+  /** Secreto TOTP propuesto durante el alta, cifrado por campo; vive en el reto (no en la cuenta) hasta confirmarlo. */
+  pendingTotpEnc: string | null;
   expiresAt: Date;
   attempts: number;
   usedAt: Date | null;

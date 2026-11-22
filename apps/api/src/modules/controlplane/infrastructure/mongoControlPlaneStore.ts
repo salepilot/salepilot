@@ -44,18 +44,30 @@ export const ensureControlPlaneIndexes = async (db: Db): Promise<void> => {
   await globalCollection(db, 'cp_idempotency').createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 };
 
+/** Las cuentas creadas antes del alta de MFA (2026-11-22) no tienen ventana ni códigos: se leen como `null` y `[]`. */
+type CpAccountDoc = WithId<Omit<CpAccountRecord, 'mfaEnrollmentUntil' | 'recoveryCodeHashes'>> & {
+  mfaEnrollmentUntil?: Date | null;
+  recoveryCodeHashes?: string[];
+};
+
+const accountFromDoc = (doc: CpAccountDoc): CpAccountRecord => ({
+  ...doc,
+  mfaEnrollmentUntil: doc.mfaEnrollmentUntil ?? null,
+  recoveryCodeHashes: doc.recoveryCodeHashes ?? [],
+});
+
 export const createMongoCpAccountStore = (db: Db): CpAccountStore => {
-  const accounts: Collection<WithId<CpAccountRecord>> = globalCollection(db, 'cp_accounts');
+  const accounts: Collection<CpAccountDoc> = globalCollection(db, 'cp_accounts');
   return {
     findByEmail: async (email) => {
       const doc = await accounts.findOne({ email });
-      return doc ? fromDoc(doc) : null;
+      return doc ? accountFromDoc(doc) : null;
     },
     findById: async (id) => {
       const doc = await accounts.findOne({ _id: id });
-      return doc ? fromDoc(doc) : null;
+      return doc ? accountFromDoc(doc) : null;
     },
-    list: async () => (await accounts.find().sort({ createdAt: 1 }).toArray()).map((doc) => fromDoc(doc)),
+    list: async () => (await accounts.find().sort({ createdAt: 1 }).toArray()).map(accountFromDoc),
     insert: async (account) => {
       await accounts.insertOne(toDoc(account));
     },
@@ -65,12 +77,48 @@ export const createMongoCpAccountStore = (db: Db): CpAccountStore => {
         { $set: { role, extraPermissions: [...extraPermissions] } },
         { returnDocument: 'after' },
       );
-      return doc ? fromDoc(doc) : null;
+      return doc ? accountFromDoc(doc) : null;
     },
     countActiveSuperAdmins: () => accounts.countDocuments({ role: 'SUPER_ADMIN', disabled: false }),
     consumeTotpStep: async (id, step) => {
       const result = await accounts.updateOne({ _id: id, lastTotpStep: { $lt: step } }, { $set: { lastTotpStep: step } });
       return result.modifiedCount === 1;
+    },
+    countActiveSuperAdminsWithMfa: () =>
+      accounts.countDocuments({ role: 'SUPER_ADMIN', disabled: false, totpSecretEnc: { $type: 'string' } }),
+    activateTotp: async (id, input, now) => {
+      const doc = await accounts.findOneAndUpdate(
+        { _id: id, disabled: false, totpSecretEnc: null, mfaEnrollmentUntil: { $gt: now } },
+        {
+          $set: { totpSecretEnc: input.totpSecretEnc, recoveryCodeHashes: [...input.recoveryCodeHashes], mfaEnrollmentUntil: null },
+          $max: { lastTotpStep: input.step },
+        },
+        { returnDocument: 'after' },
+      );
+      return doc ? accountFromDoc(doc) : null;
+    },
+    consumeRecoveryCode: async (id, hash) => {
+      const doc = await accounts.findOneAndUpdate(
+        { _id: id, recoveryCodeHashes: hash },
+        { $pull: { recoveryCodeHashes: hash } },
+        { returnDocument: 'after' },
+      );
+      return doc ? (doc.recoveryCodeHashes ?? []).length : null;
+    },
+    replaceRecoveryCodes: async (id, hashes) => {
+      const result = await accounts.updateOne(
+        { _id: id, totpSecretEnc: { $type: 'string' } },
+        { $set: { recoveryCodeHashes: [...hashes] } },
+      );
+      return result.matchedCount === 1;
+    },
+    resetMfa: async (id, enrollmentUntil) => {
+      const doc = await accounts.findOneAndUpdate(
+        { _id: id },
+        { $set: { totpSecretEnc: null, recoveryCodeHashes: [], mfaEnrollmentUntil: enrollmentUntil } },
+        { returnDocument: 'after' },
+      );
+      return doc ? accountFromDoc(doc) : null;
     },
   };
 };
@@ -98,8 +146,20 @@ export const createMongoCpSessionStore = (db: Db): CpSessionStore => {
   };
 };
 
+/** Un reto emitido antes del alta de MFA (vive 5 min) se lee como `verify` sin secreto pendiente. */
+type MfaChallengeDoc = WithId<Omit<MfaChallengeRecord, 'purpose' | 'pendingTotpEnc'>> & {
+  purpose?: MfaChallengeRecord['purpose'];
+  pendingTotpEnc?: string | null;
+};
+
+const challengeFromDoc = (doc: MfaChallengeDoc): MfaChallengeRecord => ({
+  ...doc,
+  purpose: doc.purpose ?? 'verify',
+  pendingTotpEnc: doc.pendingTotpEnc ?? null,
+});
+
 export const createMongoMfaChallengeStore = (db: Db): MfaChallengeStore => {
-  const challenges: Collection<WithId<MfaChallengeRecord>> = globalCollection(db, 'cp_mfa_challenges');
+  const challenges: Collection<MfaChallengeDoc> = globalCollection(db, 'cp_mfa_challenges');
   return {
     insert: async (challenge) => {
       await challenges.insertOne(toDoc(challenge));
@@ -110,11 +170,16 @@ export const createMongoMfaChallengeStore = (db: Db): MfaChallengeStore => {
         { $inc: { attempts: 1 } },
         { returnDocument: 'after' },
       );
-      return doc ? fromDoc(doc) : null;
+      return doc ? challengeFromDoc(doc) : null;
     },
     consume: async (id) => {
       const result = await challenges.updateOne({ _id: id, usedAt: null }, { $set: { usedAt: new Date() } });
       return result.modifiedCount === 1;
+    },
+    setPendingSecret: async (id, pendingTotpEnc) => {
+      await challenges.updateOne({ _id: id, pendingTotpEnc: null }, { $set: { pendingTotpEnc } });
+      const doc = await challenges.findOne({ _id: id });
+      return doc?.pendingTotpEnc ?? null;
     },
   };
 };

@@ -22,6 +22,8 @@ export const MOCK_ACCOUNTS: readonly CpAccount[] = CP_ROLES.map((role) => ({
   role,
   permissions: [...permissionsOf({ role })],
   mfaEnabled: true,
+  mfaEnrollmentOpen: false,
+  recoveryCodesRemaining: 10,
 }));
 
 export const findMockAccountByEmail = (email: string): CpAccount | undefined =>

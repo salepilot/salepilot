@@ -3576,8 +3576,59 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Control Plane, segundo factor TOTP */
+        /** Control Plane, segundo factor (TOTP o código de recuperación) */
         post: operations["cpAuthMfaVerify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/auth/mfa/enroll/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Control Plane, iniciar el alta del segundo factor */
+        post: operations["cpAuthMfaEnrollStart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/auth/mfa/enroll/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Control Plane, confirmar el alta del segundo factor */
+        post: operations["cpAuthMfaEnrollConfirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/auth/recovery-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Control Plane, regenerar los códigos de recuperación */
+        post: operations["cpAuthRecoveryCodesRegenerate"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3663,6 +3714,23 @@ export interface paths {
         /** Control Plane, cambiar el rol de una cuenta del Control Plane */
         put: operations["cpAccountRoleSet"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/accounts/{accountId}/mfa/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Control Plane, restablecer el segundo factor de una cuenta */
+        post: operations["cpAccountMfaReset"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4063,6 +4131,16 @@ export interface components {
             /** @description Permisos efectivos (rol más extras concedibles). El servidor aplica estos; la UI solo los refleja. */
             permissions: components["schemas"]["CpPermission"][];
             mfaEnabled: boolean;
+            /**
+             * @description Sin TOTP y con la ventana de alta vigente (tras un reset de MFA o el script de operador).
+             * @example false
+             */
+            mfaEnrollmentOpen?: boolean;
+            /**
+             * @description Códigos de recuperación aún sin usar. Con 3 o menos la UI sugiere regenerarlos.
+             * @example 10
+             */
+            recoveryCodesRemaining?: number;
         };
         CpSession: {
             /** @description Token de corta vida con audiencia `cp`. Solo en memoria. */
@@ -4074,6 +4152,49 @@ export interface components {
             expiresIn: number;
             account: components["schemas"]["CpAccount"];
         };
+        CpMfaVerifySession: components["schemas"]["CpSession"] & {
+            /**
+             * @description Códigos de recuperación que quedan tras este acceso. Con 3 o menos la UI avisa.
+             * @example 9
+             */
+            recoveryCodesRemaining: number;
+        };
+        CpMfaEnrollment: {
+            /**
+             * @description Secreto TOTP en base32 (160 bits). Solo se muestra durante el alta; no se registra en logs.
+             * @example JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP
+             */
+            secret: string;
+            /**
+             * @description Dirección `otpauth://` para el código QR (emisor «SalePilot Control», cuenta = correo).
+             * @example otpauth://totp/SalePilot%20Control:ana%40salepilot.co?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=SalePilot%20Control&digits=6&period=30
+             */
+            otpauthUri: string;
+            /**
+             * @description Segundos que le quedan al reto para confirmar el alta.
+             * @example 280
+             */
+            expiresIn: number;
+        };
+        CpRecoveryCodes: {
+            /**
+             * @description Códigos de un solo uso `XXXXX-XXXXX` (Crockford base32, 50 bits). Se muestran solo esta vez; el servidor guarda solo su hash.
+             * @example [
+             *       "7K3QD-M9X2P",
+             *       "0B4ZR-T8WQ1",
+             *       "H2N6V-KX9C3",
+             *       "M5P0S-ZJ4D8",
+             *       "Q8R1T-B6YW2",
+             *       "V3W7X-C0N5K",
+             *       "Z9A2B-D4E6F",
+             *       "1G3H5-J7K9M",
+             *       "4N6P8-Q0R2S",
+             *       "8T1V3-W5X7Y"
+             *     ]
+             */
+            recoveryCodes: string[];
+        };
+        CpMfaEnrolledSession: components["schemas"]["CpSession"] & components["schemas"]["CpRecoveryCodes"];
         CpReasonBody: {
             reason: string;
         };
@@ -14865,14 +14986,27 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    /**
+                     * @example {
+                     *       "mfaToken": "mfa_9c1f0e7b2a",
+                     *       "expiresIn": 300,
+                     *       "mfaStatus": "verify"
+                     *     }
+                     */
                     "application/json": {
-                        /** @description Token de un solo uso, solo válido para `/cp/auth/mfa/verify`. */
+                        /** @description Token de un solo uso del segundo factor. Con `mfaStatus: verify` solo vale para `/cp/auth/mfa/verify`; con `mfaStatus: enroll`, solo para `/cp/auth/mfa/enroll/start` y `/cp/auth/mfa/enroll/confirm`. */
                         mfaToken: string;
                         /**
                          * @description Segundos de vigencia del `mfaToken`.
                          * @example 300
                          */
                         expiresIn: number;
+                        /**
+                         * @description `verify`: la cuenta tiene TOTP y presenta un código (TOTP o de recuperación). `enroll`: la cuenta no tiene TOTP y su ventana de alta (abierta por un SUPER_ADMIN o el operador) sigue vigente. Sin TOTP y sin ventana, el login responde el mismo 401 genérico que una contraseña errónea.
+                         * @example verify
+                         * @enum {string}
+                         */
+                        mfaStatus: "verify" | "enroll";
                     };
                 };
             };
@@ -14893,8 +15027,18 @@ export interface operations {
         };
         requestBody: {
             content: {
+                /**
+                 * @example {
+                 *       "mfaToken": "mfa_9c1f0e7b2a",
+                 *       "code": "7K3QD-M9X2P"
+                 *     }
+                 */
                 "application/json": {
                     mfaToken: string;
+                    /**
+                     * @description Código TOTP de 6 dígitos o código de recuperación `XXXXX-XXXXX` (Crockford base32; sin distinguir mayúsculas, guion opcional). Un código de recuperación ya usado se rechaza con el 401 genérico.
+                     * @example 123456
+                     */
                     code: string;
                 };
             };
@@ -14906,10 +15050,129 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CpSession"];
+                    "application/json": components["schemas"]["CpMfaVerifySession"];
                 };
             };
             401: components["responses"]["401Error"];
+            422: components["responses"]["422Error"];
+            429: components["responses"]["429Error"];
+        };
+    };
+    cpAuthMfaEnrollStart: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Defensa anti-CSRF del Control Plane (R10-CP-05). Toda mutación `/cp/*` la exige; un sitio ajeno no puede fijar una cabecera personalizada sin una preflight CORS que el servidor rechaza. Sin ella el servidor responde 403. */
+                "X-Requested-With": components["parameters"]["SalePilotClientHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "mfaToken": "mfa_9c1f0e7b2a"
+                 *     }
+                 */
+                "application/json": {
+                    mfaToken: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Secreto propuesto. Se muestra para escanear o copiar; no se activa hasta confirmarlo con un código. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpMfaEnrollment"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            422: components["responses"]["422Error"];
+            429: components["responses"]["429Error"];
+        };
+    };
+    cpAuthMfaEnrollConfirm: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Defensa anti-CSRF del Control Plane (R10-CP-05). Toda mutación `/cp/*` la exige; un sitio ajeno no puede fijar una cabecera personalizada sin una preflight CORS que el servidor rechaza. Sin ella el servidor responde 403. */
+                "X-Requested-With": components["parameters"]["SalePilotClientHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "mfaToken": "mfa_9c1f0e7b2a",
+                 *       "code": "123456"
+                 *     }
+                 */
+                "application/json": {
+                    mfaToken: string;
+                    /** @example 123456 */
+                    code: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Segundo factor activo y sesión iniciada. `recoveryCodes` no se vuelve a mostrar. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpMfaEnrolledSession"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            422: components["responses"]["422Error"];
+            429: components["responses"]["429Error"];
+        };
+    };
+    cpAuthRecoveryCodesRegenerate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Defensa anti-CSRF del Control Plane (R10-CP-05). Toda mutación `/cp/*` la exige; un sitio ajeno no puede fijar una cabecera personalizada sin una preflight CORS que el servidor rechaza. Sin ella el servidor responde 403. */
+                "X-Requested-With": components["parameters"]["SalePilotClientHeader"];
+                /** @description Clave única por intento (UUID). Repetirla devuelve el mismo resultado sin repetir el efecto. */
+                "Idempotency-Key": components["parameters"]["CpIdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "code": "123456"
+                 *     }
+                 */
+                "application/json": {
+                    /** @example 123456 */
+                    code: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Códigos nuevos; los anteriores dejaron de servir. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpRecoveryCodes"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
             429: components["responses"]["429Error"];
         };
     };
@@ -15040,6 +15303,47 @@ export interface operations {
             401: components["responses"]["401Error"];
             403: components["responses"]["403Error"];
             404: components["responses"]["404Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    cpAccountMfaReset: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Defensa anti-CSRF del Control Plane (R10-CP-05). Toda mutación `/cp/*` la exige; un sitio ajeno no puede fijar una cabecera personalizada sin una preflight CORS que el servidor rechaza. Sin ella el servidor responde 403. */
+                "X-Requested-With": components["parameters"]["SalePilotClientHeader"];
+                /** @description Clave única por intento (UUID). Repetirla devuelve el mismo resultado sin repetir el efecto. */
+                "Idempotency-Key": components["parameters"]["CpIdempotencyKey"];
+            };
+            path: {
+                accountId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "reason": "Perdió el teléfono con la app de autenticación; verificado por videollamada."
+                 *     }
+                 */
+                "application/json": components["schemas"]["CpReasonBody"];
+            };
+        };
+        responses: {
+            /** @description Segundo factor restablecido; la cuenta queda con `mfaEnabled=false` y `mfaEnrollmentOpen=true`. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpAccount"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            409: components["responses"]["409Error"];
             422: components["responses"]["422Error"];
         };
     };

@@ -6,7 +6,7 @@ import type { CpAccountView, CpAuthDeps, RequestOrigin } from './authUseCases.js
 import { toAccountView } from './authUseCases.js';
 
 export const listAccounts = async (deps: CpAuthDeps): Promise<CpAccountView[]> =>
-  (await deps.accounts.list()).map(toAccountView);
+  (await deps.accounts.list()).map((account) => toAccountView(account, deps.clock.now()));
 
 /**
  * Cambia el rol de una cuenta del Control Plane (permiso `cprole:manage`, que solo tiene SUPER_ADMIN).
@@ -50,5 +50,5 @@ export const setAccountRole = async (
     reason: null,
     summary: `Rol de la cuenta: ${target.role} → ${updated.role}; permisos extra: ${updated.extraPermissions.length}.`,
   });
-  return toAccountView(updated);
+  return toAccountView(updated, deps.clock.now());
 };

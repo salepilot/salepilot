@@ -6,6 +6,7 @@ import { newId } from '../src/shared/ids.js';
 import { hashPassword } from '../src/modules/auth/infrastructure/crypto.js';
 import { TOTP_FIELD } from '../src/modules/controlplane/application/authUseCases.js';
 import { generateTotpSecret, otpauthUri } from '../src/modules/controlplane/domain/totp.js';
+import { CP_TOTP_ISSUER } from '../src/modules/controlplane/domain/policy.js';
 import { createMongoCpAccountStore, ensureControlPlaneIndexes } from '../src/modules/controlplane/infrastructure/mongoControlPlaneStore.js';
 
 /**
@@ -22,7 +23,6 @@ const envSchema = z.object({
   ENCRYPTION_MASTER_KEY: z.string().min(1),
   ENCRYPTION_KEY_ID: z.string().default('k1'),
   ENCRYPTION_PREVIOUS_KEYS: z.string().default(''),
-  JWT_ISSUER: z.string().default('salepilot'),
   CP_ACCOUNT_EMAIL: z.string().email(),
   CP_ACCOUNT_NAME: z.string().min(2).max(120),
   // 14 caracteres como mínimo: es la cuenta más privilegiada del sistema.
@@ -55,11 +55,13 @@ const main = async (): Promise<void> => {
       passwordHash: await hashPassword(env.CP_ACCOUNT_PASSWORD),
       totpSecretEnc: cipher.encrypt(TOTP_FIELD, secret),
       lastTotpStep: 0,
+      mfaEnrollmentUntil: null,
+      recoveryCodeHashes: [],
       disabled: false,
       createdAt: new Date(),
     });
     process.stdout.write(
-      `Cuenta ${env.CP_ACCOUNT_ROLE} creada: ${email}\nSecreto TOTP (guárdalo ahora; no se vuelve a mostrar): ${secret}\n${otpauthUri(env.JWT_ISSUER, email, secret)}\n`,
+      `Cuenta ${env.CP_ACCOUNT_ROLE} creada: ${email}\nSecreto TOTP (guárdalo ahora; no se vuelve a mostrar): ${secret}\n${otpauthUri(CP_TOTP_ISSUER, email, secret)}\n`,
     );
   } finally {
     await client.close();

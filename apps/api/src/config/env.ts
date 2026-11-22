@@ -59,6 +59,8 @@ const envSchema = z.object({
   // acceso de 10 minutos y sesión de 8 horas como máximo (la renovación no la alarga).
   CP_ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().min(60).max(1800).default(600),
   CP_REFRESH_TTL_HOURS: z.coerce.number().int().min(1).max(24).default(8),
+  // PROPUESTA (ajustable): ventana de alta del segundo factor tras un reset de MFA del Control Plane.
+  CP_MFA_ENROLL_WINDOW_HOURS: z.coerce.number().int().min(1).max(168).default(24),
   COOKIE_SECURE: z
     .enum(['true', 'false'])
     .default('true')
