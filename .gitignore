@@ -20,3 +20,4 @@ playwright-report/
 
 # Archivos subidos en desarrollo (adaptador local)
 apps/api/.data/
+.lighthouseci/

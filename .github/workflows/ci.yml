@@ -77,6 +77,15 @@ jobs:
       - name: Cobertura de auth-rbac (packages/auth-rbac)
         run: npm -w packages/auth-rbac run test -- --coverage
 
+      # R12 / Lighthouse: compila el front y mide `dist/index.html` (3 corridas) con el Chrome del runner. Sin secretos ni servicios
+      # externos: los informes quedan en `.lighthouseci/` (upload `filesystem`). Umbrales = línea base medida el 2026-11-22
+      # (rendimiento 0,98; accesibilidad 0,98; LCP 0,9 s; TTI 4,9 s; scripts 662 kB) con margen; PROPUESTA ajustable (docs/decisiones.md).
+      - name: Compilar el front
+        run: npm run build
+
+      - name: Lighthouse (línea base y umbrales)
+        run: npx lhci autorun --config=lighthouserc.json
+
       # Los E2E (3 navegadores, 2 tamaños) son lentos: solo corren al fusionar a main, no en cada push de una PR.
       - name: Install Playwright Browsers
         if: github.event_name == 'push'
