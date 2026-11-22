@@ -8,7 +8,6 @@ export const legalDocs: NonNullable<TranslationDictionary['legalDocs']> = {
   publicDocument: 'Public document',
   backAria: 'Back to the previous page',
   contents: 'Contents',
-  backToTop: 'Back to top',
   terms: {
     title: 'SaaS Terms and Conditions of Service',
     description: 'Terms for contracting the SalePilot platform to manage conversational sales and online stores. They apply between SalePilot and the Merchant; they are not the purchase terms of any store.',

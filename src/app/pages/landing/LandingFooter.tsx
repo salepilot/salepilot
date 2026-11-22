@@ -1,12 +1,15 @@
 import { useTranslation } from '@/shared/i18n';
 import { authPath } from '@/shared/navigation';
 import { useConsent } from '@/shared/consent';
+import { useState } from 'react';
+import { ContactDialog } from '@/app/components/ContactDialog';
 import { BrandLogo } from '@/shared/ui';
 import { LANDING_NAV_ITEMS } from './landingSections.constants';
 
 export const LandingFooter = () => {
   const { t } = useTranslation();
   const { openPreferences } = useConsent();
+  const [isContactOpen, setIsContactOpen] = useState(false);
 
   const legalLinks = [
     { href: authPath.terms(), label: t('marketing.terms') },
@@ -51,6 +54,13 @@ export const LandingFooter = () => {
             ))}
             <button
               type="button"
+              onClick={() => setIsContactOpen(true)}
+              className="inline-flex min-h-[44px] items-center text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+            >
+              {t('marketing.footerContact')}
+            </button>
+            <button
+              type="button"
               onClick={openPreferences}
               className="inline-flex min-h-[44px] items-center text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
             >
@@ -60,9 +70,10 @@ export const LandingFooter = () => {
         </div>
 
         <div className="mt-8 border-t border-[var(--color-border)]/50 pt-6 text-center text-xs text-[var(--color-text-subtle)]">
-          <span>{t('marketing.footerCopyright')}</span>
+          <span>{t('marketing.footerCopyright', { year: new Date().getFullYear() })}</span>
         </div>
       </div>
+      <ContactDialog isOpen={isContactOpen} onClose={() => setIsContactOpen(false)} />
     </footer>
   );
 };

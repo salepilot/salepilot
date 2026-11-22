@@ -1,7 +1,7 @@
 import { Outlet } from 'react-router-dom';
 import { panelPath, useHistoryScrollRestoration } from '@/shared/navigation';
 import { useTranslation } from '@/shared/i18n';
-import { BrandLogo, SmartLink } from '@/shared/ui';
+import { BackToTopButton, BrandLogo, SmartLink } from '@/shared/ui';
 import { APP_CONTAINER_CLASSES } from '@/shared/ui/responsive.constants';
 import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
 
@@ -31,6 +31,7 @@ export const PublicDocumentLayout = () => {
           </div>
         </div>
       </main>
+      <BackToTopButton />
     </div>
   );
 };

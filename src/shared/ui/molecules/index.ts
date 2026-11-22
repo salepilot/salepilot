@@ -7,6 +7,8 @@ export * from './MoneyText';
 export * from './SmartLink';
 export * from './AlertBanner';
 export * from './NoticeBar';
+export * from './BackToTopButton';
+export * from './backToTop.constants';
 export * from './SubscriptionStatusChip';
 export * from './StatCard';
 export * from './UsageMeter';

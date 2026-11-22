@@ -1,6 +1,7 @@
 import { useTranslation } from '@/shared/i18n';
 import { authPath, usePageTitle } from '@/shared/navigation';
 import { CookieConsentManager } from '@/shared/consent/CookieConsentManager';
+import { BackToTopButton } from '@/shared/ui';
 import { AiTrustSection } from './landing/AiTrustSection';
 import { BentoGridFeatures } from './landing/BentoGridFeatures';
 import { FaqSection } from './landing/FaqSection';
@@ -40,6 +41,7 @@ export const MarketingLandingPage = () => {
       </main>
 
       <LandingFooter />
+      <BackToTopButton />
 
       <CookieConsentManager
         policyLink={

@@ -145,6 +145,7 @@ export const DS_COMPONENTS: { name: string; layer: string; usedIn: string; statu
   { name: 'PasswordInput', layer: 'Molécula', usedIn: 'Acceso, registro, restablecimiento y Métodos de acceso (campo con mostrar u ocultar)', status: 'En uso' },
   { name: 'AuthCardHeader', layer: 'Molécula', usedIn: 'Tarjetas de acceso: iniciar sesión, registro, recuperación, invitación y restablecer', status: 'En uso' },
   { name: 'NoticeBar', layer: 'Molécula', usedIn: 'Barra superior del panel (estado, conexión y mantenimiento)', status: 'En uso' },
+  { name: 'BackToTopButton', layer: 'Molécula', usedIn: 'Documentos legales (Términos y Privacidad) y landing (botón flotante con progreso de lectura)', status: 'En uso' },
   { name: 'EmptyState', layer: 'Molécula', usedIn: 'Carrito vacío', status: 'En uso' },
   { name: 'CardButton', layer: 'Átomo', usedIn: 'Centro de ayuda (temas) y CategoryCard', status: 'En uso' },
   { name: 'IconTile', layer: 'Átomo', usedIn: 'Centro de ayuda (guías, pasos y soporte)', status: 'En uso' },

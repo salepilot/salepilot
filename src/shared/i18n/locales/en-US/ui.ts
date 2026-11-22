@@ -75,6 +75,7 @@ export const ui: NonNullable<TranslationDictionary['ui']> = {
     applyError: 'We couldn\'t prepare the image within the allowed size. Zoom in less or choose another photo.',
   },
   closeDialog: 'Close window',
+  backToTop: 'Back to top',
   dialog: 'Dialog window',
   closePanel: 'Close panel',
   filterSheet: {

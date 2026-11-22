@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { SURFACE_DOMAIN_DEFAULTS } from './surface.defaults';
+import { LEGAL_CONTACT_DEFAULTS } from './legalContact.defaults';
 
 /** Modo de Vite en desarrollo local (en pruebas es 'test'). Solo ahí se muestran todas las funciones para controlarlas. */
 export const isDevelopmentMode: boolean = import.meta.env.MODE === 'development';
@@ -26,6 +27,9 @@ const envSchema = z.object({
   VITE_PANEL_SUBDOMAIN: z.string().min(1).default(SURFACE_DOMAIN_DEFAULTS.panelSubdomain),
   /** Dominio de las superficies en local (solo pnpm dev): <subdominio>.<dominio local>:<puerto>. */
   VITE_LOCAL_DOMAIN: z.string().min(1).default(SURFACE_DOMAIN_DEFAULTS.localDomain),
+  /** Dirección y teléfono del Responsable del tratamiento que publican los términos y la política de privacidad de la app. */
+  VITE_LEGAL_ADDRESS: z.string().trim().min(1).default(LEGAL_CONTACT_DEFAULTS.address),
+  VITE_LEGAL_PHONE: z.string().trim().min(1).default(LEGAL_CONTACT_DEFAULTS.phone),
   /** Muestra «Continuar con Google». Sin valor: visible en desarrollo y oculto fuera de él (solo se enciende si el backend ya tiene el proveedor). */
   VITE_AUTH_GOOGLE_ENABLED: z
     .enum(['true', 'false'])

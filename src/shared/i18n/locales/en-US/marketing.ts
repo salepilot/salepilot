@@ -181,6 +181,6 @@ export const marketing: NonNullable<TranslationDictionary['marketing']> = {
   previewBotSender: 'AI assistant',
   previewSystemSender: 'SalePilot System',
   footerCopyright: '© {{year}} SalePilot, a product of Marvin Morelo Tapia. All rights reserved.',
-  footerContact: 'Contact support',
+  footerContact: 'Contact',
   previewCustomerInitials: 'SG',
 };

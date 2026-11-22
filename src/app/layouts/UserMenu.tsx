@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { panelPath } from '@/shared/navigation';
+import { APP_VERSION } from '@/shared/config/appVersion.constants';
+import { ContactDialog } from '@/app/components/ContactDialog';
 import { Avatar, Icon, SmartLink } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
@@ -28,6 +30,7 @@ export const UserMenu = ({ userName, fullName, email, roleLabel, canOpenPlan, is
   const { t } = useTranslation();
   const { themeMode, setThemeMode } = useTheme();
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+  const [isContactOpen, setIsContactOpen] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
 
   // Close user dropdown on outside click
@@ -153,6 +156,18 @@ export const UserMenu = ({ userName, fullName, email, roleLabel, canOpenPlan, is
             <span>{t('layout.helpCenter')}</span>
           </SmartLink>
 
+          <button
+            type="button"
+            onClick={() => {
+              setIsUserMenuOpen(false);
+              setIsContactOpen(true);
+            }}
+            className="flex w-full items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] rounded-xl transition-colors"
+          >
+            <Icon name="Mail" size="sm" variant="muted" />
+            <span>{t('layout.contactSupport')}</span>
+          </button>
+
           {isDevEnvironment && (
             <SmartLink
               to={panelPath.designSystem()}
@@ -177,8 +192,13 @@ export const UserMenu = ({ userName, fullName, email, roleLabel, canOpenPlan, is
               <span>{t('layout.logout')}</span>
             </button>
           </div>
+
+          <p className="px-3 pt-1 text-xs text-[var(--color-text-subtle)]">
+            {t('layout.menuMeta', { owner: t('layout.createdBy'), version: APP_VERSION })}
+          </p>
         </div>
       )}
+      <ContactDialog isOpen={isContactOpen} onClose={() => setIsContactOpen(false)} />
     </div>
   );
 };

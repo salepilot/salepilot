@@ -22,7 +22,7 @@ describe('Auditoría de páginas de apoyo (O5)', () => {
     expect(screen.getByRole('link', { name: /prestador, partes y aceptación/i })).toHaveAttribute('href', '#legal-provider');
     expect(document.getElementById('legal-provider')).toHaveAttribute('aria-labelledby', 'legal-provider-title');
     expect(screen.getAllByRole('link').filter((link) => link.getAttribute('href')?.startsWith('#legal-'))).toHaveLength(14);
-    expect(screen.getByRole('link', { name: /volver arriba/i })).toHaveAttribute('href', '#documento-legal');
+    expect(screen.queryByRole('link', { name: /volver arriba/i })).toBeNull();
     expect(screen.queryByRole('link', { name: /volver al registro/i })).toBeNull();
     expect(screen.getByRole('button', { name: /volver a la página anterior/i })).toBeInTheDocument();
   });

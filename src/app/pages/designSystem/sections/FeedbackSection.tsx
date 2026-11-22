@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   AlertBanner,
+  BackToTopButton,
   Button,
   Dialog,
   EmptyState,
@@ -107,6 +108,9 @@ export const FeedbackSection: React.FC = () => {
         </DsSample>
         <DsSample title={t('designSystem.molecules.noticeBar')} description={t('designSystem.molecules.noticeBarDescription')}>
           <NoticeBar tone="info" icon={<Icon name="Info" size={16} />} message={t('designSystem.molecules.noticeBarTitle')} />
+        </DsSample>
+        <DsSample title={t('designSystem.molecules.backToTop')} description={t('designSystem.molecules.backToTopDescription')}>
+          <BackToTopButton position="static" alwaysVisible />
         </DsSample>
         <DsSample title={t('designSystem.molecules.tooltip')}>
           <Tooltip content={t('designSystem.molecules.tooltipContent')}>

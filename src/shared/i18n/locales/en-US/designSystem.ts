@@ -396,6 +396,8 @@ export const designSystem: NonNullable<TranslationDictionary['designSystem']> = 
     noticeBar: 'Notice bar',
     noticeBarDescription: 'System notice above the content; only the message is announced as a live region.',
     noticeBarTitle: 'A maintenance update is scheduled for Saturday.',
+    backToTop: 'Back to top button',
+    backToTopDescription: 'Circular floating button shown after about two screens of scrolling, with a reading-progress ring. Smooth scroll, instant jump with reduced motion and focus moved to the heading from the keyboard. Used by legal documents and the landing.',
     pageHeader: 'Index page header',
     pageHeaderDescription: 'Title, description and actions on the right. Used by lists, summaries and settings; its counterpart with a back button is the detail header.',
     pageHeaderTitle: 'Orders',
