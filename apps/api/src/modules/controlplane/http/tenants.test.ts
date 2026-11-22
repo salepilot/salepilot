@@ -1,6 +1,7 @@
 import type { CpRole } from '@salepilot/auth-rbac';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startHarness, TEST_PASSWORD, type Harness, type TestTenant } from '../../../testing/harness.js';
+import { bogotaDayOf } from '../domain/metrics.js';
 import { maskEmail } from '../domain/tenants.js';
 
 describe('enmascarado del correo del propietario', () => {
@@ -272,7 +273,8 @@ describe('Negocios del Control Plane (API completa, Mongo en memoria)', { timeou
       const root = await signIn();
       const tenant = await named('Jade Joyas', '2026-04-07T00:00:00Z');
       expect((await suspend(root.accessToken, tenant.tenantId)).status).toBe(200);
-      const today = h.clock.now().toISOString().slice(0, 10);
+      // El día de las métricas es el de Bogotá (como en el servidor): con UTC la prueba fallaba entre las 7 pm y la medianoche.
+      const today = bogotaDayOf(h.clock.now());
       const res = await h.call('GET', `/cp/metrics/overview?from=${today}&to=${today}&status=suspended`, undefined, bearer(root.accessToken), ip());
       expect(res.status).toBe(200);
       expect(Object(res.body['kpis'])['suspendedTenants']).toBeGreaterThanOrEqual(1);

@@ -402,8 +402,8 @@ describe('acceso y cuenta (API completa, Mongo en memoria)', { timeout: 240_000 
       expect(unknown.status).toBe(400);
       expect(unknown.body['code']).toBe(known.body['code']);
       expect(unknown.body['message']).toBe(known.body['message']);
-      // Tras 5 fallos del mismo correo: 429.
-      for (let i = 0; i < 3; i += 1) await post('/auth/password/verify-code', { email: t.emails.owner, code: wrong });
+      // `known` fue el primer fallo del correo; con 4 más suman 5 y el siguiente intento da 429.
+      for (let i = 0; i < 4; i += 1) await post('/auth/password/verify-code', { email: t.emails.owner, code: wrong });
       expect((await post('/auth/password/verify-code', { email: t.emails.owner, code: wrong })).status).toBe(429);
     });
 
