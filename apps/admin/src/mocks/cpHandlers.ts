@@ -1,6 +1,6 @@
-import { http, HttpResponse } from 'msw';
+import { delay, http, HttpResponse } from 'msw';
 import type { components } from '@salepilot/contract';
-import { findMockAccountByEmail, findMockAccountById, MOCK_PASSWORD, MOCK_TOTP_CODE } from './accounts';
+import { findMockAccountByEmail, findMockAccountById, MOCK_ACCOUNTS, MOCK_PASSWORD, MOCK_TOTP_CODE } from './accounts';
 import { hasScenario } from './scenarios';
 
 type CpSession = components['schemas']['CpSession'];
@@ -22,6 +22,7 @@ const MOCK_RECOVERY_CODES: readonly string[] = [
   'V3W7X-C0N5K', 'Z9A2B-D4E6F', '1G3H5-J7K9M', '4N6P8-Q0R2S', '8T1V3-W5X7Y',
 ];
 const LOW_RECOVERY_CODES = 2;
+const SLOW_MS = 2_500;
 const usedRecoveryCodes = new Set<string>();
 
 type MfaPurpose = 'verify' | 'enroll';
@@ -191,6 +192,22 @@ export const cpHandlers = [
     }
     usedRecoveryCodes.clear();
     return HttpResponse.json({ recoveryCodes: [...MOCK_RECOVERY_CODES] });
+  }),
+
+  http.get('*/api/v1/cp/accounts', async ({ request }) => {
+    const scenario = globalScenario();
+    if (scenario) return scenario;
+    const actor = bearerAccount(request);
+    if (!actor) return fail(401, 'unauthenticated', 'Sesión inválida.');
+    if (hasScenario('slow')) await delay(SLOW_MS);
+    if (hasScenario('forbidden') || !actor.permissions.includes('cprole:manage')) return fail(403, 'forbidden', 'No tienes permiso para esta acción.');
+    // `recovery-low`: una cuenta con pocos códigos; con `mfa-enroll`, otra con la ventana de alta abierta (tras un reset).
+    const items = MOCK_ACCOUNTS.map((account) => {
+      if (account.role === 'OPS_ADMIN' && hasScenario('recovery-low')) return { ...account, recoveryCodesRemaining: LOW_RECOVERY_CODES };
+      if (account.role === 'SUPPORT_ADMIN' && hasScenario('mfa-enroll')) return { ...account, mfaEnabled: false, mfaEnrollmentOpen: true, recoveryCodesRemaining: 0 };
+      return account;
+    });
+    return HttpResponse.json({ items });
   }),
 
   http.post('*/api/v1/cp/accounts/:accountId/mfa/reset', async ({ request, params }) => {

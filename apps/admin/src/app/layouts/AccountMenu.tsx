@@ -1,10 +1,12 @@
 import { useId, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Button, Icon, type IconName } from '@salepilot/ui';
 import { useSession } from '@/features/auth';
 import { useDismiss } from '@/shared/hooks';
 import { t } from '@/shared/i18n';
 import { useTheme, type ThemeMode } from '@/shared/theme';
 import { RoleBadge } from '@/shared/ui';
+import { CP_PATHS } from '../router/routes.constants';
 
 const THEME_OPTIONS: readonly { mode: ThemeMode; icon: IconName; label: 'account.themeLight' | 'account.themeDark' | 'account.themeAuto' }[] = [
   { mode: 'light', icon: 'Sun', label: 'account.themeLight' },
@@ -56,6 +58,15 @@ export const AccountMenu = () => {
           <p className="break-words text-sm font-semibold text-[var(--color-text)]">{displayName}</p>
           <p className="mb-2 break-all text-xs text-[var(--color-text-muted)]">{account.email}</p>
           <RoleBadge role={account.role} />
+
+          <Link
+            to={CP_PATHS.accountSecurity}
+            onClick={() => setOpen(false)}
+            className="mt-3 flex min-h-11 items-center gap-2 rounded-xl px-2 text-sm font-medium text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+          >
+            <Icon name="KeyRound" size="sm" />
+            {t('account.security')}
+          </Link>
 
           <fieldset className="mt-4">
             <legend className="mb-1.5 text-xs font-medium text-[var(--color-text-muted)]">{t('account.themeLabel')}</legend>

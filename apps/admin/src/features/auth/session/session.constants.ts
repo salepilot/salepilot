@@ -22,6 +22,13 @@ export const ACTIVITY_BROADCAST_MS = 5000;
 /** Intentos del código TOTP por `mfaToken`. Espejo de `CP_POLICY.mfaMaxAttempts` del servidor, que es quien lo impone. */
 export const MFA_MAX_ATTEMPTS = 5;
 
+/** Nombre del archivo local con los códigos de recuperación (Blob en memoria; nunca pasa por el servidor ni el storage). */
+export const RECOVERY_CODES_FILE_NAME = 'salepilot-control-codigos-de-recuperacion.txt';
+export const RECOVERY_CODES_FILE_TYPE = 'text/plain;charset=utf-8';
+
+/** Agrupa el secreto base32 de 4 en 4 para leerlo y teclearlo sin perderse. */
+export const SECRET_GROUP_SIZE = 4;
+
 export const ACCESS_PATH = '/acceso';
 export const HOME_PATH = '/';
 /** Parámetro de la pantalla de acceso con la ruta interna a la que volver (se valida con `safeReturnPath`). */

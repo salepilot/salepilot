@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { EmptyState, Icon, PageHeader, RESPONSIVE_GRID } from '@salepilot/ui';
-import { useSession } from '@/features/auth';
+import { RecoveryCodesNotice, useSession } from '@/features/auth';
 import { usePageTitle } from '@/shared/hooks';
 import { t } from '@/shared/i18n';
 import { DevOnlyBadge } from '@/shared/ui';
@@ -16,6 +16,7 @@ const HomePage = () => {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t('nav.items.home')} description={t('home.greeting', { name })} />
+      <RecoveryCodesNotice />
       <p className="text-sm text-[var(--color-text-muted)]">{t('home.subtitle')}</p>
 
       {sections.length === 0 ? (

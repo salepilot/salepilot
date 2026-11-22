@@ -6,7 +6,13 @@ import { getAccessToken } from './tokenStore';
 import { refreshAccessToken } from './refresh';
 
 /** Rutas sin sesión: no llevan Authorization ni reintento tras 401 (un 401 aquí es una credencial o un código erróneo). */
-export const PUBLIC_PATHS: readonly string[] = ['/cp/auth/login', '/cp/auth/mfa/verify', '/cp/auth/refresh'];
+export const PUBLIC_PATHS: readonly string[] = [
+  '/cp/auth/login',
+  '/cp/auth/mfa/verify',
+  '/cp/auth/mfa/enroll/start',
+  '/cp/auth/mfa/enroll/confirm',
+  '/cp/auth/refresh',
+];
 /** Rutas que envían o fijan la cookie de refresh (HttpOnly, SameSite=Strict). */
 const COOKIE_PATHS: readonly string[] = [...PUBLIC_PATHS, '/cp/auth/logout'];
 

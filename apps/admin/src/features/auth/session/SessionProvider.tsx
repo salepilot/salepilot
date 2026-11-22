@@ -20,6 +20,7 @@ export const SessionProvider = ({ children, store: injected }: { children: React
       keepAlive: store.keepAlive,
       retryRestore: store.retryRestore,
       establish: store.establish,
+      updateAccount: store.updateAccount,
       signOut: store.signOut,
       // `permissions` ya son los efectivos del servidor (rol más extras): `authorize` aplica además la regla de los no concedibles.
       can: (permission) =>

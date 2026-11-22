@@ -16,6 +16,8 @@ export const CP_PATHS = {
   uiLab: '/laboratorio-ui',
   designAdmin: '/design-admin',
   accounts: '/cuentas',
+  /** Seguridad de la propia cuenta (códigos de recuperación). Sin permiso propio: toda sesión la tiene. */
+  accountSecurity: '/cuenta/seguridad',
   forbidden: '/sin-permiso',
 } as const;
 
@@ -53,7 +55,7 @@ export const CP_SECTIONS: readonly CpSection[] = [
   { id: 'uiLab', path: CP_PATHS.uiLab, permission: 'uilab:read', block: 'design', icon: 'Shapes', navKey: 'nav.items.uiLab', titleKey: 'routeTitles.uiLab', phase: 'future' },
   { id: 'designAdmin', path: CP_PATHS.designAdmin, permission: 'design:read', block: 'design', icon: 'Palette', navKey: 'nav.items.designAdmin', titleKey: 'routeTitles.designAdmin', phase: 'future' },
   { id: 'audit', path: CP_PATHS.audit, permission: 'audit:read', block: 'system', icon: 'ScrollText', navKey: 'nav.items.audit', titleKey: 'routeTitles.audit', phase: 'future' },
-  { id: 'accounts', path: CP_PATHS.accounts, permission: 'cprole:manage', block: 'system', icon: 'ShieldCheck', navKey: 'nav.items.accounts', titleKey: 'routeTitles.accounts', phase: 'future' },
+  { id: 'accounts', path: CP_PATHS.accounts, permission: 'cprole:manage', block: 'system', icon: 'ShieldCheck', navKey: 'nav.items.accounts', titleKey: 'routeTitles.accounts', phase: 'ready' },
 ];
 
 /**

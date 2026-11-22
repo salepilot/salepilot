@@ -52,6 +52,13 @@ import {
   Users,
   WifiOff,
   X,
+  Copy,
+  Download,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Smartphone,
 } from 'lucide-react';
 import { registerIcons } from '../atoms/iconRegistry';
 
@@ -110,4 +117,11 @@ registerIcons({
   Users,
   WifiOff,
   X,
+  Copy,
+  Download,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Smartphone,
 });

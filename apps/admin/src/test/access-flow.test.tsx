@@ -74,10 +74,10 @@ describe('acceso y shell del Control Plane', () => {
 
   it('fuera de desarrollo una sección de fase futura no existe: ni en el menú ni por URL directa (404)', async () => {
     const user = makeUser();
-    renderAt('/acceso?volver=%2Fcuentas');
+    renderAt('/acceso?volver=%2Fauditoria');
     await signIn(user, 'super@salepilot.test');
     expect(await screen.findByRole('heading', { level: 1, name: 'Página no encontrada' })).toBeInTheDocument();
-    for (const name of ['Cuentas', 'Usuarios', 'Auditoría', 'Flags', 'Pruebas']) {
+    for (const name of ['Usuarios', 'Auditoría', 'Flags', 'Pruebas']) {
       expect(screen.queryByRole('link', { name })).not.toBeInTheDocument();
     }
     expect(screen.queryByText('Solo desarrollo')).not.toBeInTheDocument();

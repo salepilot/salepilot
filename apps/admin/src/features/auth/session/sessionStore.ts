@@ -44,6 +44,8 @@ export interface SessionStore {
   retryRestore: () => void;
   /** Abre la sesión con la respuesta ya validada del segundo factor. */
   establish: (account: CpAccount, expiresIn: number) => void;
+  /** Ajusta datos de la cuenta ya abierta (p. ej. los códigos de recuperación que quedan) sin tocar temporizadores. */
+  updateAccount: (patch: Partial<CpAccount>) => void;
   signOut: () => Promise<void>;
   keepAlive: () => void;
   clearNotice: () => void;
@@ -228,6 +230,9 @@ export const createSessionStore = (): SessionStore => {
     },
     retryRestore: restore,
     establish,
+    updateAccount: (patch) => {
+      if (snapshot.account !== null) emit({ account: { ...snapshot.account, ...patch } });
+    },
     signOut: () => signOutWith('signed_out'),
     keepAlive: resetActivity,
     clearNotice: () => {

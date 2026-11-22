@@ -7,6 +7,7 @@ export interface SessionContextValue extends SessionSnapshot {
   keepAlive: SessionStore['keepAlive'];
   retryRestore: SessionStore['retryRestore'];
   establish: SessionStore['establish'];
+  updateAccount: SessionStore['updateAccount'];
   signOut: SessionStore['signOut'];
   /** Solo UX: el servidor decide. Sin sesión, siempre false. */
   can: (permission: CpPermission) => boolean;

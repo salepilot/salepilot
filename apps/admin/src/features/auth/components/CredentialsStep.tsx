@@ -2,18 +2,22 @@ import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button, FormField, Icon, IconButton, Input } from '@salepilot/ui';
+import type { CpMfaStatus } from '@/shared/api';
 import { t } from '@/shared/i18n';
 import { nowMs } from '@/shared/lib';
 import { requestLogin } from '../api/authApi';
-import { describeCredentialsFailure } from '../lib/accessErrors';
+import { describeCredentialsFailure, type AccessFailure } from '../lib/accessErrors';
 import { credentialsSchema, type CredentialsValues } from '../lib/accessSchemas';
 import { useCountdown } from '../lib/useCountdown';
+import { AccessAlert } from './AccessAlert';
 
 export interface MfaChallenge {
   mfaToken: string;
   email: string;
   /** Marca de tiempo (ms) en que vence el reto del segundo factor. */
   expiresAt: number;
+  /** `verify`: presentar un código. `enroll`: la cuenta no tiene TOTP y debe darlo de alta (ventana abierta). */
+  mfaStatus: CpMfaStatus;
 }
 
 interface CredentialsStepProps {
@@ -26,7 +30,7 @@ interface CredentialsStepProps {
 /** Paso 1: correo y contraseña. Errores genéricos, bloqueo con cuenta atrás ante un 429 y foco al primer error. */
 export const CredentialsStep = ({ initialEmail, onChallenge, onSubmitStart }: CredentialsStepProps) => {
   const [showPassword, setShowPassword] = useState(false);
-  const [failure, setFailure] = useState<string | null>(null);
+  const [failure, setFailure] = useState<AccessFailure | null>(null);
   const [blockedUntil, setBlockedUntil] = useState<number | null>(null);
   const waiting = useCountdown(blockedUntil);
 
@@ -49,25 +53,26 @@ export const CredentialsStep = ({ initialEmail, onChallenge, onSubmitStart }: Cr
     onSubmitStart();
     try {
       const challenge = await requestLogin(values);
-      onChallenge({ mfaToken: challenge.mfaToken, email: values.email, expiresAt: nowMs() + challenge.expiresIn * 1000 });
+      onChallenge({
+        mfaToken: challenge.mfaToken,
+        email: values.email,
+        expiresAt: nowMs() + challenge.expiresIn * 1000,
+        mfaStatus: challenge.mfaStatus,
+      });
     } catch (error) {
       const result = describeCredentialsFailure(error);
-      setFailure(result.message);
+      setFailure(result);
       if (result.waitSeconds) setBlockedUntil(nowMs() + result.waitSeconds * 1000);
     }
   });
 
   const blocked = waiting > 0;
   // Con espera activa, el mensaje muestra la cuenta atrás real en vez del valor inicial.
-  const message = blocked && failure ? t('access.errors.rateLimited', { seconds: waiting }) : failure;
+  const message = blocked && failure ? t('access.errors.rateLimited', { seconds: waiting }) : failure?.message;
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
-      {message ? (
-        <p role="alert" className="rounded-xl border border-[var(--color-danger)]/30 bg-[var(--color-danger-bg)] px-3 py-2 text-sm text-[var(--color-danger-text)]">
-          {message}
-        </p>
-      ) : null}
+      {message ? <AccessAlert message={message} requestId={failure?.requestId} /> : null}
 
       <FormField label={t('access.emailLabel')} error={errors.email?.message} required>
         <Input type="email" autoComplete="username" inputMode="email" placeholder={t('access.emailPlaceholder')} {...register('email')} />

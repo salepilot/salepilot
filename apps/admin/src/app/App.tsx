@@ -15,6 +15,8 @@ const ComingSoonPage = lazy(() => import('./pages/ComingSoonPage'));
 const DashboardPage = lazy(() => import('@/features/dashboard/pages/DashboardPage'));
 const TenantsPage = lazy(() => import('@/features/tenants/pages/TenantsPage'));
 const TenantDetailPage = lazy(() => import('@/features/tenants/pages/TenantDetailPage'));
+const AccountsPage = lazy(() => import('@/features/accounts/pages/AccountsPage'));
+const AccountSecurityPage = lazy(() => import('@/features/auth/pages/AccountSecurityPage'));
 
 /**
  * Rutas del Control Plane. Las rutas del panel y de la tienda no existen aquí, ni estas existen allí:
@@ -40,7 +42,15 @@ export const AppRoutes = () => (
             path={section.path}
             element={
               <RequirePermission permission={section.permission}>
-                {section.id === 'dashboard' ? <DashboardPage /> : section.id === 'tenants' ? <TenantsPage /> : <ComingSoonPage section={section} />}
+                {section.id === 'dashboard' ? (
+                  <DashboardPage />
+                ) : section.id === 'tenants' ? (
+                  <TenantsPage />
+                ) : section.id === 'accounts' ? (
+                  <AccountsPage />
+                ) : (
+                  <ComingSoonPage section={section} />
+                )}
               </RequirePermission>
             }
           />
@@ -54,6 +64,8 @@ export const AppRoutes = () => (
             </RequirePermission>
           }
         />
+        {/* Seguridad de la propia cuenta: basta la sesión (regenerar códigos exige además el TOTP vigente en el servidor). */}
+        <Route path={CP_PATHS.accountSecurity} element={<AccountSecurityPage />} />
         <Route path={CP_PATHS.forbidden} element={<ForbiddenPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>

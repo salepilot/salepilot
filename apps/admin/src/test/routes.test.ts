@@ -19,8 +19,8 @@ describe('mapa ruta → permiso', () => {
 });
 
 describe('regla «Modo desarrollo»', () => {
-  it('solo el panel y los negocios tienen pantalla; el resto es de fase futura', () => {
-    expect(CP_SECTIONS.filter((section) => section.phase === 'ready').map((section) => section.id)).toEqual(['dashboard', 'tenants']);
+  it('solo el panel, los negocios y las cuentas tienen pantalla; el resto es de fase futura', () => {
+    expect(CP_SECTIONS.filter((section) => section.phase === 'ready').map((section) => section.id)).toEqual(['dashboard', 'tenants', 'accounts']);
   });
 
   it('las secciones de fase futura solo están disponibles en desarrollo', () => {

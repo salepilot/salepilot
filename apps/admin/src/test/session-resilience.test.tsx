@@ -111,7 +111,7 @@ describe('caducidad del reto del segundo factor', () => {
     render(
       <ThemeProvider>
         <SessionProvider>
-          <MfaStep challenge={{ mfaToken: 'reto', email: 'ops@salepilot.test', expiresAt }} onRestart={onRestart} />
+          <MfaStep challenge={{ mfaToken: 'reto', email: 'ops@salepilot.test', expiresAt, mfaStatus: 'verify' }} onRestart={onRestart} />
         </SessionProvider>
       </ThemeProvider>,
     );
@@ -126,9 +126,10 @@ describe('caducidad del reto del segundo factor', () => {
     expect(onRestart).toHaveBeenCalledWith('expired');
   });
 
-  it('explica que el segundo factor no se puede saltar y a quién acudir', () => {
+  it('ofrece salida si se perdió la app: código de recuperación o restablecimiento por un SUPER_ADMIN (R10-CP-02)', () => {
     renderStep(Date.now() + 60_000, vi.fn());
-    expect(screen.getByText(/no se puede saltar este paso/)).toBeInTheDocument();
+    expect(screen.getByText(/Usa un código de recuperación o pide a un SUPER_ADMIN/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Usar un código de recuperación' })).toBeInTheDocument();
   });
 });
 
