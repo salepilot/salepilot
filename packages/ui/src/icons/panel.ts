@@ -1,7 +1,8 @@
-/**
- * Registro cerrado de los iconos que se piden por nombre (`<Icon name="…">`). Solo estos viajan en el bundle: importar el
- * mapa completo de la librería sumaba cientos de KB a la carga inicial. Para usar uno nuevo se registra aquí (el tipo
- * `IconName` avisa si falta).
+import { registerIcons } from '../atoms/iconRegistry';
+/*
+ * Iconos del panel y la tienda que se piden por nombre (`<Icon name="…">`). Solo estos viajan en el bundle: registrar
+ * todo `lucide-react` sumaba cientos de KB a la carga inicial. Para usar uno nuevo se añade aquí; sin registrar no se
+ * pinta, y la prueba `panel-icon-registry` lo detecta.
  */
 import {
   ActivityIcon,
@@ -209,7 +210,7 @@ import {
   ZapIcon,
 } from 'lucide-react';
 
-export const ICON_REGISTRY = {
+registerIcons({
   Activity: ActivityIcon,
   Archive: ArchiveIcon,
   ArrowDown: ArrowDownIcon,
@@ -413,4 +414,4 @@ export const ICON_REGISTRY = {
   Wrench: WrenchIcon,
   X: XIcon,
   Zap: ZapIcon,
-} as const;
+});

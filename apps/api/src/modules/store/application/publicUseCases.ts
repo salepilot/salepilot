@@ -1,5 +1,5 @@
 import type { components } from '@salepilot/contract';
-import { notFound, storeUnavailable } from '../../../shared/errors.js';
+import { notFound, storeSuspended, storeUnavailable } from '../../../shared/errors.js';
 import { includedTaxCop } from '../../../shared/tax.js';
 import { DEFAULT_ESTIMATED_DELIVERY, STORE_LIMITS, normalizeSearch, slugFromHost, slugifyStoreName } from '../domain/rules.js';
 import type { StoreSettingsRecord } from '../domain/types.js';
@@ -19,6 +19,14 @@ export const resolvePublishedStore = async (deps: StoreDeps, host: string): Prom
   const slug = slugFromHost(host, deps.storeDomains);
   const store = slug ? await deps.settings.findBySlug(slug) : null;
   if (!store || store.status !== 'published') throw storeUnavailable();
+  // Suspendida por la plataforma: 503 con el canal de atención que el vendedor ya publica; no hay compra ni carrito.
+  if (await deps.tenants.isSuspended(store.tenantId)) {
+    throw storeSuspended({
+      name: store.legalData.companyName.trim() || (await deps.tenants.nameOf(store.tenantId)) || store.slug,
+      supportEmail: store.legalData.supportEmail,
+      phone: store.legalData.phone,
+    });
+  }
   return store;
 };
 

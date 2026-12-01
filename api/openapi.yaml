@@ -65,6 +65,8 @@ paths:
                 code: unauthenticated
                 message: No fue posible iniciar sesión con esos datos.
                 requestId: req_auth_401_example
+        '403':
+          $ref: '#/components/responses/AccountNotOperationalError'
         '422':
           $ref: '#/components/responses/422Error'
         '429':
@@ -926,6 +928,8 @@ paths:
                     example: 900
         '401':
           $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/AccountNotOperationalError'
 
   /auth/logout:
     post:
@@ -5517,6 +5521,8 @@ paths:
                 $ref: '#/components/schemas/StoreConfig'
         '404':
           $ref: '#/components/responses/StoreUnavailableError'
+        '503':
+          $ref: '#/components/responses/StoreSuspendedError'
 
   /store/categories:
     get:
@@ -7499,6 +7505,1066 @@ paths:
                 type: string
                 x-event-payload: '#/components/schemas/PanelOrderEvent'
 
+  # ---------------------------------------------------------------------------
+  # CONTROL PLANE (superadministración). Audiencia `cp`, separada del panel y la tienda.
+  # Cada operación declara `x-cp-permission` (permiso del catálogo de packages/auth-rbac, o `public` / `session`):
+  # el servidor valida sesión, permiso y alcance. Ocultar algo en apps/admin es solo UX.
+  # Las mutaciones críticas llevan `Idempotency-Key` y las ediciones de borradores o flags, `If-Match` (409 ante conflicto).
+  # ---------------------------------------------------------------------------
+  /cp/auth/login:
+    post:
+      summary: Control Plane, primer paso de acceso (correo y contraseña)
+      operationId: cpAuthLogin
+      security: []
+      x-cp-permission: public
+      x-consumer: "apps/admin: pantalla de acceso; API: valida credenciales y exige MFA siempre. Nunca revela si el correo existe."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  format: email
+                  maxLength: 254
+                password:
+                  type: string
+                  minLength: 1
+                  maxLength: 256
+      responses:
+        '200':
+          description: Credenciales correctas; falta el segundo factor.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [mfaToken, expiresIn]
+                properties:
+                  mfaToken:
+                    type: string
+                    description: Token de un solo uso, solo válido para `/cp/auth/mfa/verify`.
+                  expiresIn:
+                    type: integer
+                    description: Segundos de vigencia del `mfaToken`.
+                    example: 300
+        '401':
+          $ref: '#/components/responses/401Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+        '429':
+          $ref: '#/components/responses/429Error'
+
+  /cp/auth/mfa/verify:
+    post:
+      summary: Control Plane, segundo factor TOTP
+      operationId: cpAuthMfaVerify
+      security: []
+      x-cp-permission: public
+      x-consumer: "apps/admin: pantalla de acceso, paso del código; API: verifica el TOTP, emite el access token `cp` y fija el refresh en cookie HttpOnly."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mfaToken, code]
+              properties:
+                mfaToken:
+                  type: string
+                code:
+                  type: string
+                  pattern: '^[0-9]{6}$'
+      responses:
+        '200':
+          description: Sesión del Control Plane iniciada. El refresh viaja en la cookie `__Host-cp_refresh` (HttpOnly, Secure, SameSite=Strict).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpSession'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '429':
+          $ref: '#/components/responses/429Error'
+
+  /cp/auth/refresh:
+    post:
+      summary: Control Plane, rotar el refresh y renovar el access token
+      operationId: cpAuthRefresh
+      security:
+        - CpRefreshCookie: []
+      x-cp-permission: public
+      x-consumer: "apps/admin: restauración de sesión; API: rota el refresh token (el anterior queda revocado) y emite un access token de 10 min."
+      responses:
+        '200':
+          description: Sesión renovada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpSession'
+        '401':
+          $ref: '#/components/responses/401Error'
+
+  /cp/auth/logout:
+    post:
+      summary: Control Plane, cerrar sesión y revocar el refresh
+      operationId: cpAuthLogout
+      x-cp-permission: session
+      x-consumer: "apps/admin: menú de cuenta; API: revoca el refresh token y borra la cookie."
+      responses:
+        '204':
+          description: Sesión cerrada.
+        '401':
+          $ref: '#/components/responses/401Error'
+
+  /cp/auth/me:
+    get:
+      summary: Control Plane, cuenta autenticada y sus permisos efectivos
+      operationId: cpAuthMe
+      x-cp-permission: session
+      x-consumer: "apps/admin: guardas de ruta y navegación (solo UX); API: devuelve el rol y los permisos que el servidor aplica."
+      responses:
+        '200':
+          description: Cuenta del Control Plane.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpAccount'
+        '401':
+          $ref: '#/components/responses/401Error'
+
+  /cp/accounts:
+    get:
+      summary: Control Plane, cuentas con acceso al Control Plane
+      operationId: cpAccountsList
+      x-cp-permission: 'cprole:manage'
+      x-consumer: "apps/admin: Configuración, cuentas; API: lista las cuentas del Control Plane."
+      responses:
+        '200':
+          description: Cuentas del Control Plane.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CpAccount'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+
+  /cp/accounts/{accountId}/role:
+    put:
+      summary: Control Plane, cambiar el rol de una cuenta del Control Plane
+      operationId: cpAccountRoleSet
+      x-cp-permission: 'cprole:manage'
+      x-consumer: "apps/admin: Configuración, cuentas; API: cambia rol y permisos extra; deja registro en el Audit Log. Nadie cambia su propio rol."
+      parameters:
+        - name: accountId
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/CpIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [role]
+              properties:
+                role:
+                  $ref: '#/components/schemas/CpRole'
+                extraPermissions:
+                  type: array
+                  description: Solo permisos concedibles (el servidor rechaza `cprole:manage`, `tenant:suspend`, `billing:write`, `flags:write` y `user:role_grant_admin`).
+                  items:
+                    $ref: '#/components/schemas/CpPermission'
+      responses:
+        '200':
+          description: Cuenta actualizada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpAccount'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /cp/metrics/overview:
+    get:
+      summary: Control Plane, KPIs globales y serie temporal
+      operationId: cpMetricsOverview
+      x-cp-permission: 'metrics:read_aggregate'
+      x-consumer: "apps/admin: Dashboard; API: agregados sin datos de personas. Los rangos y filtros son los mismos en KPIs y gráficas."
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+        - name: tenantId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/CpTenantStatus'
+      responses:
+        '200':
+          description: Métricas del rango pedido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpMetricsOverview'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /cp/tenants:
+    get:
+      summary: Control Plane, listar negocios
+      operationId: cpTenantsList
+      x-cp-permission: 'tenant:read'
+      x-consumer: "apps/admin: Negocios; API: búsqueda, filtro y paginación en servidor."
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 100
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/CpTenantStatus'
+        - name: sort
+          in: query
+          required: false
+          description: PROPUESTA (ajustable). Orden en el servidor sobre todo el resultado, antes de paginar.
+          schema:
+            type: string
+            enum: [name, createdAt, usersCount, status]
+            default: createdAt
+        - name: dir
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: desc
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 25
+      responses:
+        '200':
+          description: Página de negocios.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, page, pageSize, total]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CpTenant'
+                  page:
+                    type: integer
+                  pageSize:
+                    type: integer
+                  total:
+                    type: integer
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /cp/tenants/{tenantId}:
+    get:
+      summary: Control Plane, ficha de un negocio
+      operationId: cpTenantGet
+      x-cp-permission: 'tenant:read'
+      x-consumer: "apps/admin: ficha del negocio; API: devuelve el negocio sin datos de sus clientes."
+      parameters:
+        - name: tenantId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Negocio.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpTenant'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+
+  /cp/tenants/{tenantId}/suspend:
+    post:
+      summary: Control Plane, suspender un negocio
+      operationId: cpTenantSuspend
+      x-cp-permission: 'tenant:suspend'
+      x-consumer: "apps/admin: ficha del negocio, acción crítica con confirmación; API: idempotente, deja registro en el Audit Log."
+      parameters:
+        - name: tenantId
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/CpIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CpReasonBody'
+      responses:
+        '200':
+          description: 'Negocio suspendido (si ya lo estaba, misma respuesta con la misma clave).'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpTenant'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /cp/tenants/{tenantId}/activate:
+    post:
+      summary: Control Plane, reactivar un negocio suspendido
+      operationId: cpTenantActivate
+      x-cp-permission: 'tenant:suspend'
+      x-consumer: "apps/admin: ficha del negocio; API: idempotente, deja registro en el Audit Log."
+      parameters:
+        - name: tenantId
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/CpIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CpReasonBody'
+      responses:
+        '200':
+          description: Negocio activo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpTenant'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /cp/users:
+    get:
+      summary: Control Plane, listar usuarios globales
+      operationId: cpUsersList
+      x-cp-permission: 'user:read'
+      x-consumer: "apps/admin: Usuarios; API: busca por correo o nombre; el correo se enmascara (el contrato nunca devuelve contraseñas ni tokens)."
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 100
+        - name: tenantId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/CpUserStatus'
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 25
+      responses:
+        '200':
+          description: Página de usuarios.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, page, pageSize, total]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CpUser'
+                  page:
+                    type: integer
+                  pageSize:
+                    type: integer
+                  total:
+                    type: integer
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+
+  /cp/users/{userId}/role:
+    put:
+      summary: Control Plane, cambiar el rol de un usuario en un negocio
+      operationId: cpUserRoleChange
+      x-cp-permission: 'user:role_change'
+      x-consumer: "apps/admin: ficha del usuario; API: otorgar owner o admin exige además user:role_grant_admin (solo SUPER_ADMIN). Registro en el Audit Log."
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/CpIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tenantId, role, reason]
+              properties:
+                tenantId:
+                  type: string
+                role:
+                  type: string
+                  enum: [owner, admin, agent, viewer]
+                reason:
+                  type: string
+                  minLength: 10
+                  maxLength: 500
+      responses:
+        '200':
+          description: Usuario actualizado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpUser'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /cp/users/invitations:
+    post:
+      summary: Control Plane, invitar a un usuario a un negocio
+      operationId: cpUserInvite
+      x-cp-permission: 'user:invite'
+      x-consumer: "apps/admin: Usuarios, invitar; API: envía la invitación y deja registro en el Audit Log."
+      parameters:
+        - $ref: '#/components/parameters/CpIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tenantId, email, role]
+              properties:
+                tenantId:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                  maxLength: 254
+                role:
+                  type: string
+                  enum: [owner, admin, agent, viewer]
+      responses:
+        '202':
+          description: Invitación en curso.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [invitationId]
+                properties:
+                  invitationId:
+                    type: string
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /cp/users/{userId}/reset-access:
+    post:
+      summary: Control Plane, restablecer el acceso de un usuario
+      operationId: cpUserResetAccess
+      x-cp-permission: 'user:reset_access'
+      x-consumer: "apps/admin: ficha del usuario, acción crítica con confirmación; API: revoca sesiones y envía el enlace de restablecimiento; el administrador nunca ve la contraseña."
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/CpIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CpReasonBody'
+      responses:
+        '202':
+          description: Restablecimiento en curso.
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /cp/impersonation:
+    post:
+      summary: Control Plane, iniciar una suplantación
+      operationId: cpImpersonationStart
+      x-cp-permission: 'impersonation:start'
+      x-consumer: "apps/admin: ficha del usuario; API: exige motivo, emite un token de corta vida (máx. 15 min, solo lectura por defecto) con `act` = quien actúa. No se puede suplantar una cuenta del Control Plane."
+      parameters:
+        - $ref: '#/components/parameters/CpIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [userId, tenantId, reason]
+              properties:
+                userId:
+                  type: string
+                tenantId:
+                  type: string
+                reason:
+                  type: string
+                  minLength: 10
+                  maxLength: 500
+                mode:
+                  type: string
+                  enum: [read_only, read_write]
+                  default: read_only
+                  description: 'El modo `read_write` solo lo admite SUPER_ADMIN.'
+      responses:
+        '201':
+          description: Suplantación iniciada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpImpersonation'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /cp/impersonation/current:
+    get:
+      summary: Control Plane, estado de la suplantación en curso
+      operationId: cpImpersonationCurrent
+      x-cp-permission: session
+      x-consumer: "apps/admin y panel suplantado: el banner persistente lee este estado del servidor, nunca del navegador."
+      responses:
+        '200':
+          description: Suplantación en curso.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpImpersonation'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+
+  /cp/impersonation/end:
+    post:
+      summary: Control Plane, terminar la suplantación y restaurar la sesión administrativa
+      operationId: cpImpersonationEnd
+      x-cp-permission: session
+      x-consumer: "Banner de suplantación: botón «Salir»; API: revoca el token suplantado y registra el cierre."
+      responses:
+        '204':
+          description: Suplantación terminada.
+        '401':
+          $ref: '#/components/responses/401Error'
+
+  /cp/flags:
+    get:
+      summary: Control Plane, feature flags y su configuración
+      operationId: cpFlagsList
+      x-cp-permission: 'flags:read'
+      x-consumer: "apps/admin: Flags; API: lista las banderas con su valor global y las excepciones por negocio o segmento."
+      responses:
+        '200':
+          description: Banderas.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CpFlag'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+
+  /cp/flags/{key}:
+    put:
+      summary: Control Plane, cambiar una bandera
+      operationId: cpFlagSet
+      x-cp-permission: 'flags:write'
+      x-consumer: "apps/admin: Flags; API: valida la clave contra el catálogo, controla la versión con If-Match y deja registro en el Audit Log."
+      parameters:
+        - name: key
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[a-z][a-z0-9_.-]{1,63}$'
+        - $ref: '#/components/parameters/CpIfMatch'
+        - $ref: '#/components/parameters/CpIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enabled]
+              properties:
+                enabled:
+                  type: boolean
+                overrides:
+                  type: array
+                  maxItems: 200
+                  items:
+                    $ref: '#/components/schemas/CpFlagOverride'
+      responses:
+        '200':
+          description: Bandera actualizada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpFlag'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /cp/audit:
+    get:
+      summary: Control Plane, Audit Log
+      operationId: cpAuditList
+      x-cp-permission: 'audit:read'
+      x-consumer: "apps/admin: Auditoría; API: registros de solo lectura (append-only, con hash encadenado), filtrables y paginados por cursor."
+      parameters:
+        - name: actorId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: action
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: resourceType
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: tenantId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+      responses:
+        '200':
+          description: Registros, del más reciente al más antiguo.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CpAuditEntry'
+                  nextCursor:
+                    type: [string, 'null']
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+
+  /cp/sandbox/health:
+    get:
+      summary: Control Plane, health checks del sistema
+      operationId: cpSandboxHealth
+      x-cp-permission: 'sandbox:use'
+      x-consumer: "apps/admin: Panel de pruebas, salud y eventos de diagnóstico."
+      responses:
+        '200':
+          description: Estado de cada componente.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, checks, environment]
+                properties:
+                  status:
+                    type: string
+                    enum: [ok, degraded, down]
+                  environment:
+                    type: string
+                    enum: [production, staging, sandbox]
+                  checks:
+                    type: array
+                    items:
+                      type: object
+                      required: [name, status, latencyMs]
+                      properties:
+                        name:
+                          type: string
+                        status:
+                          type: string
+                          enum: [ok, degraded, down]
+                        latencyMs:
+                          type: integer
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+
+  /cp/sandbox/scenarios:
+    get:
+      summary: Control Plane, escenarios de prueba activos de la cuenta
+      operationId: cpSandboxScenariosGet
+      x-cp-permission: 'sandbox:use'
+      x-consumer: "apps/admin: Panel de pruebas; API: devuelve los escenarios del sandbox de esta cuenta."
+      responses:
+        '200':
+          description: Escenarios activos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpSandboxScenarios'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+    put:
+      summary: Control Plane, activar escenarios de prueba
+      operationId: cpSandboxScenariosSet
+      x-cp-permission: 'sandbox:use'
+      x-consumer: "apps/admin: Panel de pruebas; API: los escenarios solo afectan al tenant sandbox etiquetado; nunca a datos de producción."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CpSandboxScenarios'
+      responses:
+        '200':
+          description: Escenarios aplicados.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpSandboxScenarios'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /cp/design/active:
+    get:
+      summary: Control Plane, versión de diseño publicada
+      operationId: cpDesignActive
+      x-cp-permission: 'design:read'
+      x-consumer: "apps/admin: Design Admin, versión activa; API: si no hay ninguna publicada devuelve los tokens por defecto (fallback determinista)."
+      responses:
+        '200':
+          description: Versión activa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpDesignVersion'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+
+  /cp/design/draft:
+    get:
+      summary: Control Plane, borrador de diseño de la cuenta
+      operationId: cpDesignDraftGet
+      x-cp-permission: 'design:read'
+      x-consumer: "apps/admin: Design Admin, borrador; API: devuelve el borrador con su versión (ETag)."
+      responses:
+        '200':
+          description: Borrador.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpDesignDraft'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+    put:
+      summary: Control Plane, guardar el borrador de diseño
+      operationId: cpDesignDraftPut
+      x-cp-permission: 'design:edit_draft'
+      x-consumer: "apps/admin: Design Admin; API: valida el esquema cerrado de tokens (contraste AA incluido) y controla la versión con If-Match."
+      parameters:
+        - $ref: '#/components/parameters/CpIfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CpDesignTokens'
+      responses:
+        '200':
+          description: Borrador guardado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpDesignDraft'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /cp/design/publish:
+    post:
+      summary: Control Plane, publicar el borrador de diseño
+      operationId: cpDesignPublish
+      x-cp-permission: 'design:publish'
+      x-consumer: "apps/admin: Design Admin; API: revalida el borrador, crea una versión inmutable y la activa. Idempotente; registro en el Audit Log."
+      parameters:
+        - $ref: '#/components/parameters/CpIfMatch'
+        - $ref: '#/components/parameters/CpIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [note]
+              properties:
+                note:
+                  type: string
+                  minLength: 3
+                  maxLength: 300
+      responses:
+        '201':
+          description: Versión publicada y activa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpDesignVersion'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /cp/design/versions:
+    get:
+      summary: Control Plane, historial de versiones de diseño
+      operationId: cpDesignVersions
+      x-cp-permission: 'design:read'
+      x-consumer: "apps/admin: Design Admin, historial; API: versiones inmutables, de la más reciente a la más antigua."
+      responses:
+        '200':
+          description: Versiones publicadas.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CpDesignVersion'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+
+  /cp/design/rollback:
+    post:
+      summary: Control Plane, volver a una versión de diseño anterior
+      operationId: cpDesignRollback
+      x-cp-permission: 'design:publish'
+      x-consumer: "apps/admin: Design Admin, historial; API: reactiva una versión existente (no la modifica) y deja registro en el Audit Log."
+      parameters:
+        - $ref: '#/components/parameters/CpIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [versionId, reason]
+              properties:
+                versionId:
+                  type: string
+                reason:
+                  type: string
+                  minLength: 10
+                  maxLength: 500
+      responses:
+        '200':
+          description: Versión reactivada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpDesignVersion'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+
 # ---------------------------------------------------------------------------
 # ESQUEMAS Y COMPONENTES
 # ---------------------------------------------------------------------------
@@ -7514,7 +8580,487 @@ components:
       name: __Host-signup_session
       description: Cookie HttpOnly, Secure, SameSite=Lax y de un solo uso. Usa Max-Age=900, Path=/ y no Domain; se consume al completar el alta.
 
+    CpRefreshCookie:
+      type: apiKey
+      in: cookie
+      name: __Host-cp_refresh
+      description: Cookie HttpOnly, Secure, SameSite=Strict del Control Plane. Se rota en cada uso.
+
+  parameters:
+    CpIdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Clave única por intento (UUID). Repetirla devuelve el mismo resultado sin repetir el efecto.
+      schema:
+        type: string
+        minLength: 16
+        maxLength: 128
+    CpIfMatch:
+      name: If-Match
+      in: header
+      required: true
+      description: Versión que el cliente editó. Si cambió, el servidor responde 409 `version_conflict`.
+      schema:
+        type: string
+
   schemas:
+    # ---- Control Plane (audiencia `cp`). Los enums CpRole y CpPermission deben coincidir con packages/auth-rbac. ----
+    CpRole:
+      type: string
+      enum: [SUPER_ADMIN, OPS_ADMIN, SUPPORT_ADMIN, UI_QA_ADMIN, DEVELOPER, DESIGN_ADMIN]
+
+    CpPermission:
+      type: string
+      enum:
+        - 'metrics:read'
+        - 'metrics:read_aggregate'
+        - 'tenant:read'
+        - 'tenant:suspend'
+        - 'user:read'
+        - 'user:role_change'
+        - 'user:role_grant_admin'
+        - 'user:invite'
+        - 'user:reset_access'
+        - 'impersonation:start'
+        - 'billing:read'
+        - 'billing:write'
+        - 'sandbox:use'
+        - 'uilab:read'
+        - 'design:read'
+        - 'design:edit_draft'
+        - 'design:publish'
+        - 'flags:read'
+        - 'flags:write'
+        - 'audit:read'
+        - 'cprole:manage'
+
+    CpAccount:
+      type: object
+      required: [id, email, fullName, role, permissions, mfaEnabled]
+      properties:
+        id:
+          type: string
+          example: cpa_01
+        email:
+          type: string
+          format: email
+        fullName:
+          type: string
+        role:
+          $ref: '#/components/schemas/CpRole'
+        permissions:
+          type: array
+          description: Permisos efectivos (rol más extras concedibles). El servidor aplica estos; la UI solo los refleja.
+          items:
+            $ref: '#/components/schemas/CpPermission'
+        mfaEnabled:
+          type: boolean
+
+    CpSession:
+      type: object
+      required: [accessToken, expiresIn, account]
+      properties:
+        accessToken:
+          type: string
+          description: Token de corta vida con audiencia `cp`. Solo en memoria.
+        expiresIn:
+          type: integer
+          description: Segundos de vigencia. PROPUESTA (ajustable) 600.
+          example: 600
+        account:
+          $ref: '#/components/schemas/CpAccount'
+
+    CpReasonBody:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          minLength: 10
+          maxLength: 500
+
+    CpTenantStatus:
+      type: string
+      enum: [active, trial, suspended]
+
+    CpTenant:
+      type: object
+      required: [id, name, slug, status, plan, usersCount, openOrdersCount, ownerContactMasked, suspendedAt, suspendedReason, suspendedByRole, createdAt]
+      properties:
+        id:
+          type: string
+          example: ten_8811
+        name:
+          type: string
+        slug:
+          type: string
+        status:
+          $ref: '#/components/schemas/CpTenantStatus'
+        plan:
+          type: string
+          example: pro
+        usersCount:
+          type: integer
+        suspendedAt:
+          type: [string, 'null']
+          format: date-time
+        suspendedReason:
+          type: [string, 'null']
+          description: Motivo del último cambio a «suspendido» (10 a 500 caracteres). `null` si no está suspendido.
+        suspendedByRole:
+          description: Rol de la cuenta que suspendió (nunca su id ni su nombre). `null` si no está suspendido.
+          oneOf:
+            - $ref: '#/components/schemas/CpRole'
+            - type: 'null'
+        openOrdersCount:
+          type: integer
+          minimum: 0
+          description: Pedidos sin cerrar (por confirmar, confirmados, en preparación o enviados). Solo la cantidad, sin datos de personas.
+        ownerContactMasked:
+          type: [string, 'null']
+          description: Correo del propietario enmascarado (`m***@dominio`). El Control Plane no ofrece revelarlo en esta fase.
+        createdAt:
+          type: string
+          format: date-time
+
+    CpUserStatus:
+      type: string
+      enum: [active, invited, suspended]
+
+    CpUser:
+      type: object
+      required: [id, emailMasked, fullName, status, memberships]
+      properties:
+        id:
+          type: string
+        emailMasked:
+          type: string
+          example: m***@ejemplo.co
+        fullName:
+          type: string
+        status:
+          $ref: '#/components/schemas/CpUserStatus'
+        memberships:
+          type: array
+          items:
+            type: object
+            required: [tenantId, tenantName, role]
+            properties:
+              tenantId:
+                type: string
+              tenantName:
+                type: string
+              role:
+                type: string
+                enum: [owner, admin, agent, viewer]
+        lastActiveAt:
+          type: [string, 'null']
+          format: date-time
+
+    CpImpersonation:
+      type: object
+      required: [id, userId, tenantId, actor, reason, mode, startedAt, expiresAt]
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        tenantId:
+          type: string
+        actor:
+          type: object
+          required: [accountId, role]
+          properties:
+            accountId:
+              type: string
+            role:
+              $ref: '#/components/schemas/CpRole'
+        reason:
+          type: string
+        mode:
+          type: string
+          enum: [read_only, read_write]
+        startedAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        accessToken:
+          type: string
+          description: Token del usuario suplantado (claim `act`). Solo viene al iniciar; solo en memoria.
+
+    CpMetricsOverview:
+      type: object
+      required: [range, kpis, series, health]
+      properties:
+        range:
+          type: object
+          required: [from, to]
+          properties:
+            from:
+              type: string
+              format: date
+            to:
+              type: string
+              format: date
+        kpis:
+          type: object
+          required: [dailyActiveUsers, monthlyActiveUsers, newSignups, retentionRate, activeTenants, suspendedTenants, usage]
+          properties:
+            dailyActiveUsers:
+              type: integer
+            monthlyActiveUsers:
+              type: integer
+            newSignups:
+              type: integer
+            retentionRate:
+              type: number
+              minimum: 0
+              maximum: 1
+            activeTenants:
+              type: integer
+            suspendedTenants:
+              type: integer
+            usage:
+              type: object
+              required: [messages, orders]
+              properties:
+                messages:
+                  type: integer
+                orders:
+                  type: integer
+        series:
+          type: array
+          items:
+            type: object
+            required: [date, activeUsers, signups, messages]
+            properties:
+              date:
+                type: string
+                format: date
+              activeUsers:
+                type: integer
+              signups:
+                type: integer
+              messages:
+                type: integer
+        health:
+          type: string
+          enum: [ok, degraded, down]
+
+    CpFlagOverride:
+      type: object
+      required: [scope, enabled]
+      properties:
+        scope:
+          type: object
+          required: [kind, id]
+          properties:
+            kind:
+              type: string
+              enum: [tenant, segment]
+            id:
+              type: string
+        enabled:
+          type: boolean
+
+    CpFlag:
+      type: object
+      required: [key, description, enabled, overrides, version]
+      properties:
+        key:
+          type: string
+          example: store.templates.showcase
+        description:
+          type: string
+        enabled:
+          type: boolean
+        overrides:
+          type: array
+          items:
+            $ref: '#/components/schemas/CpFlagOverride'
+        version:
+          type: integer
+          description: Versión para If-Match.
+        updatedAt:
+          type: string
+          format: date-time
+
+    CpAuditEntry:
+      type: object
+      required: [id, at, actor, action, resource, origin, summary, prevHash, hash]
+      properties:
+        id:
+          type: string
+        at:
+          type: string
+          format: date-time
+        actor:
+          type: object
+          required: [accountId, role]
+          properties:
+            accountId:
+              type: string
+            role:
+              $ref: '#/components/schemas/CpRole'
+        action:
+          type: string
+          example: tenant.suspend
+        resource:
+          type: object
+          required: [type, id]
+          properties:
+            type:
+              type: string
+            id:
+              type: string
+            tenantId:
+              type: [string, 'null']
+        origin:
+          type: object
+          required: [ip, userAgent]
+          properties:
+            ip:
+              type: string
+            userAgent:
+              type: string
+        impersonationId:
+          type: [string, 'null']
+        reason:
+          type: [string, 'null']
+        summary:
+          type: string
+          description: Resumen legible del cambio, sin datos personales ni secretos.
+        prevHash:
+          type: string
+          description: Hash del registro anterior; la cadena detecta alteraciones.
+        hash:
+          type: string
+
+    CpSandboxScenarios:
+      type: object
+      required: [emptyState, forceError, latencyMs, quotaExceeded, flagOverrides]
+      properties:
+        emptyState:
+          type: boolean
+        forceError:
+          type: boolean
+        latencyMs:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        quotaExceeded:
+          type: boolean
+        flagOverrides:
+          type: object
+          additionalProperties:
+            type: boolean
+
+    CpDesignTokens:
+      type: object
+      description: Conjunto cerrado de tokens editables. Nunca CSS libre; el servidor valida valores, formato y contraste AA.
+      additionalProperties: false
+      required: [palette, fontPair, spacing, radius, shadow, density, components]
+      properties:
+        palette:
+          type: object
+          additionalProperties: false
+          required: [primary, accent, success, warning, danger]
+          properties:
+            primary:
+              $ref: '#/components/schemas/CpHexColor'
+            accent:
+              $ref: '#/components/schemas/CpHexColor'
+            success:
+              $ref: '#/components/schemas/CpHexColor'
+            warning:
+              $ref: '#/components/schemas/CpHexColor'
+            danger:
+              $ref: '#/components/schemas/CpHexColor'
+        fontPair:
+          type: string
+          description: Par tipográfico de una lista cerrada y autoalojada.
+          enum: [system, inter-inter, manrope-inter, sora-inter]
+        spacing:
+          type: string
+          enum: [compact, comfortable, spacious]
+        radius:
+          type: string
+          enum: [none, sm, md, lg, xl]
+        shadow:
+          type: string
+          enum: [none, soft, medium]
+        density:
+          type: string
+          enum: [compact, comfortable]
+        components:
+          type: object
+          additionalProperties: false
+          properties:
+            button:
+              $ref: '#/components/schemas/CpComponentVariant'
+            input:
+              $ref: '#/components/schemas/CpComponentVariant'
+            table:
+              $ref: '#/components/schemas/CpComponentVariant'
+            card:
+              $ref: '#/components/schemas/CpComponentVariant'
+
+    CpHexColor:
+      type: string
+      pattern: '^#[0-9a-fA-F]{6}$'
+      example: '#4f46e5'
+
+    CpComponentVariant:
+      type: object
+      additionalProperties: false
+      properties:
+        radius:
+          type: string
+          enum: [inherit, none, sm, md, lg, xl]
+        density:
+          type: string
+          enum: [inherit, compact, comfortable]
+
+    CpDesignDraft:
+      type: object
+      required: [tokens, version, updatedAt, baseVersionId]
+      properties:
+        tokens:
+          $ref: '#/components/schemas/CpDesignTokens'
+        version:
+          type: integer
+          description: Versión para If-Match.
+        updatedAt:
+          type: string
+          format: date-time
+        baseVersionId:
+          type: [string, 'null']
+          description: Versión publicada sobre la que se editó.
+
+    CpDesignVersion:
+      type: object
+      required: [id, tokens, note, publishedAt, active, isDefault]
+      properties:
+        id:
+          type: string
+        tokens:
+          $ref: '#/components/schemas/CpDesignTokens'
+        note:
+          type: string
+        publishedAt:
+          type: string
+          format: date-time
+        publishedBy:
+          type: [string, 'null']
+        active:
+          type: boolean
+        isDefault:
+          type: boolean
+          description: Verdadero si es el valor por defecto compilado (no hay versión publicada).
+
     CatalogProductStatus:
       type: string
       enum: [draft, active, archived]
@@ -12555,6 +14101,40 @@ components:
           description: Confianza de la respuesta, de 0 a 100. El servidor es la fuente de verdad.
 
   responses:
+    AccountNotOperationalError:
+      description: |
+        PROPUESTA (ajustable, Control Plane fase 5). El negocio está suspendido por la plataforma: el acceso (login y
+        refresh) y todas las llamadas autenticadas del panel de ese negocio responden 403 `account_not_operational`.
+        No se borra ningún dato; el acceso vuelve al reactivar el negocio.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            code: account_not_operational
+            message: Tu cuenta no está operativa por ahora. Contacta a soporte para revisar el estado de tu negocio.
+            requestId: req_account_not_operational
+
+    StoreSuspendedError:
+      description: |
+        PROPUESTA (ajustable, Control Plane fase 5). El negocio está suspendido por la plataforma: TODO `/store/*` responde
+        503 `store_suspended` («temporalmente no disponible»). `details.seller` trae solo el canal de atención que el
+        vendedor ya publica (nombre, correo y teléfono de atención); nunca datos de personas. No hay compra, carrito ni
+        checkout mientras dure la suspensión. Los pedidos ya hechos conservan sus derechos (Ley 1480).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            code: store_suspended
+            message: Esta tienda está temporalmente no disponible.
+            details:
+              seller:
+                name: Tienda de Ejemplo
+                supportEmail: atencion@ejemplo.co
+                phone: '+573001112233'
+            requestId: req_store_suspended
+
     StoreUnavailableError:
       description: La tienda no está publicada (borrador o suspendida) y no se puede visitar. Se oculta todo su contenido público; la superficie pública muestra «Esta tienda no está disponible».
       content:

@@ -33,6 +33,7 @@ describe('lo que se publica', () => {
   });
 
   it('el icono por nombre sale de un registro cerrado, no del mapa completo de la librería', () => {
-    expect(read('src/shared/ui/atoms/Icon.tsx')).not.toMatch(/\bicons\b[^;]*from 'lucide-react'/);
+    expect(read('src/shared/ui/atoms/Icon.tsx')).toContain("'@salepilot/ui/icons/panel'");
+    expect(read('packages/ui/src/icons/panel.ts')).not.toMatch(/\bicons\b[^;]*from 'lucide-react'/);
   });
 });

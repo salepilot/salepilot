@@ -57,6 +57,10 @@ const getApiOrigin = (): string => {
 
 export const getBaseUrl = (): string => `${getApiOrigin()}/api/v1`;
 
+/** Códigos del contrato por suspensión del negocio (Control Plane, fase 5). */
+export const ACCOUNT_NOT_OPERATIONAL_CODE = 'account_not_operational';
+export const STORE_SUSPENDED_CODE = 'store_suspended';
+
 /**
  * Atiende la petición con los mocks en memoria. Solo en desarrollo y solo cuando el servidor de Vite
  * respondió HTML o un 404 sin JSON (sin Service Worker, p. ej. IP LAN por HTTP). Nunca se usa ante un fallo
@@ -146,6 +150,16 @@ export const apiClient = createClient<paths>({
   fetch: (request) => apiFetch(request),
 });
 
+/** Código de error del cuerpo JSON de la API; `undefined` si no hay cuerpo válido. */
+const readErrorCode = async (response: Response): Promise<string | undefined> => {
+  try {
+    const body: unknown = await response.clone().json();
+    return typeof body === 'object' && body !== null && 'code' in body && typeof body.code === 'string' ? body.code : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
 /** Nombre del candado entre pestañas: el refresh token rota y presentar dos veces el mismo cierra la sesión. */
 const REFRESH_LOCK = 'salepilot.auth.refresh';
 const refreshResponseSchema = z.object({ accessToken: z.string().min(1) });
@@ -163,6 +177,14 @@ const requestRefresh = async (): Promise<string | null> => {
     });
     // La sesión se cerró mientras se esperaba: la respuesta ya no se adopta.
     if (epoch !== sessionEpoch) return null;
+
+    // La plataforma suspendió el negocio: pantalla propia y nada del negocio en memoria.
+    if (response.status === 403 && (await readErrorCode(response)) === ACCOUNT_NOT_OPERATIONAL_CODE) {
+      setAccessToken(null);
+      apiEvents.emit('account_not_operational', {});
+      apiEvents.emit('session_expired', {});
+      return null;
+    }
 
     // Solo un rechazo del servidor termina la sesión. Un 5xx, un límite o un corte de red son temporales.
     if (response.status === 401 || response.status === 403) {
@@ -276,18 +298,20 @@ const apiMiddleware: Middleware = {
         apiEvents.emit('unauthorized', { message });
       } else if (response.status === 402) {
         apiEvents.emit('payment_required', { code, message, requestId, details });
+      } else if (response.status === 403 && code === ACCOUNT_NOT_OPERATIONAL_CODE) {
+        apiEvents.emit('account_not_operational', { requestId });
       } else if (response.status === 403) {
         apiEvents.emit('forbidden', { message, requestId, path: schemaPath });
       } else if (response.status === 429) {
         const retryAfterHeader = response.headers.get('Retry-After');
         const retryAfterSeconds = retryAfterHeader ? parseInt(retryAfterHeader, 10) || 30 : 30;
         apiEvents.emit('rate_limited', { retryAfterSeconds, message });
-      } else if (response.status >= 500) {
+      } else if (response.status >= 500 && code !== STORE_SUSPENDED_CODE) {
         apiEvents.emit('server_error', { status: response.status, message, requestId });
       }
 
       // Pantalla completa de mantenimiento solo si el 503 es de mantenimiento o no viene de la API (un proxy o el
-      // alojamiento). Un 503 de una función (correo, pagos) se muestra donde se pidió, sin perder lo escrito.
+      // alojamiento). Un 503 de una función (correo, pagos) o de una tienda suspendida se muestra donde se pidió.
       if (response.status === 503 && MAINTENANCE_CODES.has(code)) {
         const retryAfterHeader = response.headers.get('Retry-After');
         const retryAfterSeconds = retryAfterHeader ? parseInt(retryAfterHeader, 10) || undefined : undefined;

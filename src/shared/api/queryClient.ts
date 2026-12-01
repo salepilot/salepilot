@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
-import { ApiError } from './client';
+import { ApiError, STORE_SUSPENDED_CODE } from './client';
 
 export const createQueryClient = (): QueryClient => {
   return new QueryClient({
@@ -10,6 +10,10 @@ export const createQueryClient = (): QueryClient => {
         refetchOnWindowFocus: false,
         retry: (failureCount, error) => {
           if (error instanceof ApiError) {
+            // Tienda suspendida por la plataforma: es un estado, no una falla pasajera.
+            if (error.code === STORE_SUSPENDED_CODE) {
+              return false;
+            }
             // NUNCA reintentar en 4xx (400, 401, 402, 403, 404, 409, 422, 429)
             if (error.status >= 400 && error.status < 500) {
               return false;

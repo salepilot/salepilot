@@ -16,6 +16,8 @@ interface TenantDoc {
   _id: string;
   name: string;
   onboardingStatus: OnboardingStatus;
+  /** Lo escribe el Control Plane al suspender; ausente o `null` = operativo. */
+  suspension?: { at: Date } | null;
 }
 
 interface MembershipDoc {
@@ -85,6 +87,10 @@ export const createMongoMembershipCheck = (db: Db): MembershipCheck => {
       const doc = await memberships.findOne({ tenantId, userId }, { projection: { role: 1, status: 1 } });
       return doc && doc.status !== 'disabled' ? doc.role : null;
     },
+    isTenantSuspended: async (tenantId) => {
+      const doc = await db.collection<TenantDoc>(COLLECTIONS.tenants).findOne({ _id: tenantId }, { projection: { suspension: 1 } });
+      return doc?.suspension != null;
+    },
   };
 };
 
@@ -116,7 +122,7 @@ export const createMongoAuthStore = (db: Db): AuthStore => {
 
     findTenants: async (ids) => {
       const docs = await tenants.find({ _id: { $in: [...ids] } }).toArray();
-      return docs.map((doc) => ({ id: doc._id, name: doc.name, onboardingStatus: doc.onboardingStatus }));
+      return docs.map((doc) => ({ id: doc._id, name: doc.name, onboardingStatus: doc.onboardingStatus, suspended: doc.suspension != null }));
     },
 
     saveRefreshToken: async (record: RefreshTokenRecord) => {

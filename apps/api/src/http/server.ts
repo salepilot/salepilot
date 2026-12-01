@@ -56,6 +56,7 @@ export const buildServer = (deps: ServerDeps): FastifyInstance => {
   // Subida de archivos: un solo archivo por petición y tope de tamaño antes de leerlo completo.
   void app.register(multipart, { limits: { fileSize: IMAGE_MAX_BYTES, files: 1, fields: 4, parts: 6 } });
   app.decorateRequest('auth', null);
+  app.decorateRequest('cp', null);
 
   if (deps.config.NODE_ENV === 'production') {
     // Las rutas de sesión usan cookie: un navegador solo puede llamarlas desde el panel, no desde una tienda del mismo

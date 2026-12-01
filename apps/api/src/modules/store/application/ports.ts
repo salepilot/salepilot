@@ -88,6 +88,8 @@ export interface PaymentProviderDirectory {
 /** Nombre del negocio, para el slug inicial. Lo implementa el módulo de acceso vía `compose.ts`. */
 export interface TenantDirectory {
   nameOf(tenantId: string): Promise<string | null>;
+  /** `true` si la plataforma suspendió el negocio (Control Plane): la tienda pública no opera. */
+  isSuspended(tenantId: string): Promise<boolean>;
 }
 
 /** Exige que el negocio pueda escribir (plan vigente). Lo implementa el módulo de planes vía `compose.ts`. */

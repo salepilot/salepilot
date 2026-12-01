@@ -56,6 +56,10 @@ const envSchema = z.object({
   // PROPUESTA (ajustable): acceso de 15 minutos y refresh de 30 días con rotación.
   ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().min(60).max(3600).default(900),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(30),
+  // Control Plane (superadministración). PROPUESTA (ajustable): sesiones cortas porque es el plano más privilegiado:
+  // acceso de 10 minutos y sesión de 8 horas como máximo (la renovación no la alarga).
+  CP_ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().min(60).max(1800).default(600),
+  CP_REFRESH_TTL_HOURS: z.coerce.number().int().min(1).max(24).default(8),
   COOKIE_SECURE: z
     .enum(['true', 'false'])
     .default('true')
