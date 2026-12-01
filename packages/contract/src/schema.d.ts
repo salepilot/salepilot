@@ -4814,6 +4814,11 @@ export interface components {
             };
         };
         StoreSettingsUpdate: {
+            /**
+             * @description Opcional (2026-12-01). Versión de las políticas con la que se llenó el formulario. Si llega y el guardado
+             *     cambia un documento que otra persona ya publicó, el servidor responde 409 `version_conflict`.
+             */
+            policiesVersion?: number;
             appearance?: components["schemas"]["StoreAppearance"];
             /** @example 3 */
             version: number;

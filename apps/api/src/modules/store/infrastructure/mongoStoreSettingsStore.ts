@@ -1,4 +1,4 @@
-import { MongoServerError, type Collection, type Db } from 'mongodb';
+import { MongoServerError, type Collection, type Db, type UpdateFilter } from 'mongodb';
 import type { StoreSettingsStore } from '../application/ports.js';
 import type {
   StoreAppearance,
@@ -39,6 +39,7 @@ export interface StoreSettingsDoc {
   manualPayments: StoreManualPayments;
   /** Ausente en las tiendas creadas antes de B12b. */
   deliveryOptions?: StoreDeliveryOption[];
+  enabledExtensions?: string[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -74,6 +75,7 @@ export const toRecord = (doc: StoreSettingsDoc): StoreSettingsRecord => ({
   purchaseRules: doc.purchaseRules,
   manualPayments: doc.manualPayments,
   deliveryOptions: doc.deliveryOptions ?? [],
+  enabledExtensions: doc.enabledExtensions ?? [],
   createdAt: doc.createdAt,
   updatedAt: doc.updatedAt,
 });
@@ -84,7 +86,38 @@ const policiesChanged = (a: StorePolicies, b: StorePolicies): boolean =>
 export const createMongoStoreSettingsStore = (db: Db): StoreSettingsStore => {
   const settings: Collection<StoreSettingsDoc> = db.collection(COLLECTION);
 
+  /** Actualiza solo si el documento sigue cumpliendo `guard`; distingue «cambió» de «no existe». */
+  const updateGuarded = async (
+    tenantId: string,
+    guard: { version: number } | { policiesVersion: number },
+    update: UpdateFilter<StoreSettingsDoc>,
+  ): Promise<StoreSettingsRecord | 'conflict' | 'missing'> => {
+    const updated = await settings.findOneAndUpdate({ tenantId, ...guard }, update, { returnDocument: 'after' });
+    if (updated) return toRecord(updated);
+    return (await settings.countDocuments({ tenantId }, { limit: 1 })) === 0 ? 'missing' : 'conflict';
+  };
+
   return {
+    setPolicies: (tenantId, policies, policiesVersion, now) =>
+      updateGuarded(tenantId, { policiesVersion }, { $set: { policies, policiesUpdatedAt: now, updatedAt: now }, $inc: { policiesVersion: 1 } }),
+
+    setPolicyLinks: (tenantId, links, policiesVersion, now) => updateGuarded(tenantId, { policiesVersion }, { $set: { ...links, updatedAt: now } }),
+
+    restorePolicies: (tenantId, policies, version, now) =>
+      updateGuarded(tenantId, { version }, { $set: { policies, policiesUpdatedAt: now, updatedAt: now }, $inc: { version: 1, policiesVersion: 1 } }),
+
+    setExtension: async (tenantId, extensionId, enabled, now) => {
+      const updated = await settings.findOneAndUpdate(
+        { tenantId },
+        {
+          ...(enabled ? { $addToSet: { enabledExtensions: extensionId } } : { $pull: { enabledExtensions: extensionId } }),
+          $set: { updatedAt: now },
+        },
+        { returnDocument: 'after' },
+      );
+      return updated ? toRecord(updated) : 'missing';
+    },
+
     findByTenant: async (tenantId) => {
       const doc = await settings.findOne({ tenantId });
       return doc ? toRecord(doc) : null;

@@ -6,7 +6,6 @@ import {
   createCheckoutDraft,
   getCheckoutDeliveryOptions,
   getCheckoutPaymentMethods,
-  listPublicStoreExtensions,
   updateCheckoutDraft,
 } from '../application/checkoutUseCases.js';
 
@@ -47,11 +46,6 @@ export const createCartRoutes =
     kit.define(app, 'removeCartItem', async (request) => {
       const { id, itemId } = itemParams.parse(request.params);
       const body: JsonResponse<'removeCartItem', 200> = await removeCartItem(deps, request.host, id, itemId);
-      return body;
-    });
-
-    kit.define(app, 'listPublicStoreExtensions', async (request) => {
-      const body: JsonResponse<'listPublicStoreExtensions', 200> = await listPublicStoreExtensions(deps, request.host);
       return body;
     });
 

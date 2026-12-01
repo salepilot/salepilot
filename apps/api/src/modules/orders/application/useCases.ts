@@ -52,8 +52,8 @@ export const toOrderView = (order: OrderRecord): OrderView => ({
   createdAt: order.createdAt.toISOString(),
   paidAt: order.paidAt ? order.paidAt.toISOString() : null,
   refundedCop: order.refundedCop,
-  termsAcceptedAt: order.termsAcceptedAt.toISOString(),
-  dataProcessingAcceptedAt: order.dataProcessingAcceptedAt.toISOString(),
+  termsAcceptedAt: order.termsAcceptedAt?.toISOString() ?? null,
+  dataProcessingAcceptedAt: order.dataProcessingAcceptedAt?.toISOString() ?? null,
   policiesVersion: order.policiesVersion,
 });
 
@@ -251,9 +251,79 @@ export const getPaymentReference = async (deps: OrderDeps, tenantId: string, id:
   (await deps.orders.findById(tenantId, id))?.paymentReference ?? null;
 
 /** Los totales del contacto se recalculan completos (no se incrementan): repetirlo da el mismo resultado (5C). */
-const refreshContactTotals = async (deps: OrderDeps, tenantId: string, contactId: string): Promise<void> => {
+export const refreshContactTotals = async (deps: Pick<OrderDeps, 'orders' | 'contacts'>, tenantId: string, contactId: string): Promise<void> => {
   const totals = await deps.orders.totalsFor(tenantId, contactId);
   await deps.contacts.setTotals(tenantId, contactId, totals);
+};
+
+export interface HistoricalOrderInput
+  extends Pick<
+    OrderRecord,
+    | 'orderNumber'
+    | 'orderStatus'
+    | 'paymentStatus'
+    | 'paymentMethodKind'
+    | 'shippingAddress'
+    | 'shippingCostCop'
+    | 'taxAmountCop'
+    | 'trackingNumber'
+    | 'carrier'
+    | 'createdAt'
+    | 'paidAt'
+  > {
+  contact: { id: string; fullName: string; phone: string };
+  items: Array<{ name: string; quantity: number; unitPriceCop: number }>;
+}
+
+/**
+ * Pedido histórico (importación): no descuenta inventario, no cobra, no envía avisos ni activa al bot. Los precios
+ * unitarios ya incluyen el impuesto. `false` si el número ya existía.
+ */
+export const importOrder = async (deps: Pick<OrderDeps, 'orders'>, tenantId: string, input: HistoricalOrderInput): Promise<boolean> => {
+  const id = newId('ord');
+  const items = input.items.map((item, index) => ({
+    id: `${id}_${index + 1}`,
+    name: item.name,
+    quantity: item.quantity,
+    unitPriceCop: item.unitPriceCop,
+    totalPriceCop: item.quantity * item.unitPriceCop,
+  }));
+  const itemsTotal = items.reduce((total, item) => total + item.totalPriceCop, 0);
+  const result = await deps.orders.insert({
+    id,
+    tenantId,
+    orderNumber: input.orderNumber,
+    checkoutId: `import:${input.orderNumber}`,
+    contactId: input.contact.id,
+    conversationId: null,
+    contactName: input.contact.fullName,
+    contactPhone: input.contact.phone,
+    orderStatus: input.orderStatus,
+    paymentStatus: input.paymentStatus,
+    items,
+    subtotalCop: itemsTotal - input.taxAmountCop,
+    taxAmountCop: input.taxAmountCop,
+    shippingCostCop: input.shippingCostCop,
+    totalCop: itemsTotal + input.shippingCostCop,
+    shippingAddress: input.shippingAddress,
+    paymentMethodKind: input.paymentMethodKind,
+    trackingNumber: input.trackingNumber,
+    carrier: input.carrier,
+    cancelReason: null,
+    stockLines: [],
+    stockReleased: false,
+    termsAcceptedAt: null,
+    dataProcessingAcceptedAt: null,
+    policiesVersion: null,
+    imported: true,
+    createdAt: input.createdAt,
+    paidAt: input.paidAt,
+    paymentReference: null,
+    refundedCop: 0,
+    shipment: null,
+    invoice: null,
+  });
+  return result === 'created';
 };
 
 export const updateOrderStatus = async (

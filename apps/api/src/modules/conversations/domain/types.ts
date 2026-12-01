@@ -1,3 +1,5 @@
+import type { components } from '@salepilot/contract';
+
 export type ConversationStatus = 'bot_active' | 'waiting_agent' | 'agent_active' | 'closed';
 export type ConversationChannel = 'whatsapp' | 'instagram' | 'messenger' | 'webchat' | 'store_assistant';
 export type MessageDirection = 'inbound' | 'outbound';
@@ -78,6 +80,9 @@ export interface MessageRecord {
   failureCode: string | null;
   /** Id del mensaje en el proveedor; con él un reintento del webhook no duplica nada. */
   providerMessageId: string | null;
+  /** Solo en avisos del sistema de la agenda: lo que pasó con la reserva o la lista de espera, calculado por el servidor. */
+  bookingEvent?: components['schemas']['MessageBookingEvent'];
+  waitlistEvent?: components['schemas']['MessageWaitlistEvent'];
   /** Solo en mensajes del bot: los datos reales de la tienda con que respondió y su confianza (0 a 100). */
   sources?: Array<{ type: 'product' | 'policy'; id: string; label: string }>;
   confidence?: number | null;

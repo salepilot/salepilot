@@ -71,6 +71,9 @@ export const createMongoOrderStore = (db: Db): OrderStore => {
       }
     },
 
+    existingNumbers: async (tenantId, numbers) =>
+      (await orders.find({ tenantId, orderNumber: { $in: [...numbers] } }, { projection: { orderNumber: 1 } }).toArray()).map((doc) => doc.orderNumber),
+
     // Contador atómico por negocio. Excepción documentada a «índices por tenantId»: el `_id` ya lleva el negocio.
     nextSequence: async (tenantId) => {
       const doc = await counters.findOneAndUpdate({ _id: `${tenantId}:orders` }, { $inc: { seq: 1 } }, { upsert: true, returnDocument: 'after' });
@@ -173,7 +176,11 @@ export const createMongoOrderStore = (db: Db): OrderStore => {
       }
       if (due.length === 0) return [];
       const docs = await orders
-        .find({ orderStatus: 'pending_confirmation', paymentStatus: { $in: [...UNPAID_PAYMENT_STATUSES] }, $or: due }, { projection: { _id: 1, tenantId: 1 } })
+        .find(
+          // Los pedidos históricos importados no vencen: no se cobran por SalePilot ni retienen inventario.
+          { orderStatus: 'pending_confirmation', paymentStatus: { $in: [...UNPAID_PAYMENT_STATUSES] }, imported: { $ne: true }, $or: due },
+          { projection: { _id: 1, tenantId: 1 } },
+        )
         .sort({ createdAt: 1 })
         .limit(limit)
         .toArray();

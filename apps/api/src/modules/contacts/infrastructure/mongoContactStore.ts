@@ -101,6 +101,9 @@ export const createMongoContactStore = (db: Db): ContactStore => {
       return doc ? toRecord(doc) : null;
     },
 
+    existingPhones: async (tenantId, phones) =>
+      (await contacts.find({ tenantId, phoneKey: { $in: [...phones] } }, { projection: { phone: 1 } }).toArray()).map((doc) => doc.phone),
+
     list: async (tenantId, query) => {
       const filter: Filter<ContactDoc> = { tenantId };
       if (query.text) filter.searchText = { $regex: escapeRegex(normalizeText(query.text)) };

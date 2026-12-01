@@ -49,6 +49,8 @@ export interface StoreSettingsRecord {
   manualPayments: StoreManualPayments;
   /** Opciones de entrega que define el negocio (hasta 5). Ningún costo se inventa: nace vacía. */
   deliveryOptions: StoreDeliveryOption[];
+  /** Extensiones registradas que el propietario encendió. */
+  enabledExtensions: string[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -58,6 +60,16 @@ export interface StoreRutFileRecord {
   key: string;
   fileName: string;
   uploadedAt: Date;
+}
+
+/** Copia inmutable de las políticas publicadas: prueba qué texto aceptó cada comprador. */
+export interface PolicyVersionRecord {
+  id: string;
+  tenantId: string;
+  version: number;
+  policies: StorePolicies;
+  publishedAt: Date;
+  publishedByName: string;
 }
 
 /** Versión inmutable de la apariencia, creada al publicar. */
@@ -84,6 +96,8 @@ export interface MediaAssetRecord {
 /** Lo que el panel puede cambiar con `PUT /store-settings`. */
 export interface StoreSettingsChange {
   version: number;
+  /** Si llega, un guardado que cambie las políticas exige que sigan en esta versión. */
+  policiesVersion?: number;
   legalData: StoreLegalData;
   policies: StorePolicies;
   pqrChannelUrl: string;

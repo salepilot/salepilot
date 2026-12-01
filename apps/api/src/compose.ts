@@ -1,5 +1,6 @@
 import { newId } from './shared/ids.js';
 import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
 import type { AppConfig } from './config/env.js';
 import { loadContract } from './http/contract/loader.js';
 import { createRouteKit } from './http/contract/routeKit.js';
@@ -34,6 +35,7 @@ import {
 import {
   createMongoAuthStore,
   createMongoMembershipCheck,
+  createMongoOnboardingStatus,
   ensureAuthIndexes,
 } from './modules/auth/infrastructure/mongoAuthStore.js';
 import {
@@ -111,6 +113,46 @@ import { createFieldCipherFromConfig } from './infrastructure/crypto/cipherFromC
 import { notFound } from './shared/errors.js';
 import { createMongoStoreSettingsStore, ensureStoreSettingsIndexes } from './modules/store/infrastructure/mongoStoreSettingsStore.js';
 import { createMongoAppearanceStore, ensureAppearanceIndexes } from './modules/store/infrastructure/mongoAppearanceStore.js';
+import { createMongoPolicyVersionStore, ensurePolicyVersionIndexes } from './modules/store/infrastructure/mongoPolicyVersionStore.js';
+import { EXTENSION_REGISTRY, type ExtensionDefinition } from './modules/store/domain/extensions.js';
+import { createMetricsRoutes } from './modules/metrics/http/routes.js';
+import { createMongoMetricsSource } from './modules/metrics/infrastructure/mongoMetricsSource.js';
+import { createOnboardingRoutes } from './modules/onboarding/http/routes.js';
+import { createMongoOnboardingStore } from './modules/onboarding/infrastructure/mongoOnboardingStore.js';
+import type { BookingDeps, ServiceProduct } from './modules/bookings/application/ports.js';
+import { bookableIds, bookingInfo, expireOffers } from './modules/bookings/application/storeUseCases.js';
+import { createBookingPanelRoutes } from './modules/bookings/http/panelRoutes.js';
+import { createBookingStoreRoutes } from './modules/bookings/http/storeRoutes.js';
+import { BOOKING_RATE_LIMITS } from './modules/bookings/domain/rules.js';
+import { createBookingAccess } from './modules/bookings/infrastructure/bookingAccess.js';
+import { createMongoBookingStore, ensureBookingIndexes } from './modules/bookings/infrastructure/mongoBookingStore.js';
+import { monthStart } from './modules/bookings/domain/time.js';
+import { createCatalogEntity } from './modules/transfers/application/catalogEntity.js';
+import { createContactsEntity } from './modules/transfers/application/contactsEntity.js';
+import { createOrdersEntity } from './modules/transfers/application/ordersEntity.js';
+import type { TransferDeps } from './modules/transfers/application/ports.js';
+import { resumeStuckTransfers } from './modules/transfers/application/useCases.js';
+import { createTransferRoutes } from './modules/transfers/http/routes.js';
+import { createDownloadLinks, registerDownloadRoute } from './modules/transfers/infrastructure/downloadLinks.js';
+import { createMongoTransferStore, ensureTransferIndexes } from './modules/transfers/infrastructure/mongoTransferStore.js';
+import { createProduct, productProblems, type CatalogDeps } from './modules/catalog/application/useCases.js';
+import type { ProductRecord } from './modules/catalog/domain/types.js';
+import { importContact } from './modules/contacts/application/useCases.js';
+import { normalizeText } from './modules/contacts/domain/rules.js';
+import { importOrder, refreshContactTotals } from './modules/orders/application/useCases.js';
+import { createAssistantRoutes } from './modules/assistant/http/routes.js';
+import {
+  findVisitorConversation,
+  openVisitorConversation,
+  recentMessage,
+  receiveVisitorMessage,
+  repliesAfter,
+  requestVisitorHandoff,
+} from './modules/conversations/application/visitor.js';
+import type { CrmDeps, OpportunitySource } from './modules/crm/application/useCases.js';
+import { createCrmRoutes } from './modules/crm/http/routes.js';
+import { createMongoLostStore } from './modules/crm/infrastructure/mongoLostStore.js';
+import type { ConversationRecord } from './modules/conversations/domain/types.js';
 import { createMongoStorefrontReader } from './modules/catalog/infrastructure/mongoStorefrontReader.js';
 import { createInvitationGateway } from './modules/team/application/gateway.js';
 import { createTeamRoutes } from './modules/team/http/routes.js';
@@ -139,6 +181,12 @@ import {
   ensureTeamIndexes,
 } from './modules/team/infrastructure/mongoTeamStore.js';
 
+/** Filtros de las exportaciones: llegan como texto y solo se aceptan valores conocidos. */
+const ORDER_STATUS_FILTER = z.enum(['pending_confirmation', 'confirmed', 'preparing', 'shipped', 'delivered', 'cancelled', 'returned']);
+const PAYMENT_STATUS_FILTER = z.enum(['pending', 'authorized', 'paid', 'failed', 'expired', 'pay_on_delivery', 'refunded', 'partially_refunded']);
+const PRODUCT_STATUS_FILTER = z.enum(['draft', 'active', 'archived']);
+type ProductCursorOf = NonNullable<Parameters<CatalogDeps['products']['list']>[3]>;
+
 /** Piezas sustituibles: las pruebas inyectan un reloj fijo y adaptadores que no salen a la red. */
 export interface ComposeOverrides {
   mail?: MailPort;
@@ -159,6 +207,10 @@ export interface ComposeOverrides {
   events?: EventBus;
   /** Pruebas: ejecuta el turno del bot cuando la prueba lo pide (por omisión arranca de inmediato, en segundo plano). */
   botScheduler?: (run: () => Promise<void>) => void;
+  /** Pruebas: ejecuta las importaciones y exportaciones cuando la prueba lo pide (por omisión, de inmediato en segundo plano). */
+  transferScheduler?: (run: () => Promise<void>) => void;
+  /** Pruebas: extensiones registradas (por omisión, el registro revisado, hoy vacío). */
+  extensions?: readonly ExtensionDefinition[];
   /** Pruebas: espera a que terminen los envíos en segundo plano. */
   background?: (task: Promise<void>) => void;
 }
@@ -249,6 +301,7 @@ export const composeApp = async (
   await ensureCatalogTaxonomyIndexes(mongo.db);
   await ensureStoreSettingsIndexes(mongo.db);
   await ensureAppearanceIndexes(mongo.db);
+  await ensurePolicyVersionIndexes(mongo.db);
   await ensureConversationIndexes(mongo.db);
   await ensureBotIndexes(mongo.db);
   await ensureCallbackIndexes(mongo.db);
@@ -263,6 +316,8 @@ export const composeApp = async (
   await ensurePaymentIndexes(mongo.db);
   await ensureJobIndexes(mongo.db);
   await ensureControlPlaneIndexes(mongo.db);
+  await ensureBookingIndexes(mongo.db);
+  await ensureTransferIndexes(mongo.db);
 
   const accessTokens = await createAccessTokenService({
     privateKeyPem: config.JWT_PRIVATE_KEY,
@@ -294,6 +349,7 @@ export const composeApp = async (
   const subscriptions = createMongoSubscriptionStore(mongo.db);
   const aiUsage = createMongoAiUsageStore(mongo.db);
   const integrationStore = createMongoIntegrationStore(mongo.db);
+  const bookingStore = createMongoBookingStore(mongo.db);
   const plansDeps: PlansDeps = {
     store: subscriptions,
     clock,
@@ -307,6 +363,9 @@ export const composeApp = async (
         ai_tokens: await aiUsage.used(tenantId, now),
         // Integraciones del negocio (B17): las desconectadas no gastan cupo.
         connectors: await integrationStore.countActive(tenantId),
+        // Agenda: reservas creadas en el mes de Bogotá y profesionales activos.
+        bookings_month: await bookingStore.countCreatedSince(tenantId, monthStart(now)),
+        'booking.professionals': (await bookingStore.listProfessionals(tenantId)).filter((item) => item.isActive).length,
       }),
     },
   };
@@ -386,14 +445,15 @@ export const composeApp = async (
   // Archivos: el módulo de catálogo solo conoce `ImageService`; el proveedor (disco hoy, S3 o R2 después) se
   // elige aquí. Para pasar a S3 se agrega un adaptador de `FileStorage` y se selecciona por configuración.
   const storage = overrides.files ?? selectStorage(config, httpFor);
-  const catalogRoutes = createCatalogRoutes({
+  const catalogDeps: CatalogDeps = {
     products: createMongoProductStore(mongo.db),
     taxonomy: createMongoTaxonomyStore(mongo.db),
     images: createImageUploader(storage),
     sanitizer: createHtmlSanitizer(),
     gate: guards,
     clock,
-  });
+  };
+  const catalogRoutes = createCatalogRoutes(catalogDeps);
 
   // Tienda: configuración del panel y lecturas públicas. El catálogo le entrega su lectura pública por un puerto;
   // el nombre del negocio sale del módulo de acceso.
@@ -407,6 +467,13 @@ export const composeApp = async (
     settings: createMongoStoreSettingsStore(mongo.db),
     catalog: storefront,
     appearance: createMongoAppearanceStore(mongo.db),
+    policyVersions: createMongoPolicyVersionStore(mongo.db),
+    extensions: overrides.extensions ?? EXTENSION_REGISTRY,
+    // `bookingDeps` se declara más abajo: los cierres solo corren al atender una petición, ya con todo armado.
+    bookings: {
+      bookableIds: (tenantId) => bookableIds(bookingDeps, tenantId),
+      infoFor: (tenantId, productId) => bookingInfo(bookingDeps, tenantId, productId),
+    },
     files: {
       uploadImage: (tenantId, folder, bytes) => storeImages.upload(tenantId, folder, bytes),
       isOwnImageUrl: (url) => storeImages.isOwnUrl(url),
@@ -456,6 +523,7 @@ export const composeApp = async (
   const contactDeps: ContactDeps = {
     contacts: contactStore,
     orders: orderStore,
+    bookings: bookingStore,
     // `conversationDeps` se declara más abajo: el cierre solo se ejecuta al suprimir un contacto, ya con todo armado.
     conversations: { anonymizeContact: (tenantId, contactId) => anonymizeContactConversations(conversationDeps, tenantId, contactId) },
     gate: guards,
@@ -764,6 +832,273 @@ export const composeApp = async (
   const channelRoutes = createChannelRoutes(channelDeps, metaWebhookDeps, { panelBaseUrl: config.APP_BASE_URL.replace(/\/+$/, ''), cookieSecure: config.COOKIE_SECURE });
   const panelEventsRoutes = createPanelEventsRoutes(eventBus);
 
+  // Métricas del panel y activación inicial: leen a los demás módulos solo por estos puertos.
+  const metricsRoutes = createMetricsRoutes({ source: createMongoMetricsSource(mongo.db), clock });
+  const products = createMongoProductStore(mongo.db);
+  const onboardingRoutes = createOnboardingRoutes({
+    store: createMongoOnboardingStore(mongo.db),
+    status: createMongoOnboardingStatus(mongo.db),
+    facts: {
+      read: async (tenantId) => {
+        const [channels, productCount, activeMembers, pendingInvites, conversations] = await Promise.all([
+          channelStore.list(tenantId, { limit: 50 }),
+          products.count(tenantId, {}),
+          members.countActive(tenantId),
+          invitations.countLivePending(tenantId, clock.now()),
+          conversationStore.list(tenantId, { sort: 'newest', limit: 1 }),
+        ]);
+        return {
+          connect_channel: channels.items.some((channel) => channel.status === 'connected'),
+          sync_catalog: productCount > 0,
+          invite_team: activeMembers > 1 || pendingInvites > 0,
+          first_conversation: conversations.items.length > 0,
+        };
+      },
+    },
+    clock,
+  });
+
+  // Reservas: agenda del panel y de la tienda. Lee el catálogo, los contactos y las conversaciones solo por puertos.
+  const toService = (product: Awaited<ReturnType<typeof storefront.findById>>): ServiceProduct | null =>
+    product
+      ? {
+          id: product.id,
+          slug: product.slug,
+          title: product.title,
+          priceCop: Math.min(...product.variants.map((variant) => variant.priceCop)),
+          tax: product.tax,
+          createdAt: product.createdAt,
+        }
+      : null;
+  const toServices = (products: ReadonlyArray<Awaited<ReturnType<typeof storefront.findById>>>): ServiceProduct[] =>
+    products.flatMap((product) => toService(product) ?? []);
+  const bookingDeps: BookingDeps = {
+    store: bookingStore,
+    catalog: {
+      findById: async (tenantId, id) => toService(await storefront.findById(tenantId, id)),
+      findBySlug: async (tenantId, slug) => toService(await storefront.findBySlug(tenantId, slug)),
+      findByIds: async (tenantId, ids) => toServices(await storefront.findByIds(tenantId, ids)),
+      list: async (tenantId, { text, limit, cursor }) => {
+        const page = await storefront.listProducts(tenantId, { sort: 'newest', limit, ...(text ? { text } : {}), ...(cursor ? { cursor } : {}) });
+        return { items: toServices(page.items), next: page.next };
+      },
+    },
+    contacts: {
+      find: async (tenantId, id) => {
+        const contact = await contactStore.findById(tenantId, id);
+        return contact ? { id: contact.id, fullName: contact.fullName, phone: contact.phone, email: contact.email } : null;
+      },
+      findOrCreate: (tenantId, input) => findOrCreateContact(contactDeps, tenantId, { ...input, channel: 'webchat' }),
+    },
+    gate: guards,
+    notices: {
+      event: (tenantId, event) => eventBus.publish({ ...event, tenantId }),
+      conversation: async (tenantId, conversationId, notice) => {
+        await postSystemNotice(conversationDeps, tenantId, conversationId, notice);
+      },
+      mail: (tenantId, { to, subject, text }) => {
+        const send = async (): Promise<void> => {
+          if (!(await limiter.hit(BOOKING_RATE_LIMITS.mailRecipient, to.toLowerCase())).allowed) return;
+          if (!(await limiter.hit(BOOKING_RATE_LIMITS.mailTenant, tenantId)).allowed) return;
+          const record = await storeDeps.settings.findByTenant(tenantId);
+          if (!record) return;
+          const seller = { businessName: (await storeDeps.tenants.nameOf(tenantId)) ?? '', ...record.legalData };
+          await mail.sendStoreNotice({ to, subject, text: text({ seller, storeUrl: storeDeps.publicUrlOf(record.slug) }) });
+        };
+        background(send());
+      },
+    },
+    access: createBookingAccess(config.CODE_HASH_SECRET),
+    limiter,
+    shops: { resolve: async (host) => ({ tenantId: (await resolvePublishedStore(storeDeps, host)).tenantId }) },
+    conversations: {
+      isStoreAssistant: async (tenantId, conversationId) =>
+        (await conversationStore.find(tenantId, conversationId))?.channel === 'store_assistant',
+    },
+    clock,
+  };
+  const bookingPanelRoutes = createBookingPanelRoutes(bookingDeps);
+  const bookingStoreRoutes = createBookingStoreRoutes(bookingDeps, { cookieSecure: config.COOKIE_SECURE });
+
+  // Importaciones y exportaciones en CSV: el motor es común y cada entidad se conecta aquí a su módulo.
+  /** Recorre un listado paginado sin cargarlo entero. */
+  const pages = async function* <T, C>(read: (cursor: C | undefined) => Promise<{ items: T[]; next: C | null }>): AsyncIterable<T> {
+    let cursor: C | undefined;
+    do {
+      const page = await read(cursor);
+      yield* page.items;
+      cursor = page.next ?? undefined;
+    } while (cursor !== undefined);
+  };
+  const asProductInput = (product: Parameters<Parameters<typeof createCatalogEntity>[0]['create']>[2]) => ({ ...product, tax: null });
+  const transferDeps: TransferDeps = {
+    store: createMongoTransferStore(mongo.db),
+    entities: {
+      contacts: createContactsEntity({
+        existingPhones: async (tenantId, phones) => new Set(await contactStore.existingPhones(tenantId, phones)),
+        create: (tenantId, contact) => importContact(contactDeps, tenantId, contact),
+        all: (tenantId, { text }) =>
+          pages((cursor: string | undefined) =>
+            contactStore.list(tenantId, { limit: 500, ...(text ? { text } : {}), ...(cursor ? { cursor } : {}) }),
+          ),
+      }),
+      orders: createOrdersEntity(
+        {
+          knownContactPhones: async (tenantId, phones) => new Set(await contactStore.existingPhones(tenantId, phones)),
+          existingNumbers: async (tenantId, numbers) => new Set(await orderStore.existingNumbers(tenantId, numbers)),
+          create: async (tenantId, { contactPhone, ...order }) => {
+            const contact = await contactStore.findByPhone(tenantId, contactPhone);
+            if (!contact) return false;
+            return importOrder(orderDeps, tenantId, { ...order, contact: { id: contact.id, fullName: contact.fullName, phone: contact.phone } });
+          },
+          refreshTotals: async (tenantId, phones) => {
+            for (const phone of phones) {
+              const contact = await contactStore.findByPhone(tenantId, phone);
+              if (contact) await refreshContactTotals(orderDeps, tenantId, contact.id);
+            }
+          },
+          all: async function* (tenantId, filters) {
+            const filter = {
+              ...(filters.status ? { status: ORDER_STATUS_FILTER.parse(filters.status) } : {}),
+              ...(filters.paymentStatus ? { paymentStatus: PAYMENT_STATUS_FILTER.parse(filters.paymentStatus) } : {}),
+              ...(filters.contactId ? { contactId: filters.contactId } : {}),
+              ...(filters.text ? { text: filters.text } : {}),
+            };
+            yield* pages((cursor: string | undefined) => orderStore.list(tenantId, filter, { limit: 500, ...(cursor ? { cursor } : {}) }));
+          },
+        },
+        clock,
+      ),
+      catalog_products: createCatalogEntity({
+        existing: async (tenantId, query) => {
+          const found = await catalogDeps.products.findExisting(tenantId, query);
+          return { slugs: new Set(found.map((item) => item.slug)), ids: new Set(found.map((item) => item.id)) };
+        },
+        problems: async (tenantId, product) => (await productProblems(catalogDeps, tenantId, asProductInput(product))).map((problem) => problem.error),
+        create: async (tenantId, userId, product) => {
+          if ((await catalogDeps.products.findExisting(tenantId, { slugs: [product.slug], ids: [] })).length > 0) return false;
+          await createProduct(catalogDeps, { tenantId, userId }, asProductInput(product));
+          return true;
+        },
+        all: (tenantId, { text, status, categoryId, collectionId }) =>
+          pages(async (cursor: ProductCursorOf | undefined) => {
+            const page = await catalogDeps.products.list(
+              tenantId,
+              {
+                ...(text ? { q: text.toLowerCase() } : {}),
+                ...(status ? { status: PRODUCT_STATUS_FILTER.parse(status) } : {}),
+                ...(categoryId ? { categoryId } : {}),
+                ...(collectionId ? { collectionId } : {}),
+              },
+              200,
+              cursor ?? null,
+            );
+            return { items: page.items satisfies ProductRecord[], next: page.next };
+          }),
+      }),
+    },
+    gate: guards,
+    links: createDownloadLinks(config.CODE_HASH_SECRET, config.API_PUBLIC_URL ?? `http://localhost:${config.PORT}`),
+    schedule:
+      overrides.transferScheduler ??
+      ((run) => {
+        run().catch(() => process.stderr.write('No se pudo completar una importación o exportación.\n'));
+      }),
+    clock,
+  };
+  const transferRoutes = createTransferRoutes(transferDeps);
+
+  // Asesor de la tienda: usa la bandeja y el bot de siempre por estos puertos.
+  const visitorOf = async (tenantId: string, id: string) => {
+    const conversation = await findVisitorConversation(conversationDeps, tenantId, id);
+    if (!conversation) throw notFound();
+    return conversation;
+  };
+  const assistantRoutes = createAssistantRoutes(
+    {
+      shops: {
+        resolve: async (host) => {
+          const store = await resolvePublishedStore(storeDeps, host);
+          return { tenantId: store.tenantId, assistantEnabled: store.assistant.enabled };
+        },
+      },
+      gate: guards,
+      conversations: {
+        find: (tenantId, id) => findVisitorConversation(conversationDeps, tenantId, id),
+        open: (tenantId) => openVisitorConversation(conversationDeps, tenantId),
+        receive: async (tenantId, id, text) => receiveVisitorMessage(conversationDeps, await visitorOf(tenantId, id), text),
+        repliesAfter: (tenantId, id, messageId) => repliesAfter(conversationDeps, tenantId, id, messageId),
+        message: (tenantId, id, messageId) => recentMessage(conversationDeps, tenantId, id, messageId),
+        handoff: async (tenantId, id) => requestVisitorHandoff(conversationDeps, await visitorOf(tenantId, id)),
+      },
+      bot: { respond: (tenantId, conversationId) => runBotForConversation(botDeps, tenantId, conversationId) },
+      live: {
+        subscribe: (tenantId, listener) =>
+          eventBus.subscribe(tenantId, (event) => {
+            if (typeof event.data === 'object' && 'messageId' in event.data) listener(event.data);
+          }),
+      },
+      limiter,
+      secret: config.CODE_HASH_SECRET,
+    },
+    { cookieSecure: config.COOKIE_SECURE },
+  );
+
+  // Pipeline: se calcula con las conversaciones, sus pedidos y sus cobros.
+  const toSource = (conversation: ConversationRecord): OpportunitySource => ({
+    conversationId: conversation.id,
+    contactId: conversation.contactId,
+    contactName: conversation.contactName,
+    contactPhone: conversation.contactPhone,
+    handoffReason: conversation.handoffReason,
+    unreplied: conversation.lastMessageDirection === 'inbound' || conversation.awaitingReplySince !== null,
+    tags: conversation.tags,
+    createdAt: conversation.createdAt,
+    updatedAt: conversation.lastMessageAt,
+  });
+  const crmDeps: CrmDeps = {
+    conversations: {
+      find: async (tenantId, id) => {
+        const conversation = await conversationStore.find(tenantId, id);
+        return conversation ? toSource(conversation) : null;
+      },
+      list: async (tenantId, { text, limit, cursor }) => {
+        const page = await conversationStore.list(tenantId, {
+          sort: 'newest',
+          limit,
+          ...(text ? { text: normalizeText(text) } : {}),
+          ...(cursor ? { cursor } : {}),
+        });
+        return { items: page.items.map(toSource), next: page.next };
+      },
+      activity: async (tenantId, id) => {
+        const { items } = await conversationStore.listMessages(tenantId, id, { limit: 10 });
+        return {
+          customerTexts: items.filter((message) => message.author === 'customer').map((message) => message.content),
+          answered: items.some((message) => message.author === 'bot' || message.author === 'agent'),
+        };
+      },
+    },
+    orders: {
+      linkedTo: async (tenantId, source) => {
+        const page = await orderStore.list(tenantId, { contactId: source.contactId }, { limit: 50 });
+        return Promise.all(
+          page.items
+            .filter((order) => order.conversationId === source.conversationId)
+            .map(async (order) => ({
+              paymentStatus: order.paymentStatus,
+              orderStatus: order.orderStatus,
+              hasPaymentLink: (await paymentDeps.attempts.findPendingByOrder(tenantId, order.id)) !== null,
+            })),
+        );
+      },
+    },
+    lost: createMongoLostStore(mongo.db),
+    gate: guards,
+    clock,
+  };
+  const crmRoutes = createCrmRoutes(crmDeps);
+
   // Control Plane (superadministración): sesión con segundo factor, guard de permisos, Audit Log e idempotencia.
   const cpAccounts = createMongoCpAccountStore(mongo.db);
   const cpTokens = await createCpAccessTokens({
@@ -799,11 +1134,13 @@ export const composeApp = async (
     config,
     silent: overrides.silent,
     isReady: mongo.ping,
-    contract: { kit, modules: [authRoutes, teamRoutes, plansRoutes, catalogRoutes, storeRoutes, cartRoutes, contactRoutes, orderRoutes, paymentRoutes, conversationRoutes, panelEventsRoutes, channelRoutes, botRoutes, integrationRoutes, cpRoutes] },
+    contract: { kit, modules: [authRoutes, teamRoutes, plansRoutes, catalogRoutes, storeRoutes, cartRoutes, contactRoutes, orderRoutes, paymentRoutes, conversationRoutes, panelEventsRoutes, channelRoutes, botRoutes, integrationRoutes, metricsRoutes, onboardingRoutes, bookingPanelRoutes, bookingStoreRoutes, transferRoutes, assistantRoutes, crmRoutes, cpRoutes] },
   });
   if (!overrides.files && config.FILE_STORAGE_PROVIDER === 'local') {
     registerLocalMediaRoute(app, config.FILE_LOCAL_DIR);
   }
+
+  registerDownloadRoute(app, transferDeps, config.CODE_HASH_SECRET);
 
   // Trabajos: el cron de Railway llama `POST /internal/jobs/:name`; `queue` atiende la cola de reintentos.
   const jobs = createJobSystem({ db: mongo.db, clock });
@@ -834,6 +1171,10 @@ export const composeApp = async (
   // Pedidos: los que no se pagaron a tiempo se cancelan y devuelven el inventario que retenían.
   jobs.registry.scheduled('orders-cancel-unpaid', async () => ({ ...(await cancelUnpaidOrders(orderDeps)) }));
   jobs.registry.scheduled('payments-verify-providers', async () => ({ ...(await verifyConnectedProviders(paymentDeps)) }));
+  // Reservas: vence las ofertas de la lista de espera y ofrece el cupo a la siguiente persona.
+  jobs.registry.scheduled('bookings-expire-offers', async () => ({ ...(await expireOffers(bookingDeps, 500)) }));
+  // Importaciones y exportaciones que un reinicio dejó a medias.
+  jobs.registry.scheduled('data-transfer-resume', async () => ({ ...(await resumeStuckTransfers(transferDeps, 20)) }));
   registerInternalRoutes(app, { secret: config.JOBS_SECRET, jobs });
   return app;
 };

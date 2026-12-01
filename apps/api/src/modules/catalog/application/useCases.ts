@@ -207,6 +207,14 @@ const taxFor = (input: ProductInput, existing: ProductTax | null): ProductTax | 
   return input.tax === null ? null : normalizeTax(input.tax);
 };
 
+/** Los problemas que tendría el alta de un producto, sin guardar nada (validación en seco de una importación). */
+export const productProblems = async (deps: CatalogDeps, tenantId: string, input: ProductInput): Promise<FieldError[]> => [
+  ...validateProductInput(input, deps.images.isOwnUrl),
+  ...validateTax(input.tax ?? null, input.status),
+  ...(await checkTaxonomy(deps, tenantId, input)),
+  ...resolveVariants(input, null).problems,
+];
+
 export const createProduct = async (deps: CatalogDeps, actor: Actor, input: ProductInput): Promise<ProductRecord> => {
   await deps.gate.requireWritable(actor.tenantId);
   const tax = taxFor(input, null);

@@ -14,6 +14,7 @@ import {
   EMPTY_LEGAL_DATA,
   EMPTY_POLICIES,
 } from '../domain/defaults.js';
+import type { ExtensionDefinition } from '../domain/extensions.js';
 import {
   STORE_LIMITS,
   evaluateReadiness,
@@ -29,14 +30,17 @@ import type {
   StoreDeliveryOption,
   StoreDeliveryOptionInput,
   StoreManualPayments,
+  StorePolicies,
   StorePurchaseRules,
   StoreSettingsChange,
   StoreSettingsRecord,
 } from '../domain/types.js';
 import type {
   AppearanceStore,
+  BookingDirectory,
   Clock,
   PaymentProviderDirectory,
+  PolicyVersionStore,
   PeopleDirectory,
   StoreFiles,
   StorefrontCatalog,
@@ -44,11 +48,17 @@ import type {
   TenantDirectory,
   WriteGate,
 } from './ports.js';
+import { recordPolicyVersion } from './policyUseCases.js';
 
 export interface StoreDeps {
   settings: StoreSettingsStore;
   catalog: StorefrontCatalog;
   appearance: AppearanceStore;
+  policyVersions: PolicyVersionStore;
+  /** Agenda: qué productos se reservan y con qué reglas (la implementa el módulo de reservas vía `compose.ts`). */
+  bookings: BookingDirectory;
+  /** Extensiones que SalePilot registró y revisó. */
+  extensions: readonly ExtensionDefinition[];
   files: StoreFiles;
   people: PeopleDirectory;
   payments: PaymentProviderDirectory;
@@ -88,6 +98,7 @@ const initialRecord = (tenantId: string, slug: string, now: Date): StoreSettings
   purchaseRules: DEFAULT_PURCHASE_RULES,
   manualPayments: DEFAULT_MANUAL_PAYMENTS,
   deliveryOptions: [],
+  enabledExtensions: [],
   createdAt: now,
   updatedAt: now,
 });
@@ -163,24 +174,45 @@ export const rutDownloadUrl = (deps: StoreDeps): string => `${deps.apiPublicUrl.
 export const getSettings = async (deps: StoreDeps, tenantId: string): Promise<StoreSettingsView> =>
   toView(deps, await ensureSettings(deps, tenantId));
 
+const policyTexts = (policies: StorePolicies): string[] => [
+  policies.terms,
+  policies.privacy,
+  policies.shipping,
+  policies.returns,
+  policies.warranty,
+  policies.rightOfWithdrawal,
+  policies.paymentReversal,
+  policies.pqr,
+];
+
 export const updateSettings = async (
   deps: StoreDeps,
   tenantId: string,
   change: StoreSettingsChange,
+  userId: string,
 ): Promise<StoreSettingsView> => {
   await deps.gate.requireWritable(tenantId);
   const problems = validateSettingsChange(change);
   const current = await ensureSettings(deps, tenantId);
   // El enlace al RUT solo puede ser el de la copia que subió este negocio (o vacío): nunca una dirección ajena.
   const rutUrl = change.legalData.rutFileUrl;
-  if (rutUrl !== '' && (current.rutFile === null || rutUrl !== rutDownloadUrl(deps))) {
+  if (rutUrl !== undefined && rutUrl !== '' && (current.rutFile === null || rutUrl !== rutDownloadUrl(deps))) {
     problems.push({ field: 'legalData.rutFileUrl', error: 'Sube la copia del RUT desde el panel.' });
   }
   if (problems.length > 0) throw validationFailed(problems);
 
+  const published = policyTexts(current.policies);
+  const policiesDiffer = policyTexts(change.policies).some((text, index) => text !== published[index]);
+  // Un formulario cargado antes de que alguien publicara un documento no puede devolver el texto anterior.
+  if (policiesDiffer && change.policiesVersion !== undefined && change.policiesVersion !== current.policiesVersion) {
+    throw versionConflict();
+  }
+  if (policiesDiffer) await recordPolicyVersion(deps, current, null);
+
   const result = await deps.settings.applyChange(tenantId, change, deps.clock.now());
   if (result === 'conflict') throw versionConflict();
   if (result === 'missing') throw notFound();
+  if (policiesDiffer) await recordPolicyVersion(deps, result, userId);
   return toView(deps, result);
 };
 

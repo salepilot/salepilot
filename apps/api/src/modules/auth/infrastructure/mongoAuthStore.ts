@@ -203,3 +203,11 @@ export const createMongoAuthStore = (db: Db): AuthStore => {
     },
   };
 };
+
+/** Estado del onboarding que entrega `GET /auth/me`. Solo avanza: `completed` no vuelve atrás. */
+export const createMongoOnboardingStatus = (db: Db): { advance(tenantId: string, to: 'in_progress' | 'completed'): Promise<void> } => ({
+  advance: async (tenantId, to) => {
+    const from: OnboardingStatus[] = to === 'completed' ? ['not_started', 'in_progress'] : ['not_started'];
+    await db.collection<TenantDoc>(COLLECTIONS.tenants).updateOne({ _id: tenantId, onboardingStatus: { $in: from } }, { $set: { onboardingStatus: to } });
+  },
+});

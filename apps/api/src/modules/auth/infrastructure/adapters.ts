@@ -15,6 +15,9 @@ export const createLogMailAdapter = (): MailPort => {
     sendOrderReceipt: async ({ to, subject, text }) => {
       write(`Para ${to}: ${subject}\n${text}`);
     },
+    sendStoreNotice: async ({ to, subject, text }) => {
+      write(`Para ${to}: ${subject}\n${text}`);
+    },
     sendLoginCode: async ({ to, code, expiresInMinutes }) => {
       write(`Para ${to}: código de acceso ${code} (vence en ${expiresInMinutes} min)`);
     },
@@ -62,6 +65,7 @@ export const createResendMailAdapter = (options: ResendOptions): MailPort => {
   };
   return {
     sendOrderReceipt: ({ to, subject, text }) => send(to, subject, text),
+    sendStoreNotice: ({ to, subject, text }) => send(to, subject, text),
     sendLoginCode: ({ to, code, expiresInMinutes }) =>
       send(
         to,

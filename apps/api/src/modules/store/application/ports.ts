@@ -2,10 +2,12 @@ import type { components } from '@salepilot/contract';
 import type {
   AppearanceVersionRecord,
   MediaAssetRecord,
+  PolicyVersionRecord,
   StoreAppearance,
   StoreRutFileRecord,
   StoreDeliveryOption,
   StoreManualPayments,
+  StorePolicies,
   StorePurchaseRules,
   StoreSettingsChange,
   StoreSettingsRecord,
@@ -36,6 +38,35 @@ export interface StoreSettingsStore {
   setDeliveryOptions(tenantId: string, options: StoreDeliveryOption[], now: Date): Promise<StoreSettingsRecord | 'missing'>;
   /** Publica (la apariencia vigente pasa a ser la publicada) o vuelve a borrador. Sube la versión. */
   setStatus(tenantId: string, status: 'published' | 'draft', now: Date): Promise<StoreSettingsRecord | 'missing'>;
+  /**
+   * Publica las políticas solo si siguen en `policiesVersion`. No sube la versión general: el resto del formulario del
+   * panel sigue siendo válido.
+   */
+  setPolicies(tenantId: string, policies: StorePolicies, policiesVersion: number, now: Date): Promise<StoreSettingsRecord | 'conflict' | 'missing'>;
+  /** Guarda los enlaces externos sin crear versión de las políticas. */
+  setPolicyLinks(
+    tenantId: string,
+    links: Pick<StoreSettingsChange, 'pqrChannelUrl' | 'termsUrl' | 'privacyUrl'>,
+    policiesVersion: number,
+    now: Date,
+  ): Promise<StoreSettingsRecord | 'conflict' | 'missing'>;
+  /** Restaura un contenido como versión nueva solo si la configuración sigue en `version`. */
+  restorePolicies(tenantId: string, policies: StorePolicies, version: number, now: Date): Promise<StoreSettingsRecord | 'conflict' | 'missing'>;
+  setExtension(tenantId: string, extensionId: string, enabled: boolean, now: Date): Promise<StoreSettingsRecord | 'missing'>;
+}
+
+/** Lo que la tienda pública necesita saber de la agenda. */
+export interface BookingDirectory {
+  bookableIds(tenantId: string): Promise<ReadonlySet<string>>;
+  infoFor(tenantId: string, productId: string): Promise<components['schemas']['StoreBookingInfo'] | null>;
+}
+
+/** Historial inmutable de las políticas. Un registro por negocio y número de versión. */
+export interface PolicyVersionStore {
+  insertIfAbsent(record: PolicyVersionRecord): Promise<void>;
+  /** Las más recientes primero. */
+  list(tenantId: string, limit: number): Promise<PolicyVersionRecord[]>;
+  find(tenantId: string, id: string): Promise<PolicyVersionRecord | null>;
 }
 
 /**

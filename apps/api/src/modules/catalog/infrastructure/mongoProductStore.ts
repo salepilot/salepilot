@@ -170,6 +170,13 @@ export const createMongoProductStore = (db: Db): ProductStore => {
       return doc ? toRecord(doc) : null;
     },
 
+    findExisting: async (tenantId, { slugs, ids }) =>
+      (
+        await products
+          .find({ tenantId, $or: [{ slug: { $in: [...slugs] } }, { _id: { $in: [...ids] } }] }, { projection: { slug: 1 } })
+          .toArray()
+      ).map((doc) => ({ id: doc._id, slug: doc.slug })),
+
     replace: async (record, stock) => {
       const skuKeys = skuKeysOf(record);
       const { variants, ...content } = { ...contentOf(record), ...(skuKeys.length > 0 ? { skuKeys } : {}) };

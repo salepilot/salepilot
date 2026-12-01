@@ -196,7 +196,9 @@ export type PanelEvent =
   | { type: 'message.created'; tenantId: string; data: { conversationId: string; messageId: string } }
   | { type: 'conversation.updated'; tenantId: string; data: { conversationId: string } }
   | { type: 'handoff.requested'; tenantId: string; data: { conversationId: string; reason: HandoffReason; deferred: boolean } }
-  | { type: 'order.created' | 'order.status_changed' | 'payment.confirmed'; tenantId: string; data: PanelOrderData };
+  | { type: 'order.created' | 'order.status_changed' | 'payment.confirmed'; tenantId: string; data: PanelOrderData }
+  | { type: 'booking.created' | 'booking.updated'; tenantId: string; data: components['schemas']['PanelBookingEvent'] }
+  | { type: 'waitlist.updated'; tenantId: string; data: components['schemas']['PanelWaitlistEvent'] };
 
 /** Avisos en tiempo real al panel. */
 export interface EventPublisher {

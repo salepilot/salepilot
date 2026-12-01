@@ -93,7 +93,8 @@ const previousPrice = (product: PublicProduct): number | null => {
   return cheapest?.compareAtPriceCop && cheapest.compareAtPriceCop > cheapest.priceCop ? cheapest.compareAtPriceCop : null;
 };
 
-const toSummary = (product: PublicProduct): StoreProductSummaryView => ({
+const toSummary = (product: PublicProduct, bookable: ReadonlySet<string>): StoreProductSummaryView => ({
+  isBookable: bookable.has(product.id),
   id: product.id,
   name: product.title,
   slug: product.slug,
@@ -128,12 +129,13 @@ export const listStoreProducts = async (deps: StoreDeps, host: string, query: St
 
   // «Popular» no tiene datos de ventas todavía (llegan con los pedidos): hasta entonces es lo más reciente.
   const sort = query.sort ?? store.publishedAppearance.listing.defaultSort;
-  const [page, priceRange, facets] = await Promise.all([
+  const [page, priceRange, facets, bookable] = await Promise.all([
     deps.catalog.listProducts(store.tenantId, { ...filter, sort, limit: STORE_LIMITS.pageSize, ...(query.cursor ? { cursor: query.cursor } : {}) }),
     deps.catalog.priceRange(store.tenantId, filter),
     deps.catalog.facets(store.tenantId, filter),
+    deps.bookings.bookableIds(store.tenantId),
   ]);
-  return { items: page.items.map(toSummary), nextCursor: page.next, facets, priceRange, didYouMean: null };
+  return { items: page.items.map((product) => toSummary(product, bookable)), nextCursor: page.next, facets, priceRange, didYouMean: null };
 };
 
 /** IVA incluido en el precio, con la tarifa que la persona definió en el producto (`shared/tax`). */
@@ -154,7 +156,12 @@ const toDetail = async (deps: StoreDeps, store: StoreSettingsRecord, product: Pu
     ? await deps.catalog.related(store.tenantId, product, STORE_LIMITS.relatedLimit)
     : [];
   const price = minPrice(product);
+  const [booking, bookable] = await Promise.all([
+    deps.bookings.infoFor(store.tenantId, product.id),
+    deps.bookings.bookableIds(store.tenantId),
+  ]);
   return {
+    booking,
     id: product.id,
     name: product.title,
     slug: product.slug,
@@ -176,7 +183,7 @@ const toDetail = async (deps: StoreDeps, store: StoreSettingsRecord, product: Pu
       priceCop: variant.priceCop,
       isAvailable: !product.trackInventory || variant.quantity > 0,
     })),
-    relatedProducts: related.map(toSummary),
+    relatedProducts: related.map((item) => toSummary(item, bookable)),
   };
 };
 

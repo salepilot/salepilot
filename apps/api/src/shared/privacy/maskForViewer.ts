@@ -1,5 +1,5 @@
 /** Rutas del panel cuyas respuestas llevan datos de contacto de clientes. */
-const CONTACT_DATA_PATHS = /^\/api\/v1\/(?:contacts|orders|conversations|callbacks)(?:[/?]|$)/;
+const CONTACT_DATA_PATHS = /^\/api\/v1\/(?:contacts|orders|conversations|callbacks|bookings|crm)(?:[/?]|$)/;
 
 const maskPhone = (phone: string): string => (phone.length <= 4 ? '••••' : `${'•'.repeat(phone.length - 4)}${phone.slice(-4)}`);
 

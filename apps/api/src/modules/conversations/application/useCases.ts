@@ -90,6 +90,8 @@ export const toMessageView = (record: MessageRecord): MessageView => ({
   deliveryStatus: record.deliveryStatus,
   failureCode: record.failureCode,
   ...(record.author === 'bot' ? { sources: record.sources ?? [], confidence: record.confidence ?? null } : {}),
+  ...(record.bookingEvent ? { bookingEvent: record.bookingEvent } : {}),
+  ...(record.waitlistEvent ? { waitlistEvent: record.waitlistEvent } : {}),
   createdAt: record.createdAt.toISOString(),
 });
 
@@ -372,7 +374,7 @@ export interface InboundResult {
  * Efectos de un mensaje del cliente ya guardado: bandeja, avisos y quién responde. Ocurren una sola vez por mensaje, así
  * que un reintento puede llamarla de nuevo sin duplicar nada.
  */
-const applyInbound = async (deps: ConversationDeps, conversation: ConversationRecord, message: MessageRecord): Promise<void> => {
+export const applyInbound = async (deps: ConversationDeps, conversation: ConversationRecord, message: MessageRecord): Promise<void> => {
   const { tenantId } = conversation;
   const waitingForPerson = conversation.status !== 'bot_active';
   const updated = await deps.store.touch(tenantId, conversation.id, {
@@ -539,7 +541,7 @@ export const postSystemNotice = async (
   deps: ConversationDeps,
   tenantId: string,
   conversationId: string,
-  input: { type: 'order_event'; text: string },
+  input: { type: 'order_event'; text: string } | Pick<MessageRecord, 'bookingEvent' | 'waitlistEvent'> & { type: 'booking_event' | 'waitlist_event'; text: string },
 ): Promise<boolean> => {
   const conversation = await deps.store.find(tenantId, conversationId);
   if (!conversation) return false;
@@ -555,6 +557,8 @@ export const postSystemNotice = async (
     deliveryStatus: null,
     failureCode: null,
     providerMessageId: null,
+    ...('bookingEvent' in input && input.bookingEvent ? { bookingEvent: input.bookingEvent } : {}),
+    ...('waitlistEvent' in input && input.waitlistEvent ? { waitlistEvent: input.waitlistEvent } : {}),
     createdAt: deps.clock.now(),
   };
   await deps.store.insertMessage(message);

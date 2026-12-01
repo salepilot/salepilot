@@ -128,14 +128,15 @@ const isHttpsUrlOrEmpty = (value: string): boolean => {
 
 const isValidDate = (value: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`));
 
+/** Enlaces externos de las políticas: https o vacío. */
+export const validatePolicyLinks = (links: Pick<StoreSettingsChange, 'pqrChannelUrl' | 'termsUrl' | 'privacyUrl'>): FieldError[] =>
+  (['pqrChannelUrl', 'termsUrl', 'privacyUrl'] as const)
+    .filter((field) => !isHttpsUrlOrEmpty(links[field]))
+    .map((field) => ({ field, error: 'Escribe una dirección que empiece por https://.' }));
+
 /** Valida los cambios de `PUT /store-settings`. Devuelve un error por campo; vacío si todo está bien. */
 export const validateSettingsChange = (change: StoreSettingsChange): FieldError[] => {
-  const problems: FieldError[] = [];
-  for (const field of ['pqrChannelUrl', 'termsUrl', 'privacyUrl'] as const) {
-    if (!isHttpsUrlOrEmpty(change[field])) {
-      problems.push({ field, error: 'Escribe una dirección que empiece por https://.' });
-    }
-  }
+  const problems: FieldError[] = validatePolicyLinks(change);
   if (change.legalReviewedDate !== null && !isValidDate(change.legalReviewedDate)) {
     problems.push({ field: 'legalReviewedDate', error: 'Usa el formato AAAA-MM-DD.' });
   }

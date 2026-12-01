@@ -47,6 +47,8 @@ export interface OrderStore {
   nextSequence(tenantId: string): Promise<number>;
   findById(tenantId: string, id: string): Promise<OrderRecord | null>;
   findByCheckout(tenantId: string, checkoutId: string): Promise<OrderRecord | null>;
+  /** Cuáles de estos números de pedido ya existen. */
+  existingNumbers(tenantId: string, numbers: readonly string[]): Promise<string[]>;
   list(tenantId: string, filter: OrderFilter, query: { limit: number; cursor?: string }): Promise<OrderPage>;
   /** Cambia el estado solo si sigue siendo `from` (control de concurrencia); `null` si ya cambió o no existe. */
   transition(tenantId: string, id: string, from: OrderStatus, patch: TransitionPatch): Promise<OrderRecord | null>;
