@@ -30,7 +30,7 @@ const fail = (status: number, code: string, message: string, headers?: Record<st
 /** Escenarios que afectan a cualquier petición. */
 const globalScenario = () => {
   if (hasScenario('offline')) return HttpResponse.error();
-  if (hasScenario('server-error')) return fail(500, 'internal_error', 'Error simulado.');
+  if (hasScenario('server-error')) return fail(500, 'internal_server_error', 'Ocurrió un error inesperado. Inténtalo de nuevo.');
   return null;
 };
 
@@ -71,7 +71,7 @@ export const cpHandlers = [
   http.post('*/api/v1/cp/auth/login', async ({ request }) => {
     const scenario = globalScenario();
     if (scenario) return scenario;
-    if (hasScenario('rate-limit')) return fail(429, 'rate_limited', 'Demasiados intentos.', { 'Retry-After': RETRY_AFTER_SECONDS });
+    if (hasScenario('rate-limit')) return fail(429, 'rate_limit_exceeded', 'Has realizado demasiadas solicitudes. Intenta de nuevo más tarde.', { 'Retry-After': RETRY_AFTER_SECONDS });
     const body = await credentialsBody(request);
     if (!body) return fail(422, 'validation_error', 'Datos inválidos.');
     const account = findMockAccountByEmail(body.email);
@@ -87,7 +87,7 @@ export const cpHandlers = [
   http.post('*/api/v1/cp/auth/mfa/verify', async ({ request }) => {
     const scenario = globalScenario();
     if (scenario) return scenario;
-    if (hasScenario('rate-limit')) return fail(429, 'rate_limited', 'Demasiados intentos.', { 'Retry-After': RETRY_AFTER_SECONDS });
+    if (hasScenario('rate-limit')) return fail(429, 'rate_limit_exceeded', 'Has realizado demasiadas solicitudes. Intenta de nuevo más tarde.', { 'Retry-After': RETRY_AFTER_SECONDS });
     const body: unknown = await request.json().catch(() => null);
     const token = body && typeof body === 'object' && 'mfaToken' in body && typeof body.mfaToken === 'string' ? body.mfaToken : '';
     const code = body && typeof body === 'object' && 'code' in body && typeof body.code === 'string' ? body.code : '';

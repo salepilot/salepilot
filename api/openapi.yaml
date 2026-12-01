@@ -7981,6 +7981,34 @@ paths:
           $ref: '#/components/responses/401Error'
         '403':
           $ref: '#/components/responses/403Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /cp/users/{userId}:
+    get:
+      summary: Control Plane, ficha de un usuario global
+      operationId: cpUserGet
+      x-cp-permission: 'user:read'
+      x-consumer: "apps/admin: ficha del usuario; API: 404 si no existe y 403 si ninguna de sus pertenencias está en el alcance de la cuenta. El correo sale enmascarado."
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Usuario.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpUser'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
 
   /cp/users/{userId}/role:
     put:
@@ -8027,6 +8055,8 @@ paths:
           $ref: '#/components/responses/404Error'
         '422':
           $ref: '#/components/responses/422Error'
+        '409':
+          $ref: '#/components/responses/409Error'
 
   /cp/users/invitations:
     post:
@@ -8070,6 +8100,10 @@ paths:
           $ref: '#/components/responses/403Error'
         '422':
           $ref: '#/components/responses/422Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          $ref: '#/components/responses/409Error'
 
   /cp/users/{userId}/reset-access:
     post:
@@ -8504,6 +8538,8 @@ paths:
           $ref: '#/components/responses/409Error'
         '422':
           $ref: '#/components/responses/422Error'
+        '404':
+          $ref: '#/components/responses/404Error'
 
   /cp/design/versions:
     get:
@@ -8564,6 +8600,8 @@ paths:
           $ref: '#/components/responses/403Error'
         '404':
           $ref: '#/components/responses/404Error'
+        '422':
+          $ref: '#/components/responses/422Error'
 
 # ---------------------------------------------------------------------------
 # ESQUEMAS Y COMPONENTES

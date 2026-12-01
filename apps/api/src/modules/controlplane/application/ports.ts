@@ -1,4 +1,9 @@
-import type { CpAccessClaims, CpPermission, CpRole } from '@salepilot/auth-rbac';
+import type { CpAccessClaims, CpPermission, CpRole, ImpersonationMode } from '@salepilot/auth-rbac';
+import type { DesignDraftRecord, DesignTokens, DesignVersionRecord } from '../domain/design.js';
+import type { FlagRecord } from '../domain/flags.js';
+import type { ImpersonationRecord } from '../domain/impersonation.js';
+import type { SandboxScenarios } from '../domain/sandbox.js';
+import type { CpUserRecord, TenantRole, UserListQuery } from '../domain/users.js';
 import type { CpHealth, DailyCount, MetricsFilter, TimeWindow } from '../domain/metrics.js';
 import type { CpTenantRecord, TenantListQuery, TenantSuspension } from '../domain/tenants.js';
 import type { AuditEntry, AuditInput, CpAccountRecord, CpSessionRecord, MfaChallengeRecord } from '../domain/types.js';
@@ -111,4 +116,84 @@ export interface CpTenantStore {
   activate(id: string): Promise<'ok' | 'conflict' | 'not_found'>;
   /** Revoca los refresh tokens del negocio (cierra sus sesiones). */
   revokeSessions(tenantId: string, now: Date): Promise<void>;
+}
+
+/**
+ * Personas de los negocios vistas desde el plano de control. Solo lo necesario para administrar: nombre, correo (que el caso
+ * de uso enmascara), pertenencias y última actividad. Nunca contraseñas, tokens ni datos de clientes finales.
+ */
+export interface CpUserStore {
+  /** Búsqueda, filtros y paginación en el servidor. `total` cuenta todo el resultado. */
+  list(query: UserListQuery): Promise<{ items: CpUserRecord[]; total: number }>;
+  get(userId: string): Promise<CpUserRecord | null>;
+  /** Cambia el rol de la pertenencia; `not_found` si la persona no pertenece al negocio. */
+  setRole(userId: string, tenantId: string, role: TenantRole): Promise<'ok' | 'not_found'>;
+  /** Propietarios activos del negocio (para no dejarlo sin ninguno). */
+  countActiveOwners(tenantId: string): Promise<number>;
+  /** Cierra todas las sesiones de la persona (refresh tokens revocados). Nada se borra. */
+  revokeSessions(userId: string, now: Date): Promise<void>;
+  /** Nombre del negocio y si está suspendido; `null` si no existe. */
+  tenantInfo(tenantId: string): Promise<{ name: string; suspended: boolean } | null>;
+}
+
+/** Invitación a un negocio: la implementa `compose.ts` sobre el módulo de equipo (un módulo no importa los internos de otro). */
+export interface CpInviteGateway {
+  invite(input: { tenantId: string; email: string; role: Exclude<TenantRole, 'owner'>; inviterLabel: string }): Promise<
+    { outcome: 'sent'; invitationId: string } | { outcome: 'already_member' | 'pending' | 'tenant_not_found' }
+  >;
+}
+
+export interface CpImpersonationStore {
+  insert(record: ImpersonationRecord): Promise<void>;
+  find(id: string): Promise<ImpersonationRecord | null>;
+  /** La suplantación vigente de la cuenta (a lo sumo una). */
+  findLiveByActor(accountId: string, now: Date): Promise<ImpersonationRecord | null>;
+  /** Termina la suplantación solo si seguía abierta; `false` si ya había terminado. */
+  end(id: string, now: Date): Promise<boolean>;
+  /** Termina todas las abiertas de la cuenta (nuevo inicio, baja o cambio de rol). */
+  endAllForActor(accountId: string, now: Date): Promise<number>;
+}
+
+/** Emite el token del panel de la persona suplantada: lo implementa `compose.ts` con el servicio de acceso del panel. */
+export interface CpPanelTokens {
+  issueImpersonated(input: {
+    userId: string;
+    tenantId: string;
+    role: TenantRole;
+    impersonation: { id: string; mode: ImpersonationMode; actorId: string };
+    ttlSeconds: number;
+  }): Promise<{ token: string; expiresIn: number }>;
+}
+
+export interface CpFlagStore {
+  /** Solo las banderas que alguien cambió; el resto toma su valor del catálogo. */
+  list(): Promise<FlagRecord[]>;
+  get(key: string): Promise<FlagRecord | null>;
+  /**
+   * Guarda la bandera si la versión guardada es `expectedVersion` (1 si nunca se guardó); atómico.
+   * `conflict` si otra persona la cambió antes.
+   */
+  save(record: Omit<FlagRecord, 'version' | 'updatedAt'>, expectedVersion: number, now: Date): Promise<'ok' | 'conflict'>;
+}
+
+export interface CpSandboxStore {
+  get(accountId: string): Promise<SandboxScenarios | null>;
+  put(accountId: string, scenarios: SandboxScenarios, now: Date): Promise<void>;
+}
+
+/** Salud de las dependencias del servicio, una a una, con su latencia. */
+export interface CpHealthChecks {
+  run(): Promise<Array<{ name: string; status: 'ok' | 'degraded' | 'down'; latencyMs: number }>>;
+}
+
+export interface CpDesignStore {
+  getDraft(accountId: string): Promise<DesignDraftRecord | null>;
+  /** Guarda el borrador si su versión es `expectedVersion` (0 si no existe); atómico. */
+  saveDraft(accountId: string, tokens: DesignTokens, baseVersionId: string | null, expectedVersion: number, now: Date): Promise<DesignDraftRecord | 'conflict'>;
+  activeVersionId(): Promise<string | null>;
+  setActiveVersionId(id: string | null): Promise<void>;
+  insertVersion(version: DesignVersionRecord): Promise<void>;
+  getVersion(id: string): Promise<DesignVersionRecord | null>;
+  /** De la más reciente a la más antigua. */
+  listVersions(limit: number): Promise<DesignVersionRecord[]>;
 }

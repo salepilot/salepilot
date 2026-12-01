@@ -1,6 +1,6 @@
 import type { operations } from '@salepilot/contract';
 import type { FastifyInstance, FastifyReply, FastifyRequest, HTTPMethods, preHandlerAsyncHookHandler, preValidationAsyncHookHandler } from 'fastify';
-import { accountNotOperational, forbidden, unauthenticated } from '../../shared/errors.js';
+import { accountNotOperational, forbidden, impersonationReadOnly, unauthenticated } from '../../shared/errors.js';
 import type { AccessTokenService, MembershipCheck } from '../../modules/auth/application/ports.js';
 import type { AuthContext } from '../../modules/auth/domain/types.js';
 import { apiPrefix, type ContractDocument, type HttpMethod } from './loader.js';
@@ -92,6 +92,16 @@ const createGuard =
     const currentRole = memberships ? await memberships.currentRole(verified.tenantId, verified.userId) : verified.role;
     if (currentRole === null) {
       throw unauthenticated();
+    }
+    // Suplantación del Control Plane: el registro del servidor manda. Terminada o vencida, el token deja de servir al instante;
+    // en solo lectura únicamente pasan las lecturas.
+    if (verified.impersonation) {
+      if (!memberships || !(await memberships.isImpersonationLive(verified.impersonation.id, new Date()))) {
+        throw unauthenticated();
+      }
+      if (verified.impersonation.mode === 'read_only' && request.method !== 'GET' && request.method !== 'HEAD') {
+        throw impersonationReadOnly();
+      }
     }
     // Negocio suspendido por la plataforma: ninguna llamada autenticada del panel opera (los datos se conservan).
     if (memberships && (await memberships.isTenantSuspended(verified.tenantId))) {

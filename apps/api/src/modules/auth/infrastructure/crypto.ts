@@ -43,6 +43,9 @@ const claimsSchema = z.object({
   sub: z.string().min(1),
   tid: z.string().min(1),
   role: z.enum(ROLES),
+  /** Suplantación: id del registro del servidor y modo. `act.sub` es la cuenta del Control Plane que actúa. */
+  imp: z.object({ id: z.string().min(1), mode: z.enum(['read_only', 'read_write']) }).optional(),
+  act: z.object({ sub: z.string().min(1) }).optional(),
 });
 
 export interface AccessTokenConfig {
@@ -64,23 +67,32 @@ export const createAccessTokenService = async (config: AccessTokenConfig): Promi
   const publicKey = await importSPKI(normalizePem(config.publicKeyPem), 'EdDSA');
 
   return {
-    issue: async (context) => ({
-      token: await new SignJWT({ tid: context.tenantId, role: context.role })
+    issue: async (context, options) => ({
+      token: await new SignJWT({
+        tid: context.tenantId,
+        role: context.role,
+        ...(context.impersonation ? { imp: { id: context.impersonation.id, mode: context.impersonation.mode }, act: { sub: context.impersonation.actorId } } : {}),
+      })
         .setProtectedHeader({ alg: 'EdDSA', typ: 'JWT' })
         .setSubject(context.userId)
         .setIssuer(config.issuer)
         .setAudience(PANEL_AUDIENCE)
         .setJti(newId('jti'))
         .setIssuedAt()
-        .setExpirationTime(`${config.ttlSeconds}s`)
+        .setExpirationTime(`${Math.min(config.ttlSeconds, options?.ttlSeconds ?? config.ttlSeconds)}s`)
         .sign(privateKey),
-      expiresIn: config.ttlSeconds,
+      expiresIn: Math.min(config.ttlSeconds, options?.ttlSeconds ?? config.ttlSeconds),
     }),
     verify: async (token) => {
       try {
         const { payload } = await jwtVerify(token, publicKey, { issuer: config.issuer, audience: PANEL_AUDIENCE, algorithms: ['EdDSA'] });
         const claims = claimsSchema.parse(payload);
-        return { userId: claims.sub, tenantId: claims.tid, role: claims.role };
+        const base = { userId: claims.sub, tenantId: claims.tid, role: claims.role };
+        // Una suplantación exige `imp` y `act` juntos: uno solo es un token mal formado.
+        if (claims.imp || claims.act) {
+          return claims.imp && claims.act ? { ...base, impersonation: { id: claims.imp.id, mode: claims.imp.mode, actorId: claims.act.sub } } : null;
+        }
+        return base;
       } catch {
         return null;
       }

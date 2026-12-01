@@ -3758,6 +3758,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cp/users/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Control Plane, ficha de un usuario global */
+        get: operations["cpUserGet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cp/users/{userId}/role": {
         parameters: {
             query?: never;
@@ -15142,6 +15159,32 @@ export interface operations {
             };
             401: components["responses"]["401Error"];
             403: components["responses"]["403Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    cpUserGet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Usuario. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpUser"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
         };
     };
     cpUserRoleChange: {
@@ -15179,6 +15222,7 @@ export interface operations {
             401: components["responses"]["401Error"];
             403: components["responses"]["403Error"];
             404: components["responses"]["404Error"];
+            409: components["responses"]["409Error"];
             422: components["responses"]["422Error"];
         };
     };
@@ -15217,6 +15261,8 @@ export interface operations {
             };
             401: components["responses"]["401Error"];
             403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            409: components["responses"]["409Error"];
             422: components["responses"]["422Error"];
         };
     };
@@ -15619,6 +15665,7 @@ export interface operations {
             };
             401: components["responses"]["401Error"];
             403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
             409: components["responses"]["409Error"];
             422: components["responses"]["422Error"];
         };
@@ -15678,6 +15725,7 @@ export interface operations {
             401: components["responses"]["401Error"];
             403: components["responses"]["403Error"];
             404: components["responses"]["404Error"];
+            422: components["responses"]["422Error"];
         };
     };
 }

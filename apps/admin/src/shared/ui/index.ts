@@ -8,3 +8,6 @@ export * from './ListToolbar';
 export * from './Pagination';
 export * from './Dialog';
 export * from './selectClasses';
+export * from './Switch';
+export * from './Fact';
+export * from './ReasonDialog';

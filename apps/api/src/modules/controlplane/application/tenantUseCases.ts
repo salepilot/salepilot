@@ -40,7 +40,7 @@ export const toTenantView = (record: CpTenantRecord): CpTenantView => ({
 });
 
 /** `null` si la cuenta ve todos los negocios; si no, los ids a los que está limitada. */
-const visibleTenantIds = (scopes: readonly Scope[]): string[] | null => {
+export const visibleTenantIds = (scopes: readonly Scope[]): string[] | null => {
   if (scopes.some((scope) => scope.kind === 'global')) {
     return null;
   }

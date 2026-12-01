@@ -1,6 +1,7 @@
 import { delay, http, HttpResponse } from 'msw';
 import type { components } from '@salepilot/contract';
 import { findMockAccountById } from './accounts';
+import { validationFail } from './mockKit';
 import { hasScenario } from './scenarios';
 import {
   activateTenantMock,
@@ -50,10 +51,10 @@ interface Guarded {
 /** Escenarios y permisos comunes a las cuatro operaciones; devuelve la respuesta de error o la cuenta. */
 const guard = async (request: Request, permission: 'tenant:read' | 'tenant:suspend'): Promise<Response | Guarded> => {
   if (hasScenario('offline')) return HttpResponse.error();
-  if (hasScenario('server-error')) return fail(500, 'internal_error', 'Error simulado.');
+  if (hasScenario('server-error')) return fail(500, 'internal_server_error', 'Ocurrió un error inesperado. Inténtalo de nuevo.');
   const account = accountOf(request);
   if (!account) return fail(401, 'unauthenticated', 'Sesión inválida.');
-  if (hasScenario('rate-limit')) return fail(429, 'rate_limited', 'Demasiadas solicitudes.', {}, { 'Retry-After': RETRY_AFTER_SECONDS });
+  if (hasScenario('rate-limit')) return fail(429, 'rate_limit_exceeded', 'Has realizado demasiadas solicitudes. Intenta de nuevo más tarde.', {}, { 'Retry-After': RETRY_AFTER_SECONDS });
   if (hasScenario('slow')) await delay(SLOW_MS);
   if (hasScenario('forbidden') || !account.permissions.includes(permission)) return fail(403, 'forbidden', 'No tienes permiso para esta acción.');
   return { account };
@@ -105,14 +106,12 @@ interface ReasonInput {
 const readReason = async (request: Request): Promise<ReasonInput | Response> => {
   const key = request.headers.get('idempotency-key');
   if (key === null || !KEY_PATTERN.test(key)) {
-    return fail(422, 'validation_failed', 'Verifica los campos ingresados.', { details: [{ field: 'Idempotency-Key', error: 'Envía una clave única de 16 a 128 caracteres.' }] });
+    return validationFail([{ field: 'Idempotency-Key', error: 'Envía una clave única de 16 a 128 caracteres (letras, números, _ o -).' }]);
   }
   const body: unknown = await request.json().catch(() => null);
   const raw = body && typeof body === 'object' && 'reason' in body && typeof body.reason === 'string' ? body.reason.trim() : '';
   if (raw.length < REASON_MIN || raw.length > REASON_MAX) {
-    return fail(422, 'validation_failed', 'Verifica los campos ingresados.', {
-      details: [{ field: 'reason', error: `El motivo debe tener entre ${REASON_MIN} y ${REASON_MAX} caracteres.` }],
-    });
+    return validationFail([{ field: 'reason', error: `El motivo debe tener entre ${REASON_MIN} y ${REASON_MAX} caracteres.` }]);
   }
   return { reason: raw, key };
 };
@@ -151,7 +150,7 @@ export const tenantsHandlers = [
     if (!isGuarded(guarded)) return guarded;
     const query = new URL(request.url).searchParams;
     const problems = problemsOfList(query);
-    if (problems.length > 0) return fail(422, 'validation_failed', 'Verifica los campos ingresados.', { details: problems });
+    if (problems.length > 0) return validationFail(problems);
 
     const q = (query.get('q') ?? '').trim().toLowerCase();
     const status = query.get('status');

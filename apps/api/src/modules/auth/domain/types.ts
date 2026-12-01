@@ -43,4 +43,6 @@ export interface AuthContext {
   userId: string;
   tenantId: string;
   role: Role;
+  /** Presente solo si la sesión es una suplantación del Control Plane (claim `imp`); la guarda la comprueba en el servidor. */
+  impersonation?: { id: string; mode: 'read_only' | 'read_write'; actorId: string };
 }

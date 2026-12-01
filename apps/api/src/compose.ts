@@ -20,6 +20,15 @@ import { createCpAccessTokens } from './modules/controlplane/infrastructure/cpTo
 import { createMongoHealthProbe, createMongoMetricsStore } from './modules/controlplane/infrastructure/mongoMetricsStore.js';
 import { createMongoTenantStore } from './modules/controlplane/infrastructure/mongoTenantStore.js';
 import {
+  createHealthChecks,
+  createMongoDesignStore,
+  createMongoFlagStore,
+  createMongoImpersonationStore,
+  createMongoSandboxStore,
+  createMongoUserStore,
+  ensureControlPlaneAdminIndexes,
+} from './modules/controlplane/infrastructure/mongoAdminStores.js';
+import {
   createMongoAuditStore,
   createMongoCpAccountStore,
   createMongoCpSessionStore,
@@ -316,6 +325,7 @@ export const composeApp = async (
   await ensurePaymentIndexes(mongo.db);
   await ensureJobIndexes(mongo.db);
   await ensureControlPlaneIndexes(mongo.db);
+  await ensureControlPlaneAdminIndexes(mongo.db);
   await ensureBookingIndexes(mongo.db);
   await ensureTransferIndexes(mongo.db);
 
@@ -1107,12 +1117,69 @@ export const composeApp = async (
     issuer: config.JWT_ISSUER,
     ttlSeconds: config.CP_ACCESS_TOKEN_TTL_SECONDS,
   });
+  const cpUsers = createMongoUserStore(mongo.db);
+  const cpAudit = createMongoAuditStore(mongo.db);
+  const cpImpersonations = createMongoImpersonationStore(mongo.db);
   const cpRoutes = createCpRoutes(
     {
+      users: cpUsers,
+      // Invitar desde el Control Plane reutiliza la tabla de invitaciones, los tokens y el correo del módulo de equipo.
+      invites: {
+        invite: async ({ tenantId, email, role, inviterLabel }) => {
+          const tenantName = await members.tenantName(tenantId);
+          if (tenantName === null) {
+            return { outcome: 'tenant_not_found' };
+          }
+          if (await members.findByEmail(tenantId, email)) {
+            return { outcome: 'already_member' };
+          }
+          const now = clock.now();
+          await invitations.revokeExpiredFor(tenantId, email, now);
+          const { token, tokenHash } = inviteTokens.create();
+          const record = {
+            id: newId('inv'),
+            tenantId,
+            email,
+            role,
+            status: 'pending' as const,
+            tokenHash,
+            invitedByUserId: 'control-plane',
+            invitedByName: inviterLabel,
+            createdAt: now,
+            expiresAt: new Date(now.getTime() + config.TEAM_INVITATION_TTL_DAYS * 86_400_000),
+            lastSentAt: now,
+            acceptedByUserId: null,
+          };
+          if ((await invitations.insert(record)) === 'duplicate') {
+            return { outcome: 'pending' };
+          }
+          background(
+            mail.sendTeamInvitation({
+              to: email,
+              inviterName: inviterLabel,
+              businessName: tenantName,
+              role,
+              acceptUrl: `${config.APP_BASE_URL.replace(/\/+$/, '')}/accept-invitation?token=${encodeURIComponent(token)}`,
+              expiresInDays: config.TEAM_INVITATION_TTL_DAYS,
+            }),
+          );
+          return { outcome: 'sent', invitationId: record.id };
+        },
+      },
+      impersonations: cpImpersonations,
+      panelTokens: {
+        issueImpersonated: ({ userId, tenantId, role, impersonation, ttlSeconds }) =>
+          accessTokens.issue({ userId, tenantId, role, impersonation }, { ttlSeconds }),
+      },
+      flags: createMongoFlagStore(mongo.db),
+      sandbox: createMongoSandboxStore(mongo.db),
+      healthChecks: createHealthChecks(mongo.ping, () => performance.now()),
+      environment: config.NODE_ENV === 'production' ? 'production' : 'sandbox',
+      design: createMongoDesignStore(mongo.db),
       accounts: cpAccounts,
       sessions: createMongoCpSessionStore(mongo.db),
       challenges: createMongoMfaChallengeStore(mongo.db),
-      audit: createMongoAuditStore(mongo.db),
+      audit: cpAudit,
       idempotency: createMongoIdempotencyStore(mongo.db),
       metrics: createMongoMetricsStore(mongo.db),
       tenants: createMongoTenantStore(mongo.db),

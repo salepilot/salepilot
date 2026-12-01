@@ -45,6 +45,8 @@ export interface MembershipCheck {
   currentRole(tenantId: string, userId: string): Promise<Role | null>;
   /** `true` si la plataforma suspendió el negocio: sus llamadas autenticadas responden `account_not_operational`. */
   isTenantSuspended(tenantId: string): Promise<boolean>;
+  /** `true` si la suplantación del Control Plane sigue vigente (no terminó ni venció). Una vencida o cerrada deja de servir al instante. */
+  isImpersonationLive(impersonationId: string, now: Date): Promise<boolean>;
 }
 
 /** Contraseñas incorrectas recientes por correo; cuenta igual para correos con y sin cuenta. */
@@ -72,7 +74,8 @@ export interface IssuedAccessToken {
 }
 
 export interface AccessTokenService {
-  issue(context: AuthContext): Promise<IssuedAccessToken>;
+  /** `ttlSeconds` acorta la vida del token (la suplantación nunca supera 15 minutos). */
+  issue(context: AuthContext, options?: { ttlSeconds?: number }): Promise<IssuedAccessToken>;
   /** Devuelve el contexto si el token es válido y vigente; `null` en cualquier otro caso. */
   verify(token: string): Promise<AuthContext | null>;
 }

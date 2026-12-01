@@ -1,10 +1,11 @@
 import { setupWorker } from 'msw/browser';
+import { adminHandlers } from './adminHandlers';
 import { cpHandlers } from './cpHandlers';
 import { metricsHandlers } from './metricsHandlers';
 import { setScenarios } from './scenarios';
 import { tenantsHandlers } from './tenantsHandlers';
 
-export const worker = setupWorker(...cpHandlers, ...metricsHandlers, ...tenantsHandlers);
+export const worker = setupWorker(...cpHandlers, ...metricsHandlers, ...tenantsHandlers, ...adminHandlers);
 
 /** Arranca los mocks. Solo se importa desde `main.tsx` con `import.meta.env.DEV`: no existe en producción. */
 export const startMockWorker = async (): Promise<void> => {

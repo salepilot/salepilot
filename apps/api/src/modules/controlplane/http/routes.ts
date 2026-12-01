@@ -12,9 +12,10 @@ import { activateTenant, getTenant, listTenants, suspendTenant, type CpTenantDep
 import type { AuditFilter } from '../application/ports.js';
 import { isCalendarDate } from '../domain/metrics.js';
 import { CP_TENANTS_POLICY, TENANT_SORT_FIELDS } from '../domain/tenants.js';
+import { registerAdminRoutes, type CpAdminDeps } from './adminRoutes.js';
 import type { AuditEntry } from '../domain/types.js';
 
-export type CpRouteDeps = CpAuthDeps & IdempotencyDeps & CpMetricsDeps & CpTenantDeps;
+export type CpRouteDeps = CpAuthDeps & IdempotencyDeps & CpMetricsDeps & CpTenantDeps & CpAdminDeps;
 
 export interface CpHttpOptions {
   cookieSecure: boolean;
@@ -235,6 +236,8 @@ export const createCpRoutes =
       reply.header('cache-control', 'no-store');
       return reply.code(result.statusCode).send(result.body);
     });
+
+    registerAdminRoutes(app, kit, guardFor, deps, originOf);
 
     kit.defineControl(app, 'cpMetricsOverview', guardFor, async (request, reply) => {
       const parsed = metricsQuery.safeParse(request.query);

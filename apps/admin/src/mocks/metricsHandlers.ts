@@ -2,6 +2,7 @@ import { delay, http, HttpResponse } from 'msw';
 import type { components } from '@salepilot/contract';
 import { findMockAccountById } from './accounts';
 import { hasScenario } from './scenarios';
+import { validationFail } from './mockKit';
 
 type Overview = components['schemas']['CpMetricsOverview'];
 
@@ -88,7 +89,7 @@ export const buildOverview = (from: string, to: string, tenantId: string | null,
 export const metricsHandlers = [
   http.get('*/api/v1/cp/metrics/overview', async ({ request }) => {
     if (hasScenario('offline')) return HttpResponse.error();
-    if (hasScenario('server-error')) return fail(500, 'internal_error', 'Error simulado.');
+    if (hasScenario('server-error')) return fail(500, 'internal_server_error', 'Ocurrió un error inesperado. Inténtalo de nuevo.');
     const header = request.headers.get('authorization') ?? '';
     const accountId = header.startsWith(`Bearer ${ACCESS_PREFIX}`) ? header.slice(`Bearer ${ACCESS_PREFIX}`.length).split('.')[0] : undefined;
     const account = accountId ? findMockAccountById(accountId) : undefined;
@@ -114,7 +115,7 @@ export const metricsHandlers = [
       else if (eachDay(from, to).length > MAX_RANGE_DAYS) problems.push({ field: 'from', error: `El rango no puede superar ${MAX_RANGE_DAYS} días.` });
     }
     if (problems.length > 0 || !isCalendarDate(from) || !isCalendarDate(to)) {
-      return fail(422, 'validation_failed', 'Verifica los campos ingresados.', { details: problems });
+      return validationFail(problems);
     }
     return HttpResponse.json(buildOverview(from, to, tenantId, status, hasScenario('empty')));
   }),

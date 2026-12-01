@@ -4,6 +4,8 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { server } from '@/mocks/server';
 import { setScenarios } from '@/mocks/scenarios';
+import { resetAdminDb } from '@/mocks/adminDb';
+import { resetIdempotencyMemory as resetAdminIdempotency } from '@/mocks/mockKit';
 import { resetTenantsDb } from '@/mocks/tenantsDb';
 import { resetIdempotencyMemory } from '@/mocks/tenantsHandlers';
 import { setAccessToken } from '@/shared/api';
@@ -32,6 +34,8 @@ afterEach(() => {
   server.resetHandlers();
   resetTenantsDb();
   resetIdempotencyMemory();
+  resetAdminIdempotency();
+  resetAdminDb();
   setScenarios(null);
   setAccessToken(null);
   document.cookie = 'cp_refresh_mock=; path=/; max-age=0';

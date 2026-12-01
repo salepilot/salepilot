@@ -1,5 +1,8 @@
+import { esCOAdmin } from './es-CO.admin';
+
 /** Catálogo es-CO de apps/admin. Única fuente de textos visibles: los componentes no llevan literales. */
 export const esCO = {
+  ...esCOAdmin,
   common: {
     appName: 'SalePilot Control Plane',
     loading: 'Cargando',
@@ -85,11 +88,6 @@ export const esCO = {
     noShortcutsTitle: 'Tu rol no tiene secciones asignadas',
     noShortcutsBody: 'Pide a un superadministrador que revise los permisos de tu cuenta.',
     open: 'Abrir {{section}}',
-  },
-  comingSoon: {
-    title: 'Disponible próximamente',
-    body: 'Esta sección se construye en una fase siguiente. Aquí no hay datos de ejemplo.',
-    action: 'Volver al inicio',
   },
   forbidden: {
     title: 'Sin permiso',

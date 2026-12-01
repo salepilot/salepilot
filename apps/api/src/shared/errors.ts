@@ -24,6 +24,7 @@ export const ERROR_CODES = {
   storeUnavailable: 'store_unavailable',
   storeSuspended: 'store_suspended',
   accountNotOperational: 'account_not_operational',
+  impersonationReadOnly: 'impersonation_read_only',
   tenantStateConflict: 'tenant_state_conflict',
   storeNotReady: 'store_not_ready',
   versionConflict: 'version_conflict',
@@ -203,6 +204,10 @@ export const accountNotOperational = (): AppError =>
     ERROR_CODES.accountNotOperational,
     'Tu cuenta no está operativa por ahora. Contacta a soporte para revisar el estado de tu negocio.',
   );
+
+/** 403: la sesión es una suplantación de solo lectura y la operación escribe. */
+export const impersonationReadOnly = (): AppError =>
+  new AppError(403, ERROR_CODES.impersonationReadOnly, 'Estás viendo este negocio en modo de solo lectura: no se pueden hacer cambios.');
 
 /** 409: el estado del negocio ya cambió (otra persona lo suspendió o reactivó); hay que recargar la ficha. */
 export const tenantStateConflict = (): AppError =>

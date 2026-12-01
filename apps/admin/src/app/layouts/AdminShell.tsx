@@ -2,6 +2,7 @@ import { Suspense, useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { APP_CONTAINER_CLASSES, DESKTOP_NAV_MEDIA_QUERY, Icon } from '@salepilot/ui';
 import { InactivityDialog, useSession } from '@/features/auth';
+import { ImpersonationBanner } from '@/features/users';
 import { useMediaQuery } from '@/shared/hooks';
 import { t } from '@/shared/i18n';
 import { EnvironmentBanner, RoleBadge } from '@/shared/ui';
@@ -32,6 +33,7 @@ export const AdminShell = () => {
         {t('common.skipToContent')}
       </a>
       <EnvironmentBanner />
+      <ImpersonationBanner />
       <div className="flex min-h-0 flex-1">
         {isDesktop ? <SidebarNav groups={groups} collapsed={collapsed} onToggle={() => setCollapsed((value) => !value)} /> : null}
         <div className="flex min-w-0 flex-1 flex-col">
