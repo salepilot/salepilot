@@ -23,6 +23,7 @@ export const ProductGallery: React.FC<ProductGalleryProps> = ({ images }) => {
   };
 
   return (
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- las flechas llegan desde las miniaturas y botones enfocables de adentro
     <div
       className="flex flex-col gap-4"
       onKeyDown={(e) => {

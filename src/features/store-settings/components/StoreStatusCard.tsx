@@ -155,10 +155,8 @@ export const StoreStatusCard: React.FC<StoreStatusCardProps> = ({
           {nextRequirement && (
             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
               <span className="font-medium text-[var(--color-text)]">{t(READINESS_LABEL_KEYS[nextRequirement.key])}</span>
-              {nextRequirementHref ? (
-                <TextLink to={nextRequirementHref}>{t('storeSettings.resolveRequirement')}</TextLink>
-              ) : (
-                <span>{t('storeSettings.readiness.serverManaged')}</span>
+              {nextRequirementHref && (
+                <TextLink to={nextRequirementHref} className="inline-flex min-h-11 items-center">{t('storeSettings.resolveRequirement')}</TextLink>
               )}
             </div>
           )}

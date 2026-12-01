@@ -44,7 +44,7 @@ export const DesktopSidebar = ({ isOpen, onToggle, pathname, isRoleAllowed }: De
         {isOpen ? (
           <>
             <SmartLink to={panelPath.root()} className="flex items-center gap-3 overflow-hidden" aria-label={t('common.appName')}>
-              <BrandLogo variant="full" className="h-10 w-[168px]" />
+              <BrandLogo variant="full" className="h-11 w-[168px]" />
             </SmartLink>
             <IconButton
               variant="ghost"

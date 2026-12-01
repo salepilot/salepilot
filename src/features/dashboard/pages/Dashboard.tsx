@@ -3,7 +3,7 @@ import { AlertBanner, ErrorState, EmptyState, Icon, LinkButton, PageHeader } fro
 import { useOnlineStatus } from '@/shared/hooks';
 import { useTranslation } from '@/shared/i18n';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
-import { ErrorBoundary } from '@/app/errors';
+import { ErrorBoundary } from '@/shared/errors';
 import { useDashboardMetrics } from '../api/useDashboard';
 import { CHANNELS_PATH, RANGE_PARAM, parseRange } from '../api/dashboard.constants';
 import { SUCCESS_ICON_CLASS } from '../components/dashboard.styles';

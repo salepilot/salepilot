@@ -34,7 +34,7 @@ import { Button } from '@/shared/ui/atoms/Button';
 import { AlertBanner } from '@/shared/ui/molecules/AlertBanner';
 import { Skeleton } from '@/shared/ui/atoms/Skeleton';
 import { JsonLd } from '@/shared/ui/commerce/atoms/JsonLd';
-import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
+import { useRouteFocusAndTitle } from '@/shared/hooks/useRouteFocusAndTitle';
 import { analytics } from '@/shared/analytics';
 import { mapToMoney } from '@/shared/commerce/mappers';
 import { useTranslation } from '@/shared/i18n';

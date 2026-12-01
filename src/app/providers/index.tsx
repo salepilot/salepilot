@@ -8,7 +8,7 @@ import { ToastProvider } from '@/shared/ui';
 import { AuthProvider, useAuth } from '@/features/auth';
 import { SubscriptionProvider, useSubscription, EntitlementsProvider } from '@/shared/entitlements';
 import { SessionProvider } from '@/shared/session';
-import { ErrorBoundary } from '@/app/errors';
+import { ErrorBoundary } from '@/shared/errors';
 import { RealtimeProvider, useRealtime, useRealtimeSync } from '@/shared/realtime';
 
 const RealtimeSyncBridge: React.FC<{ children: React.ReactNode }> = ({ children }) => {

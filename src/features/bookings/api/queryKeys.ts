@@ -31,5 +31,4 @@ export const agendaKeys = {
   waitlistAll: ['bookings-waitlist'] as const,
   waitlist: (status: string | null) => ['bookings-waitlist', status] as const,
   /** Estado de pagos de la tienda, necesario para ofrecer cobro en línea o depósito. */
-  storePayments: ['store-settings', 'payments'] as const,
 };

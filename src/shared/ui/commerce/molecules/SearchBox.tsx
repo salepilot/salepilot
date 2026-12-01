@@ -87,6 +87,7 @@ export const SearchBox: React.FC<SearchBoxProps> = ({ onSearch, placeholder, ini
           className="absolute z-50 w-full bg-[var(--color-surface)] border mt-1 rounded-lg shadow-lg max-h-80 overflow-y-auto scroll-thin"
         >
           {allSuggestions.map((item, index) => (
+            // eslint-disable-next-line jsx-a11y/click-events-have-key-events -- patrón combobox: el teclado actúa desde el campo (aria-activedescendant + Enter)
             <li
               key={`${item.type}-${item.id}`}
               id={`suggestion-${index}`}

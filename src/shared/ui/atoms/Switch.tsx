@@ -39,6 +39,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(
             {...props}
           />
           {/* Es una etiqueta del input: sin ella, el track visible no recibe clics ni toques cuando no hay `label`. */}
+          {/* eslint-disable-next-line jsx-a11y/label-has-associated-control -- pista visual del interruptor: su nombre accesible es el de la etiqueta de arriba, no se repite aquí */}
           <label
             htmlFor={switchId}
             className={`block w-12 h-7 rounded-full bg-[var(--color-border-strong)] peer-checked:bg-[var(--color-primary)] peer-checked:[&>span]:translate-x-6 transition-colors duration-200 cursor-pointer peer-disabled:opacity-50 peer-disabled:cursor-not-allowed peer-focus-visible:ring-2 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-[var(--color-primary)] ${className}`}

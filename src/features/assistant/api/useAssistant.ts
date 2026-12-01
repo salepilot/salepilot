@@ -15,11 +15,14 @@ export function useAssistantMessages(conversationId: string | null) {
   });
 }
 
-export function useAssistantHandoff(conversationId: string) {
+/** Pide una persona del equipo. La conversación se indica al llamar, porque nace con el primer mensaje. */
+export function useAssistantHandoff() {
   return useMutation({
-    mutationFn: (data: { message?: string }) =>
-      apiClient.POST('/store/assistant/handoff', {
-        body: { conversationId, reason: data.message ?? null },
-      }),
+    mutationFn: async (data: { conversationId: string; message?: string }) => {
+      const { data: body } = await apiClient.POST('/store/assistant/handoff', {
+        body: { conversationId: data.conversationId, reason: data.message ?? null },
+      });
+      return body;
+    },
   });
 }

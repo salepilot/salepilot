@@ -180,6 +180,8 @@ export const ActionsSection: React.FC = () => {
               onChange={(e) => setCheckboxChecked(e.target.checked)}
             />
             <Checkbox label={t('designSystem.atoms.forms.checkboxDisabled')} disabled checked />
+            {/* Sin texto visible (selección en tablas y tarjetas): área táctil de 44×44 px con la casilla de 24 px encima. */}
+            <Checkbox aria-label={t('designSystem.atoms.forms.checkboxNoLabel')} checked={checkboxChecked} onChange={(e) => setCheckboxChecked(e.target.checked)} />
           </div>
           <div className="space-y-3">
             <Switch

@@ -6,6 +6,7 @@ import { defineConfig, loadEnv } from 'vite';
 import { visualizer } from 'rollup-plugin-visualizer';
 import { resolveApiMocking } from './src/shared/config/mocking';
 import { buildSurfaceHosts, SURFACE_DOMAIN_DEFAULTS } from './src/shared/config/surface.defaults';
+import { buildContentSecurityPolicy, renderHeadersFile } from './src/shared/config/securityHeaders';
 
 /**
  * Paquetes que toda superficie necesita al arrancar: van juntos y en caché larga. Se comparan por nombre exacto; lo
@@ -21,7 +22,7 @@ const packageNameOf = (id: string): string | null => {
   return first.startsWith('@') && second ? `${first}/${second}` : first;
 };
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ mode, command }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
   const isMocking = resolveApiMocking(env.VITE_API_MOCKING, mode);
   let outDir = path.resolve(__dirname, 'dist');
@@ -44,23 +45,26 @@ export default defineConfig(({ mode }) => {
             env.VITE_PANEL_SUBDOMAIN || SURFACE_DOMAIN_DEFAULTS.panelSubdomain,
             env.VITE_LOCAL_DOMAIN || SURFACE_DOMAIN_DEFAULTS.localDomain
           );
-          return html.replace('__THEME_BOOT_HOSTS__', JSON.stringify([...panelHosts, ...marketingHosts]));
+          // La lista va en un <meta> (public/boot/theme-boot.js la lee): sin scripts en línea.
+          const hosts = JSON.stringify([...panelHosts, ...marketingHosts]).replace(/"/g, '&quot;');
+          return html.replace('__THEME_BOOT_HOSTS__', hosts);
+        },
+      },
+      {
+        // CSP sin scripts en línea (única fuente: src/shared/config/securityHeaders.ts). Va en el <meta> del HTML y, al
+        // construir, se completa en `dist/_headers` con frame-ancestors y el resto de cabeceras (el <meta> no puede).
+        name: 'content-security-policy',
+        transformIndexHtml: {
+          order: 'pre',
+          handler: (html: string) =>
+            html.replace('__CSP__', buildContentSecurityPolicy({ development: command === 'serve', meta: true, mocking: isMocking })),
+        },
+        closeBundle() {
+          if (command === 'build') fs.writeFileSync(path.join(outDir, '_headers'), renderHeadersFile({ mocking: isMocking }));
         },
       },
       {
         name: 'remove-msw-in-prod',
-        transformIndexHtml(html: string) {
-          if (!isMocking) {
-            return html;
-          }
-
-          // Solo desarrollo con mocks: las fotos del catálogo de ejemplo salen de Pexels. La CSP de producción no cambia.
-          return html.replace(
-            /(<meta http-equiv="Content-Security-Policy" content=")([^"]*)(" \/>)/,
-            (_match, prefix: string, policy: string, suffix: string) =>
-              `${prefix}worker-src 'self' blob:; ${policy.replace(/img-src ([^;]*)/, 'img-src $1 https://images.pexels.com')}${suffix}`
-          );
-        },
         transform(code, id) {
           const isTest = process.env.NODE_ENV === 'test' || mode === 'test';
           if (!isMocking && !isTest && (id.includes('/mocks/') || id.includes('mockServiceWorker'))) {
@@ -110,8 +114,18 @@ export default defineConfig(({ mode }) => {
       allowedHosts: ['.localhost', ...(process.env.DEV_ALLOWED_HOSTS?.split(',').filter(Boolean) ?? [])],
       // Datos reales en desarrollo: define VITE_DEV_PROXY_TARGET (staging, nunca producción). Con
       // VITE_API_MOCKING=false todo pasa al backend; con true, solo lo que MSW no maneja (modo híbrido).
+      // `/downloads` (CSV firmados) y `/media` (archivos locales) cuelgan de la raíz del API, no de `/api`: sin ellos
+      // las descargas darían 404 en desarrollo. `VITE_DEV_PROXY_KEEP_HOST=true` conserva el host del navegador
+      // (`<slug>.localhost`): el API resuelve la tienda por el host y, hacia un API local, no debe reescribirse.
       ...(env.VITE_DEV_PROXY_TARGET
-        ? { proxy: { '/api': { target: env.VITE_DEV_PROXY_TARGET, changeOrigin: true, cookieDomainRewrite: '' } } }
+        ? {
+            proxy: Object.fromEntries(
+              ['/api', '/downloads', '/media'].map((prefix) => [
+                prefix,
+                { target: env.VITE_DEV_PROXY_TARGET, changeOrigin: env.VITE_DEV_PROXY_KEEP_HOST !== 'true', cookieDomainRewrite: '' },
+              ])
+            ),
+          }
         : {}),
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       // Do not modify—file watching is disabled to prevent flickering during agent edits.

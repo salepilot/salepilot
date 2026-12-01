@@ -4,11 +4,8 @@ import { SettingsDisclosure } from './SettingsDisclosure';
 import { Icon, TextLink } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
-import type { ReadinessKey, StoreSettings } from '../api/useStoreSettings';
+import type { StoreSettings } from '../api/useStoreSettings';
 import { getReadinessHref, READINESS_LABEL_KEYS } from '../model/readinessNavigation';
-
-/** La entrega la fija el servidor: todavía no hay dónde configurarla desde el panel. */
-const SERVER_MANAGED: readonly ReadinessKey[] = ['delivery_method'];
 
 interface ReadinessChecklistProps {
   readiness: StoreSettings['readiness'];
@@ -43,9 +40,6 @@ export const ReadinessChecklist: React.FC<ReadinessChecklistProps> = ({ readines
         )}
         <span className="flex-1 min-w-0">
           {content}
-          {needsAction && SERVER_MANAGED.includes(item.key) && (
-            <span className="block text-xs text-[var(--color-text-muted)]">{t('storeSettings.readiness.serverManaged')}</span>
-          )}
         </span>
         <span className="text-xs font-semibold text-[var(--color-text-muted)]">
           {item.isMet ? t('storeSettings.readiness.met') : t('storeSettings.readiness.pending')}

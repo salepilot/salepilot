@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from '@/shared/i18n';
 import { PAGE_WIDTH_CLASSES, XL_MEDIA_QUERY } from '@/shared/ui/responsive.constants';
-import { QUERY_PARAM } from '@/app/hooks/useUrlFilters';
+import { QUERY_PARAM } from '@/shared/hooks/useUrlFilters';
 import { useRBAC } from '@/shared/entitlements';
 import { can } from '@/shared/permissions';
 import { useGridDensity, useMediaQuery } from '@/shared/hooks';

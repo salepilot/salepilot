@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
 import { useTranslation } from '@/shared/i18n';
-import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
+import { useRouteFocusAndTitle } from '@/shared/hooks/useRouteFocusAndTitle';
 import { StoreUnavailableState, type StoreSuspendedSeller } from '@/shared/ui/commerce/organisms/StoreUnavailableState';
 
 /**

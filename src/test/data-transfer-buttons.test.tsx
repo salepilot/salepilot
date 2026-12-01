@@ -83,7 +83,7 @@ describe('Botón Exportar CSV', () => {
     renderWith(<ExportButton entity="orders" filters={{ q: 'ana' }} />);
     fireEvent.click(screen.getByRole('button', { name: /exportar csv/i }));
     const link = await screen.findByRole('link', { name: /descargar csv/i });
-    expect(link).toHaveAttribute('href', expect.stringContaining('.csv'));
+    expect(link).toHaveAttribute('href', expect.stringContaining('/downloads/transfers/'));
     expect(screen.getByText(/disponible hasta/i)).toBeInTheDocument();
   });
 
@@ -115,7 +115,7 @@ describe('Botón Importar CSV', () => {
     renderWith(<ImportButton entity="catalog_products" onCompleted={onCompleted} />);
     fireEvent.click(screen.getByRole('button', { name: /importar csv/i }));
     expect(await screen.findByRole('button', { name: /descargar plantilla csv/i })).toBeInTheDocument();
-    pickFile('title,sku\nBolso,SKU-1\nCinturón,SKU-2');
+    pickFile('title,slug,price_cop\nBolso,bolso-importado,50000\nCinturón,cinturon-importado,30000');
     fireEvent.click(await screen.findByRole('button', { name: /confirmar e importar 2 filas/i }));
     expect(await screen.findByText(/se importaron 2 filas/i)).toBeInTheDocument();
     await waitFor(() => expect(onCompleted).toHaveBeenCalledTimes(1));
@@ -125,8 +125,8 @@ describe('Botón Importar CSV', () => {
     renderWith(<ImportButton entity="catalog_products" />);
     fireEvent.click(screen.getByRole('button', { name: /importar csv/i }));
     await screen.findByRole('button', { name: /elegir archivo csv/i });
-    pickFile('title,sku\nBolso,SKU-1\nsin-columnas');
-    expect(await screen.findByText(/fila 3: faltan columnas/i)).toBeInTheDocument();
+    pickFile('title,slug,price_cop\nBolso,bolso-importado,50000\nCinturón,cinturon-importado,3.5');
+    expect(await screen.findByText(/fila 3: el precio debe ser un entero/i)).toBeInTheDocument();
     expect(screen.getByText(/no se guardó nada/i)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /confirmar e importar/i })).toBeNull();
   });
@@ -136,8 +136,8 @@ describe('Botón Importar CSV', () => {
     renderWith(<ImportButton entity="catalog_products" />);
     fireEvent.click(screen.getByRole('button', { name: /importar csv/i }));
     await screen.findByRole('button', { name: /elegir archivo csv/i });
-    const rows = Array.from({ length: 5001 }, (_, index) => `P${index},S${index}`).join('\n');
-    pickFile(`title,sku\n${rows}`);
+    const rows = Array.from({ length: 5001 }, (_, index) => `P${index},p-${index},1000`).join('\n');
+    pickFile(`title,slug,price_cop\n${rows}`);
     expect(await screen.findByText(/supera las filas que permite tu plan/i)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /elegir plan/i })).toBeInTheDocument();
   });
@@ -170,7 +170,7 @@ describe('Botón Importar CSV: contactos y pedidos', () => {
     fireEvent.click(screen.getByRole('button', { name: /importar csv/i }));
     fireEvent.click(await screen.findByRole('checkbox', { name: /tiene la autorización de las personas/i }));
     pickFile(`full_name,phone\nAna Pérez,${db.contacts[0]?.phone ?? ''}`);
-    expect(await screen.findByText(/1 filas omitidas/i)).toBeInTheDocument();
+    expect(await screen.findByText(/1 fila omitida/i)).toBeInTheDocument();
     expect(screen.getByText(/ya existe un contacto con este teléfono/i)).toBeInTheDocument();
   });
 

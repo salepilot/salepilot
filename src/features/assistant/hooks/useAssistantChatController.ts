@@ -24,7 +24,7 @@ export const useAssistantChatController = (context?: { productId?: string | null
     [context, product?.id, cart?.id],
   );
 
-  const { messages, isStreaming, error, send, retry } = useAssistantChat(requestContext);
+  const { messages, isStreaming, error, send, retry, requestHandoff: handoffChat } = useAssistantChat(requestContext);
 
   const sendAndFocus = (text: string) => {
     void send(text);
@@ -45,7 +45,8 @@ export const useAssistantChatController = (context?: { productId?: string | null
 
   const requestHandoff = (text: string) => {
     analytics.track(STORE_EVENTS.assistantHandoffRequest, { source: ASSISTANT_ANALYTICS_SOURCE.assistant });
-    sendAndFocus(text);
+    void handoffChat(text);
+    inputRef.current?.focus();
   };
 
   const submit = (event: FormEvent) => {

@@ -52,7 +52,6 @@ export const BannersCarousel: React.FC<BannersCarouselProps> = ({ items, autopla
 
   return (
     <section
-      role="region"
       aria-roledescription={t('storefront.ui.carousel')}
       aria-label={t('theme.sections.imageBanner.carouselLabel')}
       className="flex flex-col gap-3"

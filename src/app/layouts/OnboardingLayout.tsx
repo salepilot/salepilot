@@ -5,9 +5,9 @@ import { Outlet, useNavigate } from 'react-router-dom';
 import { BrandLogo, Button, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { useAuth } from '@/features/auth';
-import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
+import { useRouteFocusAndTitle } from '@/shared/hooks/useRouteFocusAndTitle';
 import { AuthPageSkeleton } from '@/app/components/PageSkeletons';
-import { MAIN_CONTENT_ID } from '@/app/hooks/focus.constants';
+import { MAIN_CONTENT_ID } from '@/shared/hooks/focus.constants';
 
 interface OnboardingLayoutProps {
   children?: ReactNode;

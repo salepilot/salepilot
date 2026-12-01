@@ -94,7 +94,7 @@ export const BookingTable: React.FC<BookingTableProps> = ({ bookings, serverSort
               )}
             </TableCell>
             <TableCell className={COMPACT_COL}>
-              <span className="block capitalize">{formatWhen(booking.startsAt)}</span>
+              <span className="block">{formatWhen(booking.startsAt)}</span>
               <span className="block text-xs text-[var(--color-text-muted)]">{t(booking.participants === 1 ? 'bookings.people_one' : 'bookings.people_other', { count: booking.participants })}</span>
             </TableCell>
             <TableCell className={COMPACT_COL}>

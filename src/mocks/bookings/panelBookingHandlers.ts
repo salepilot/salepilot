@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw';
 import { z } from 'zod';
 import type { components } from '@/shared/api';
+import { ONLINE_BOOKING_PAYMENTS_AVAILABLE, isOnlineBookingPaymentMode } from '@/shared/commerce/bookingPayments.constants';
 import { db } from '../db';
 import {
   BookingError,
@@ -100,6 +101,9 @@ const TRANSITIONS: Record<BookingStatus, readonly BookingStatus[]> = {
   expired: [],
 };
 
+/** `status` admite un valor o varios repetidos (`status=a&status=b`); uno desconocido es 422, como en el API. */
+const BOOKING_STATUS_VALUES: readonly string[] = ['pending_payment', 'pending_confirmation', 'confirmed', 'completed', 'no_show', 'cancelled', 'expired'];
+const WAITLIST_STATUS_VALUES: readonly string[] = ['waiting', 'offered', 'booked', 'expired', 'cancelled'];
 const OPEN_STATUSES: readonly BookingStatus[] = ['pending_payment', 'pending_confirmation', 'confirmed'];
 
 const serviceView = (productId: string, config: BookableServiceConfig | undefined): Schemas['BookableService'] | null => {
@@ -182,10 +186,9 @@ export const panelBookingHandlers = [
     if (!product) return notFoundError('Producto');
     const unknownProfessional = body.data.professionalIds.some((id) => !state().professionals.some((professional) => professional.id === id));
     if (unknownProfessional) return validationError(['professionalIds']);
-    const requiresGateway = body.data.paymentMode === 'online' || body.data.paymentMode === 'deposit';
-    const hasGateway = db.storePayments.providers.some((provider) => provider.status === 'connected');
-    if (requiresGateway && !hasGateway) {
-      return apiError(422, 'payment_not_configured', 'La tienda no tiene un método de pago configurado para el cobro en línea.');
+    // Igual que el API: activar un servicio con cobro en línea responde 422 mientras el cobro no exista.
+    if (body.data.isEnabled && isOnlineBookingPaymentMode(body.data.paymentMode) && !ONLINE_BOOKING_PAYMENTS_AVAILABLE) {
+      return apiError(422, 'payment_not_configured', 'El cobro en línea de reservas todavía no está disponible. Usa pago en el lugar o sin cobro.');
     }
     state().services[productId] = { ...body.data, updatedAt: new Date().toISOString() };
     return HttpResponse.json(serviceView(productId, state().services[productId]));
@@ -273,6 +276,7 @@ export const panelBookingHandlers = [
     const url = new URL(request.url);
     refreshState(state(), Date.now());
     const statuses = url.searchParams.getAll('status');
+    if (statuses.some((status) => !BOOKING_STATUS_VALUES.includes(status))) return validationError(['status']);
     const from = url.searchParams.get('from');
     const to = url.searchParams.get('to');
     const q = (url.searchParams.get('q') ?? '').trim().toLowerCase();
@@ -346,6 +350,7 @@ export const panelBookingHandlers = [
     const url = new URL(request.url);
     refreshState(state(), Date.now());
     const statuses = url.searchParams.getAll('status');
+    if (statuses.some((status) => !WAITLIST_STATUS_VALUES.includes(status))) return validationError(['status']);
     const from = url.searchParams.get('from');
     const to = url.searchParams.get('to');
     const items = state()

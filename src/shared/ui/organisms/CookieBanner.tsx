@@ -29,7 +29,6 @@ export const CookieBanner: React.FC<CookieBannerProps> = ({
 
   return (
     <section
-      role="region"
       aria-labelledby={titleId}
       className={`${placement === 'fixed' ? 'fixed inset-x-0 bottom-0 z-50 shadow-xl' : ''} border-t border-[var(--color-border)] bg-[var(--color-surface)] p-4 sm:p-5`}
     >

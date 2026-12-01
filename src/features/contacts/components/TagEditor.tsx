@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, Input, Icon, IconButton } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { withRequestId } from '@/shared/api/errors';
@@ -17,6 +17,10 @@ interface RemovedTag {
 }
 
 export const TagEditor: React.FC<TagEditorProps> = ({ contact, canEdit = true }) => {
+  // Al pulsar «Agregar etiqueta» el campo nuevo toma el foco (sin `autoFocus`).
+  const focusOnMount = useCallback((node: HTMLInputElement | null) => {
+    node?.focus();
+  }, []);
   const { t } = useTranslation();
   const updateMutation = useUpdateContact();
   const [tags, setTags] = useState<string[]>(contact.tags);
@@ -173,7 +177,7 @@ export const TagEditor: React.FC<TagEditorProps> = ({ contact, canEdit = true })
               aria-label={t('contacts.tags.inputLabel')}
               maxLength={MAX_TAG_LENGTH}
               className="text-xs w-36"
-              autoFocus
+              ref={focusOnMount}
               onKeyDown={(event) => {
                 if (event.key === 'Enter') {
                   event.preventDefault();

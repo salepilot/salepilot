@@ -4,7 +4,7 @@ import { Dialog } from './Dialog';
 import { Button } from '../atoms/Button';
 import { ExternalLink, ShieldCheck, AlertCircle } from 'lucide-react';
 import { isAllowedCheckoutUrl, PLAN_ID_PREFIX, PLAN_EVENTS } from '@/shared/entitlements';
-import { apiClient, newIdempotencyKey } from '@/shared/api';
+import { ApiError, apiClient, newIdempotencyKey, serverErrorKey } from '@/shared/api';
 import { withRequestId } from '@/shared/api/errors';
 import { analytics } from '@/shared/analytics';
 import { useTranslation } from '@/shared/i18n';
@@ -48,7 +48,9 @@ export const PaymentCheckoutModal: React.FC<PaymentCheckoutModalProps> = ({ isOp
       if (!isAllowedCheckoutUrl(redirectUrl)) throw new Error(t('billing.checkout.domainError'));
       window.location.assign(redirectUrl);
     } catch (err: unknown) {
-      const message = err instanceof Error && err.message ? err.message : t('billing.checkout.sessionError');
+      // El texto de un error del servidor no se muestra crudo: solo los errores propios de este flujo traen su mensaje.
+      const key = serverErrorKey(err);
+      const message = key ? t(key) : err instanceof ApiError ? t('billing.checkout.sessionError') : err instanceof Error && err.message ? err.message : t('billing.checkout.sessionError');
       setError(withRequestId(message, err, t('errors.requestId')));
       setIsLoading(false);
     }

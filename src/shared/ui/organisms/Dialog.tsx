@@ -89,6 +89,7 @@ export const Dialog: React.FC<DialogProps> = ({
   if (!isOpen) return null;
 
   return (
+    // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions -- cerrar al pulsar el fondo es un atajo; el teclado cierra con Escape (onCancel) y con el botón de cerrar
     <dialog
       ref={dialogRef}
       aria-labelledby={title ? titleId : undefined}

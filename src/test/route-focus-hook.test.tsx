@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import { describe, it, expect } from 'vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
+import { useRouteFocusAndTitle } from '@/shared/hooks/useRouteFocusAndTitle';
 
 /** Una pantalla con título, un campo, un botón y un título que puede cambiar (como el nombre del negocio al cargar). */
 const Screen = ({ initialTitle = 'Pantalla | Negocio' }: { initialTitle?: string }) => {

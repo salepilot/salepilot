@@ -159,6 +159,17 @@ const createFixture = (
   };
 };
 
+/** Importación de catálogo: crea productos sin impuesto (como el API); quien llama ya validó y omitió los existentes. */
+export const importCatalogProducts = (inputs: readonly CatalogProductInput[]): number => {
+  for (const input of inputs) {
+    productSequence += 1;
+    const product = createFixture(input, `prod_imp_${Date.now()}_${productSequence}`);
+    taxes.set(product.id, null);
+    db.products = [product, ...db.products];
+  }
+  return inputs.length;
+};
+
 const filtersForRequest = (request: Request) =>
   filtersSchema.safeParse(Object.fromEntries(new URL(request.url).searchParams.entries()));
 
@@ -192,7 +203,7 @@ const getProductConflict = (input: CatalogProductInput, ignoredId?: string): str
     );
   });
   if (!collision) return undefined;
-  return collision.slug === input.slug ? 'product_slug_conflict' : 'product_sku_conflict';
+  return collision.slug === input.slug ? 'slug_taken' : 'sku_taken';
 };
 
 export const catalogHandlers = [
@@ -244,7 +255,7 @@ export const catalogHandlers = [
       return errorResponse(422, 'validation_failed', 'Revisa la información del producto.', 'req_catalog_create');
     }
     const conflict = getProductConflict(parsed.data);
-    if (conflict) return errorResponse(409, conflict, 'El identificador o SKU ya está en uso.', 'req_catalog_conflict');
+    if (conflict) return errorResponse(409, conflict, 'Ya existe un producto con esa dirección o ese SKU.', 'req_catalog_conflict');
     if (!hasValidTaxonomy(parsed.data)) {
       return errorResponse(422, 'invalid_taxonomy', 'La categoría o colección seleccionada no existe.', 'req_catalog_taxonomy');
     }
@@ -274,7 +285,7 @@ export const catalogHandlers = [
     const existing = db.products.find((product) => product.id === params.id && product.tenantId === MOCK_TENANT_ID);
     if (!existing) return errorResponse(404, 'not_found', 'No encontramos el producto.', 'req_catalog_not_found');
     const conflict = getProductConflict(parsed.data, existing.id);
-    if (conflict) return errorResponse(409, conflict, 'El identificador o SKU ya está en uso.', 'req_catalog_conflict');
+    if (conflict) return errorResponse(409, conflict, 'Ya existe un producto con esa dirección o ese SKU.', 'req_catalog_conflict');
     if (!hasValidTaxonomy(parsed.data)) {
       return errorResponse(422, 'invalid_taxonomy', 'La categoría o colección seleccionada no existe.', 'req_catalog_taxonomy');
     }

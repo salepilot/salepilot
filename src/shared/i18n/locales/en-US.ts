@@ -757,7 +757,6 @@ export const enUS: TranslationDictionary = {
       title: 'Requirements to publish',
       met: 'Met',
       pending: 'Pending',
-      serverManaged: 'Managed by the server; it cannot be configured in the panel yet.',
       legalData: 'Complete legal data',
       legalReview: 'Recorded legal review date',
       policies: 'Shipping, returns, warranty, and withdrawal policies',

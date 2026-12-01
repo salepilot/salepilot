@@ -8,7 +8,7 @@ import { AUTH_PATHS, PANEL_PATHS, STORE_PATHS, LEGACY_REDIRECTS } from './router
 import { AppLayout, AuthLayout, OnboardingLayout, PublicDocumentLayout } from './layouts';
 import { useAuth } from '@/features/auth';
 import { useSubscriptionRestriction } from '@/shared/entitlements';
-import { ErrorBoundary } from '@/app/errors';
+import { ErrorBoundary } from '@/shared/errors';
 import { apiEvents, loadSurfaceConfig } from '@/shared/api';
 import { MaintenancePage } from './pages/MaintenancePage';
 import { AccountNotOperationalPage } from './pages/AccountNotOperationalPage';

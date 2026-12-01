@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { components } from '@/shared/api';
 import { db } from '@/mocks/db';
+import { enableOnlineBookingPayments } from './onlineBookingFixtures';
 
 /**
  * El simulador de reservas hace lo que en producción hace el servidor: horarios, cupos, estados y avisos. Estas
@@ -47,11 +48,11 @@ const slotsOf = async (slug: string, query = '') => {
 
 const customer = (phone = '+573009998877') => ({ fullName: 'Ana Prueba', phone, email: 'ana@ejemplo.co' });
 
-const book = (slug: string, startsAt: string, extra: Json = {}, key = nextKey()) =>
+const book = (slug: string, startsAt: string, extra: Json = {}, key = nextKey(), phone?: string) =>
   call(
     'POST',
     '/store/bookings',
-    { productId: productId(slug), startsAt, participants: 1, customer: customer(), acceptedPrivacy: true, ...extra },
+    { productId: productId(slug), startsAt, participants: 1, customer: customer(phone), acceptedPrivacy: true, ...extra },
     { 'Idempotency-Key': key },
   );
 
@@ -106,6 +107,7 @@ describe('Simulador de reservas: disponibilidad', () => {
   });
 
   it('la ficha pública dice qué productos se reservan y con qué reglas', async () => {
+    enableOnlineBookingPayments();
     const detail = await call('GET', `/store/products/${SLUGS.sala}`);
     const booking = detail.body['booking'] as Schemas['StoreBookingInfo'];
     expect(booking.paymentMode).toBe('deposit');
@@ -133,6 +135,29 @@ describe('Simulador de reservas: reservar', () => {
 
     const after = await slotsOf(SLUGS.club);
     expect(after.slots.find((candidate) => candidate.startsAt === slot?.startsAt)?.remainingCapacity).toBe(4);
+  });
+
+  it('un teléfono con 5 reservas abiertas recibe 429 too_many_pending_bookings (igual que el API)', async () => {
+    // Un horario por día: la persona no choca con sus propias citas.
+    const slots = [...new Map((await slotsOf(SLUGS.club)).slots.map((slot) => [slot.startsAt.slice(0, 10), slot])).values()];
+    const phone = '+573001230099';
+    for (const slot of slots.slice(0, 5)) {
+      expect((await book(SLUGS.club, slot.startsAt, {}, nextKey(), phone)).status).toBe(201);
+    }
+    const sixth = await book(SLUGS.club, slots[5]?.startsAt ?? '', {}, nextKey(), phone);
+    expect([sixth.status, sixth.body['code']]).toEqual([429, 'too_many_pending_bookings']);
+    // Otro teléfono no queda afectado.
+    expect((await book(SLUGS.club, slots[5]?.startsAt ?? '', {}, nextKey(), '+573001230098')).status).toBe(201);
+  });
+
+  it('el filtro de estado de la agenda acepta uno o varios valores y rechaza uno desconocido', async () => {
+    const one = await call('GET', '/bookings?status=confirmed');
+    const many = await call('GET', '/bookings?status=confirmed&status=cancelled');
+    expect(one.status).toBe(200);
+    expect(many.status).toBe(200);
+    expect((many.body['items'] as unknown[]).length).toBeGreaterThanOrEqual((one.body['items'] as unknown[]).length);
+    expect((await call('GET', '/bookings?status=inventado')).status).toBe(422);
+    expect((await call('GET', '/bookings/waitlist?status=inventado')).status).toBe(422);
   });
 
   it('con la misma clave de idempotencia devuelve la reserva ya creada y no duplica', async () => {
@@ -180,6 +205,7 @@ describe('Simulador de reservas: reservar', () => {
 
 describe('Simulador de reservas: pago, depósito y cotización', () => {
   it('cotiza el depósito y el saldo sin cargos ocultos', async () => {
+    enableOnlineBookingPayments();
     const quote = await call('GET', `/store/services/${SLUGS.sala}/quote?participants=1`);
     expect(quote.body).toMatchObject({ totalCop: 380000, depositCop: 114000, balanceCop: 266000 });
     expect(Number(quote.body['depositCop']) + Number(quote.body['balanceCop'])).toBe(quote.body['totalCop']);
@@ -188,6 +214,7 @@ describe('Simulador de reservas: pago, depósito y cotización', () => {
   });
 
   it('el pago en línea retiene el cupo, devuelve la pasarela y se confirma al pagar', async () => {
+    enableOnlineBookingPayments();
     db.bookings.autoPayAfterMs = null;
     const { slots } = await slotsOf(SLUGS.taller);
     const slot = slots.find((candidate) => candidate.remainingCapacity === 8);
@@ -208,6 +235,7 @@ describe('Simulador de reservas: pago, depósito y cotización', () => {
   });
 
   it('una retención vencida libera el cupo y la reserva queda vencida', async () => {
+    enableOnlineBookingPayments();
     db.bookings.autoPayAfterMs = null;
     const { slots } = await slotsOf(SLUGS.taller);
     const slot = slots.find((candidate) => candidate.remainingCapacity === 8);
@@ -220,6 +248,7 @@ describe('Simulador de reservas: pago, depósito y cotización', () => {
   });
 
   it('con depósito paga un porcentaje en línea y el resto en el lugar', async () => {
+    enableOnlineBookingPayments();
     db.bookings.autoPayAfterMs = null;
     const { slots } = await slotsOf(SLUGS.sala);
     const created = await book(SLUGS.sala, slots[0]?.startsAt ?? '');
@@ -314,6 +343,7 @@ describe('Simulador de reservas: recurrentes', () => {
   });
 
   it('no admite recurrencia con pago en línea ni en servicios que no la permiten', async () => {
+    enableOnlineBookingPayments();
     const { slots } = await slotsOf(SLUGS.taller);
     const online = await book(SLUGS.taller, slots[0]?.startsAt ?? '', { recurrence: { frequency: 'weekly', occurrences: 2 } });
     expect(online.body['code']).toBe('recurrence_not_allowed');
@@ -456,6 +486,7 @@ describe('Simulador de reservas: panel', () => {
   });
 
   it('una reserva del panel con pago en línea nace confirmada y deja el cobro pendiente', async () => {
+    enableOnlineBookingPayments();
     const { slots } = await slotsOf(SLUGS.taller);
     const created = await call(
       'POST',
@@ -499,11 +530,7 @@ describe('Simulador de reservas: panel', () => {
     expect(deactivated.body).toMatchObject({ isActive: false });
   });
 
-  it('no permite activar pago en línea sin una pasarela conectada', async () => {
-    db.storePayments = {
-      ...db.storePayments,
-      providers: db.storePayments.providers.map((provider) => ({ ...provider, status: 'not_connected' as const })),
-    };
+  it('rechaza activar el cobro en línea con 422 payment_not_configured, aun con pasarela conectada', async () => {
     const services = (await call('GET', '/bookings/services')).body['items'] as Schemas['BookableService'][];
     const plain = services.find((service) => !service.isEnabled);
     expect(plain).toBeDefined();
@@ -518,9 +545,13 @@ describe('Simulador de reservas: panel', () => {
       professionalIds: [],
       allowsRecurrence: false,
     };
-    const saved = await call('PUT', `/bookings/services/${plain?.productId}`, base);
-    expect(saved.status).toBe(422);
-    expect(saved.body['code']).toBe('payment_not_configured');
+    for (const paymentMode of ['online', 'deposit']) {
+      const saved = await call('PUT', `/bookings/services/${plain?.productId}`, { ...base, paymentMode, depositPercent: paymentMode === 'deposit' ? 30 : null });
+      expect([saved.status, saved.body['code']]).toEqual([422, 'payment_not_configured']);
+    }
+    // Igual que el API: solo se rechaza con el servicio activo.
+    const inactive = await call('PUT', `/bookings/services/${plain?.productId}`, { ...base, isEnabled: false });
+    expect(inactive.status).toBe(200);
   });
 
   it('la disponibilidad del panel incluye todo lo público y excluye la reserva que se reprograma', async () => {

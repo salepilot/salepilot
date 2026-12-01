@@ -3,7 +3,7 @@ import { panelPath, useHistoryScrollRestoration } from '@/shared/navigation';
 import { useTranslation } from '@/shared/i18n';
 import { BrandLogo, SmartLink } from '@/shared/ui';
 import { APP_CONTAINER_CLASSES } from '@/shared/ui/responsive.constants';
-import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
+import { useRouteFocusAndTitle } from '@/shared/hooks/useRouteFocusAndTitle';
 
 /**
  * Marco público para documentos legales: marca, contenido centrado y navegación por historial.

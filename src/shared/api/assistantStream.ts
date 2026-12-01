@@ -66,6 +66,8 @@ export interface AssistantStreamRequest {
 export interface AssistantStreamHandle {
   /** Id de conversación que asigna el servidor (cabecera X-Conversation-Id), si lo informa. */
   conversationId: string | null;
+  /** Token del flujo en vivo (cabecera X-Conversation-Token). Solo en memoria: nunca en el almacenamiento. */
+  conversationToken: string | null;
   blocks: AsyncGenerator<AssistantBlock>;
 }
 
@@ -90,10 +92,16 @@ async function* readBlocks(body: ReadableStream<Uint8Array>): AsyncGenerator<Ass
   }
 }
 
+/**
+ * La tienda y el API comparten origen (`getBaseUrl` usa el origen de la página), así que la cookie `httpOnly` de la
+ * conversación viaja con `credentials: 'same-origin'` y nunca a otro dominio. Si alguna vez se separan, hay que
+ * revisar CORS, SameSite y esta opción antes de cambiarla (ver docs/decisiones.md, «Asesor de la tienda»).
+ */
 export async function openAssistantStream(request: AssistantStreamRequest): Promise<AssistantStreamHandle> {
   const token = getAccessToken();
   const init: RequestInit = {
     method: ASSISTANT_STREAM.method,
+    credentials: 'same-origin',
     headers: {
       'Content-Type': ASSISTANT_STREAM.contentType,
       Accept: ASSISTANT_STREAM.accept,
@@ -131,8 +139,35 @@ export async function openAssistantStream(request: AssistantStreamRequest): Prom
   }
 
   const conversationId = response.headers.get(ASSISTANT_STREAM.conversationHeader);
+  const conversationToken = response.headers.get(ASSISTANT_STREAM.conversationTokenHeader);
   if (!response.body) {
-    return { conversationId, blocks: (async function* () {})() };
+    return { conversationId, conversationToken, blocks: (async function* () {})() };
   }
-  return { conversationId, blocks: readBlocks(response.body) };
+  return { conversationId, conversationToken, blocks: readBlocks(response.body) };
+}
+
+export interface AssistantEventsRequest {
+  conversationId: string;
+  conversationToken: string;
+  signal?: AbortSignal;
+}
+
+/**
+ * Flujo en vivo de la conversación (`GET /store/assistant/conversations/{id}/events`): lo que responde el equipo
+ * (y el bot) después de la petición. Queda abierto hasta que el servidor lo cierra (15 min) o se aborta.
+ */
+export async function openAssistantEvents(request: AssistantEventsRequest): Promise<AsyncGenerator<AssistantBlock>> {
+  const url = `${getBaseUrl()}${ASSISTANT_STREAM.eventsPath(request.conversationId)}?conversationToken=${encodeURIComponent(request.conversationToken)}`;
+  const init: RequestInit = {
+    method: ASSISTANT_STREAM.eventsMethod,
+    credentials: 'same-origin',
+    headers: { Accept: ASSISTANT_STREAM.eventsAccept, 'X-Requested-With': ASSISTANT_STREAM.requestedWith },
+  };
+  if (request.signal) init.signal = request.signal;
+  const response = await fetch(url, init);
+  if (!response.ok) {
+    throw new ApiError(response.status, ASSISTANT_STREAM.defaultErrorCode, response.statusText, response.headers.get(ASSISTANT_STREAM.requestIdHeader) ?? '');
+  }
+  if (!response.body) return (async function* () {})();
+  return readBlocks(response.body);
 }

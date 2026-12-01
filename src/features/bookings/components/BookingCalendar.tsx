@@ -235,7 +235,7 @@ export const BookingCalendar: React.FC<BookingCalendarProps> = ({
 
             <Card className="space-y-3 p-4">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h3 className="text-sm font-bold capitalize text-[var(--color-text)]" aria-live="polite">
+                <h3 className="text-sm font-bold first-letter:uppercase text-[var(--color-text)]" aria-live="polite">
                   {formatDayLong(selectedDay)}
                 </h3>
                 <span className="text-xs text-[var(--color-text-muted)]">

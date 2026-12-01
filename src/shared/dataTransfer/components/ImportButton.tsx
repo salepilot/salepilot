@@ -174,7 +174,7 @@ export const ImportButton: React.FC<ImportButtonProps> = ({ entity, onCompleted,
 
               {job.skippedRows > 0 && (
                 <div className="mt-3">
-                  <p className="text-sm font-medium text-[var(--color-warning-text)]">{t('dataTransfer.import.skippedTitle', { count: formatNumber(job.skippedRows) })}</p>
+                  <p className="text-sm font-medium text-[var(--color-warning-text)]">{t(job.skippedRows === 1 ? 'dataTransfer.import.skippedTitle_one' : 'dataTransfer.import.skippedTitle_other', { count: formatNumber(job.skippedRows) })}</p>
                   <ul className="mt-1 max-h-32 list-disc space-y-1 overflow-auto pl-5 text-xs text-[var(--color-text-muted)]">
                     {job.warnings.map((warning) => (
                       <li key={`${warning.row}-${warning.message}`}>{t('dataTransfer.import.rowError', { row: warning.row, message: warning.message })}</li>
@@ -203,7 +203,7 @@ export const ImportButton: React.FC<ImportButtonProps> = ({ entity, onCompleted,
               {job.status === 'ready' && (
                 <div className="mt-4 flex flex-col gap-2 sm:flex-row">
                   <Button onClick={() => confirmImport.mutate({ id: job.id, idempotencyKey: idempotencyKey.current })} isLoading={confirmImport.isPending}><Icon name="Check" size="sm" />
-                    {t('dataTransfer.import.confirm', { count: formatNumber(job.validRows) })}
+                    {t(job.validRows === 1 ? 'dataTransfer.import.confirm_one' : 'dataTransfer.import.confirm_other', { count: formatNumber(job.validRows) })}
                   </Button>
                   <Button variant="outline" onClick={reset} disabled={confirmImport.isPending}><Icon name="Trash2" size="sm" />
                     {t('dataTransfer.import.discard')}
@@ -211,7 +211,7 @@ export const ImportButton: React.FC<ImportButtonProps> = ({ entity, onCompleted,
                 </div>
               )}
               {job.status === 'completed' && (
-                <p className="mt-3 text-sm text-[var(--color-success-text)]">{t('dataTransfer.import.completed', { count: formatNumber(job.appliedRows ?? job.validRows) })}</p>
+                <p className="mt-3 text-sm text-[var(--color-success-text)]">{t((job.appliedRows ?? job.validRows) === 1 ? 'dataTransfer.import.completed_one' : 'dataTransfer.import.completed_other', { count: formatNumber(job.appliedRows ?? job.validRows) })}</p>
               )}
               {confirmImport.error && (
                 <AlertBanner className="mt-3" variant="danger" title={withRequestId(t('dataTransfer.import.confirmError'), confirmImport.error, t('errors.requestId'))} />

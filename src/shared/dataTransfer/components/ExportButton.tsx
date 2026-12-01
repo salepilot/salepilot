@@ -92,7 +92,7 @@ export const ExportButton: React.FC<ExportButtonProps> = ({ entity, filters, cla
                   <TextLink href={job.downloadUrl} underline="always">
                     {t('dataTransfer.export.download')}
                   </TextLink>
-                  {job.rowCount !== null && <p className="text-xs text-[var(--color-text-muted)]">{t('dataTransfer.rows', { count: formatNumber(job.rowCount) })}</p>}
+                  {job.rowCount !== null && <p className="text-xs text-[var(--color-text-muted)]">{t(job.rowCount === 1 ? 'dataTransfer.rows_one' : 'dataTransfer.rows_other', { count: formatNumber(job.rowCount) })}</p>}
                   {job.expiresAt && <p className="text-xs text-[var(--color-text-muted)]">{t('dataTransfer.export.expiresAt', { date: formatDateTime(job.expiresAt) })}</p>}
                 </div>
               )}

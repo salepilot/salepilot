@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import type { CatalogProduct } from '@/shared/api';
-import { ApiError, withRequestId } from '@/shared/api';
+import { serverErrorKey, withRequestId } from '@/shared/api';
 import { Button, Dialog, FormField, Input, Select, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 
@@ -43,9 +43,8 @@ export const CatalogInventoryDialog = ({ product, onClose, onSave }: CatalogInve
       await onSave(values.variantId, values.delta, values.reason.trim());
       onClose();
     } catch (error) {
-      setSaveError(error instanceof ApiError
-        ? withRequestId(error.message, error, t('catalog.requestId'))
-        : t('catalog.inventoryFailed'));
+      const key = serverErrorKey(error);
+      setSaveError(withRequestId(key ? t(key) : t('catalog.inventoryFailed'), error, t('catalog.requestId')));
     }
   });
 

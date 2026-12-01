@@ -10,7 +10,6 @@ export type BookingSettingsUpdate = Schemas['BookingSettingsUpdate'];
 export type ProfessionalUpdate = Schemas['BookingProfessionalUpdate'];
 export type ServiceUpdate = Schemas['BookableServiceUpdate'];
 export type BookableServiceRow = Schemas['BookableService'];
-export type StorePaymentSettings = Schemas['StorePaymentSettings'];
 
 const SERVICES_LIMIT = 100;
 
@@ -56,17 +55,6 @@ export const useAllServices = () =>
       return required(data).items;
     },
     staleTime: 30_000,
-  });
-
-/** Estado de pagos de la tienda: solo con una pasarela conectada se puede cobrar en línea o pedir depósito. */
-export const useStorePaymentStatus = () =>
-  useQuery<StorePaymentSettings, Error>({
-    queryKey: agendaKeys.storePayments,
-    queryFn: async () => {
-      const { data } = await apiClient.GET('/store-settings/payments');
-      return required(data);
-    },
-    staleTime: 60_000,
   });
 
 export const useSaveService = () => {

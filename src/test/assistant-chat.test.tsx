@@ -9,6 +9,7 @@ import { db } from '@/mocks/db';
 import { parseSseBuffer } from '@/shared/api';
 import { analytics } from '@/shared/analytics';
 import { AssistantChat } from '@/features/assistant/components/AssistantChat';
+import { emitAssistantEvent } from '@/mocks/storeHandlers';
 
 const renderChat = () => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -155,6 +156,62 @@ describe('Component: AssistantChat', () => {
     await ask('hola');
     expect(await screen.findByText(/no pudimos contactar al asistente/i)).toBeInTheDocument();
     expect(screen.getByText(/req_assist_5/)).toBeInTheDocument();
+  });
+
+  it('sends the product and cart in context and keeps the cookie on the same origin', async () => {
+    const seen: { body?: Record<string, unknown>; credentials?: string } = {};
+    server.use(
+      http.post('/api/v1/store/assistant/messages', async ({ request }) => {
+        seen.body = (await request.clone().json()) as Record<string, unknown>;
+        seen.credentials = request.credentials;
+        return new HttpResponse('data: {"type":"AssistantTextBlock","text":"Listo"}\n\ndata: [DONE]\n\n', {
+          headers: { 'Content-Type': 'text/event-stream', 'X-Conversation-Id': 'conv_ctx_1', 'X-Conversation-Token': 'ctok_conv_ctx_1' },
+        });
+      }),
+    );
+    renderChat();
+    await ask('hola');
+    await screen.findByText('Listo');
+    expect(seen.body).toMatchObject({ text: 'hola', context: { productId: null, cartId: null } });
+    expect(seen.credentials).toBe('same-origin');
+  });
+
+  it('shows what the team writes through the live stream, without repeating the bot reply, and keeps the token in memory only', async () => {
+    renderChat();
+    await ask('hola');
+    await screen.findByText(/qué estás buscando/i);
+    const conversationId = (sessionStorage.getItem('assistant-conversation') ?? '').split('|')[0] ?? '';
+    expect(conversationId).toMatch(/^conv_store_/);
+    const botText = screen.getAllByText(/qué estás buscando/i)[0]?.textContent ?? '';
+    const botReplies = screen.getAllByText(/qué estás buscando/i).length;
+
+    // Primero una respuesta del equipo (el flujo en vivo ya está conectado cuando llega).
+    await waitFor(() => {
+      emitAssistantEvent(conversationId, { type: 'AssistantTextBlock', text: 'Soy Laura, del equipo. Te ayudo con tu pedido.' });
+      expect(screen.getAllByText(/soy laura, del equipo/i).length).toBeGreaterThan(0);
+    });
+    // El flujo en vivo repite lo que el bot ya respondió en la petición: no se duplica.
+    emitAssistantEvent(conversationId, { type: 'AssistantTextBlock', text: botText });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.getAllByText(/qué estás buscando/i)).toHaveLength(botReplies);
+    expect(JSON.stringify({ ...sessionStorage })).not.toContain('ctok_');
+    expect(JSON.stringify({ ...localStorage })).not.toContain('ctok_');
+  });
+
+  it('asks for a person with the handoff endpoint once the conversation exists', async () => {
+    let reason: unknown = 'sin llamar';
+    server.use(
+      http.post('/api/v1/store/assistant/handoff', async ({ request }) => {
+        reason = ((await request.json()) as { reason?: string | null }).reason;
+        return HttpResponse.json({ status: 'waiting_agent' });
+      }),
+    );
+    renderChat();
+    await ask('hola');
+    await screen.findByText(/qué estás buscando/i);
+    fireEvent.click(screen.getAllByRole('button', { name: /^hablar con un asesor$/i }).at(-1) as HTMLElement);
+    expect(await screen.findByText(/avisamos al equipo/i)).toBeInTheDocument();
+    expect(reason).toBe('Quiero hablar con un asesor');
   });
 
   it('keeps only an opaque conversation id with an expiry in session storage', async () => {

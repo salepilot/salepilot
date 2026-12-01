@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { QueryClient, QueryClientProvider, useMutation } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import { MemoryRouter } from 'react-router-dom';
-import { db } from '@/mocks/db';
+import { createSampleStoreExtensions, db } from '@/mocks/db';
 import { server } from '@/mocks/server';
 import { AppearanceEditorPage, StoreSettingsPage } from '@/features/store-settings';
 import { ExtensionSlot, EXTENSION_MAX_HEIGHT, EXTENSION_MIN_HEIGHT, isSafeExtensionSource } from '@/features/storefront/components/ExtensionSlot';
@@ -339,6 +339,7 @@ describe('Sugerencias de estilo con IA', () => {
 describe('Extensiones', () => {
   beforeEach(() => {
     db.reset();
+    db.storeExtensions = createSampleStoreExtensions();
     currentRole = 'owner';
     consentStore.save({ preferences: false, analytics: false, marketing: true });
   });

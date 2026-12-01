@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { Dialog, Button, FormField, Input, Icon } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { withRequestId } from '@/shared/api/errors';
@@ -14,6 +14,10 @@ interface DeleteContactDataDialogProps {
 }
 
 export const DeleteContactDataDialog: React.FC<DeleteContactDataDialogProps> = ({ contact, isOpen, onClose, onDeleted }) => {
+  // El campo de confirmación recibe el foco al abrirse el diálogo (sin `autoFocus`, que no avisa a quien usa lector de pantalla).
+  const focusOnMount = useCallback((node: HTMLInputElement | null) => {
+    node?.focus();
+  }, []);
   const { t } = useTranslation();
   const eraseMutation = useEraseContactData();
   const [step, setStep] = useState<1 | 2>(1);
@@ -99,7 +103,7 @@ export const DeleteContactDataDialog: React.FC<DeleteContactDataDialogProps> = (
                 onChange={(event) => setConfirmationInput(event.target.value)}
                 placeholder={t('contacts.erasure.placeholder')}
                 autoComplete="off"
-                autoFocus
+                ref={focusOnMount}
               />
             </FormField>
 

@@ -4,7 +4,7 @@ import { db } from '@/mocks/db';
 import { resetDevState, updateDevState } from '@/mocks/devState';
 import { contactsCsvTemplate, ordersCsvTemplate } from '@/shared/dataTransfer';
 
-const csvFile = (rows: string[]) => ['title,sku', ...rows].join('\n');
+const csvFile = (rows: string[]) => ['title,slug,price_cop', ...rows].join('\n');
 
 /** jsdom y el fetch de Node no comparten FormData: el multipart se arma a mano con su límite. */
 const createImport = async (csv: string, options: { entity?: string; authorizationConfirmed?: boolean } = {}) => {
@@ -45,7 +45,7 @@ describe('Exportaciones e importaciones (mocks del contrato)', () => {
     });
     expect(response.status).toBe(202);
     expect(data?.status).toBe('ready');
-    expect(data?.downloadUrl).toContain('.csv');
+    expect(data?.downloadUrl).toContain('/downloads/transfers/');
     expect(data?.expiresAt).toBeTruthy();
     const history = await apiClient.GET('/exports');
     expect(history.data?.items).toHaveLength(1);
@@ -59,7 +59,7 @@ describe('Exportaciones e importaciones (mocks del contrato)', () => {
   });
 
   it('valida en seco, no aplica nada y solo aplica al confirmar', async () => {
-    const created = await createImport(csvFile(['Bolso,SKU-1', 'Cinturón,SKU-2']));
+    const created = await createImport(csvFile(['Bolso,bolso-importado,50000', 'Cinturón,cinturon-importado,30000']));
     expect(created.response.status).toBe(202);
     expect(created.data).toMatchObject({ status: 'ready', totalRows: 2, validRows: 2, invalidRows: 0, appliedRows: null });
 
@@ -68,17 +68,36 @@ describe('Exportaciones e importaciones (mocks del contrato)', () => {
     await expect(confirmImport(created.data?.id, 'imp-key-1')).rejects.toMatchObject({ status: 409 });
   });
 
-  it('marca las filas con error y no deja confirmar un archivo inválido', async () => {
-    const created = await createImport(csvFile(['Bolso,SKU-1', 'sin-columnas']));
+  it('el catálogo solo crea productos: omite los existentes con un aviso y no los modifica', async () => {
+    const existing = db.products[0];
+    expect(existing).toBeDefined();
+    const before = db.products.length;
+    const created = await createImport(csvFile([`Nombre nuevo,${existing?.slug ?? ''},1000`, 'Bolso,bolso-importado,50000']));
+    expect(created.data).toMatchObject({ status: 'ready', validRows: 1, skippedRows: 1, invalidRows: 0 });
+    expect(created.data?.warnings?.[0]?.message).toContain('ya existe');
+
+    await confirmImport(created.data?.id, 'imp-key-skip');
+    expect(db.products).toHaveLength(before + 1);
+    expect(db.products.find((product) => product.slug === existing?.slug)?.name).toBe(existing?.name);
+    expect(db.products.find((product) => product.slug === 'bolso-importado')?.status).toBe('draft');
+  });
+
+  it('un producto activo no se importa sin IVA definido: se rechaza la fila', async () => {
+    const created = await createImport(['title,slug,price_cop,status', 'Bolso,bolso-activo,50000,active'].join('\n'));
     expect(created.data).toMatchObject({ status: 'invalid', invalidRows: 1 });
-    expect(created.data?.errors).toEqual([{ row: 3, message: 'Faltan columnas.' }]);
-    expect(created.data?.errorReportUrl).toContain('errores.csv');
+  });
+
+  it('marca las filas con error y no deja confirmar un archivo inválido', async () => {
+    const created = await createImport(csvFile(['Bolso,bolso-importado,50000', 'Cinturón,cinturon-importado,3.5']));
+    expect(created.data).toMatchObject({ status: 'invalid', invalidRows: 1 });
+    expect(created.data?.errors).toEqual([{ row: 3, message: 'El precio debe ser un entero en pesos, sin decimales.' }]);
+    expect(created.data?.errorReportUrl).toContain('/downloads/transfers/');
     await expect(confirmImport(created.data?.id, 'imp-key-2')).rejects.toBeInstanceOf(ApiError);
   });
 
   it('rechaza archivos que superan el límite de filas del plan', async () => {
     db.billingEntitlements = { ...db.billingEntitlements, limits: { ...db.billingEntitlements.limits, import_rows_per_job: 5000 } };
-    const rows = Array.from({ length: 5001 }, (_, index) => `Producto ${index},SKU-${index}`);
+    const rows = Array.from({ length: 5001 }, (_, index) => `Producto ${index},producto-${index},1000`);
     const created = await createImport(csvFile(rows));
     expect(created.response.status).toBe(402);
     expect(created.data).toMatchObject({ code: 'plan_limit_reached' });

@@ -107,6 +107,7 @@ export const AppearanceDeviceControl: React.FC<{
 
   return (
     <div className="flex items-center gap-2">
+      {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- el foco lo llevan los radios (tabindex móvil); el contenedor solo recibe las flechas que suben de ellos */}
       <div
         ref={groupRef}
         role="radiogroup"

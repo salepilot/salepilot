@@ -19,6 +19,26 @@ import { apiError, calendarDate, customerSchema, guarded, isoInstant, notFoundEr
 import type { BookingRecord, BookingState, WaitlistRecord } from './state';
 import { DAY_MS, dateKeyStart, toBogotaIso } from './time';
 
+/** Topes por teléfono del API (`BOOKING_LIMITS`): reservas abiertas a futuro y entradas activas en la lista de espera. */
+const OPEN_PER_PHONE = 5;
+const WAITLIST_PER_PHONE = 5;
+const OPEN_BOOKING_STATUSES: readonly BookingRecord['status'][] = ['pending_payment', 'pending_confirmation', 'confirmed'];
+
+const tooManyPending = (): BookingError =>
+  new BookingError(429, 'too_many_pending_bookings', 'Ya tienes varias reservas activas en este negocio. Escríbele antes de hacer otra.');
+
+const assertOpenBookingsLimit = (current: BookingState, phone: string, now: number): void => {
+  const open = current.bookings.filter(
+    (record) => record.contactPhone === phone && OPEN_BOOKING_STATUSES.includes(record.status) && Date.parse(record.startsAt) > now,
+  ).length;
+  if (open >= OPEN_PER_PHONE) throw tooManyPending();
+};
+
+const assertWaitlistLimit = (current: BookingState, phone: string): void => {
+  const active = current.waitlist.filter((entry) => entry.contactPhone === phone && (entry.status === 'waiting' || entry.status === 'offered')).length;
+  if (active >= WAITLIST_PER_PHONE) throw tooManyPending();
+};
+
 const MAX_RANGE_DAYS = 31;
 const PREFIX = '/api/v1/store';
 
@@ -190,6 +210,7 @@ export const storeBookingHandlers = [
       if (replay) return HttpResponse.json(storeCreatedOf(state(), replay, now), { status: 200 });
 
       const { data } = body;
+      assertOpenBookingsLimit(state(), data.customer.phone, now);
       const contactId = ensureContact(state(), data.customer);
       const conversationId = knownConversation(data.conversationId, contactId);
       const result = createBookings(
@@ -300,6 +321,7 @@ export const storeBookingHandlers = [
         if (existing) return HttpResponse.json({ entry: toStoreWaitlist(state(), existing), waitlistAccessToken: existing.accessToken }, { status: 200 });
       }
       const { data } = body;
+      assertWaitlistLimit(state(), data.customer.phone);
       const contactId = ensureContact(state(), data.customer);
       const entry = joinWaitlist(
         state(),
