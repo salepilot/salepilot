@@ -3,10 +3,13 @@ import { conversationConflict, forbidden, notFound, outsideWindow, validationFai
 import { DeliveryError } from '../../../shared/delivery.js';
 import { newId } from '../../../shared/ids.js';
 import { INBOUND_MEDIA_MAX_BYTES, detectInboundMedia, type MediaKind } from '../../../shared/media.js';
-import { MEDIA_URL_SECONDS, MESSAGE_TEXT_MAX, ORDER_ORIGIN_WINDOW_DAYS, previewOf, responseDueAt, windowEndsAt } from '../domain/rules.js';
+import { applyHandoff, takeoverFields } from './handoff.js';
+import { MEDIA_URL_SECONDS, MESSAGE_TEXT_MAX, ORDER_ORIGIN_WINDOW_DAYS, originReasonOf, previewOf, requestedReasonOf, responseDueAt, windowEndsAt } from '../domain/rules.js';
 import type { ConversationChannel, ConversationRecord, ConversationStatus, MessageRecord, MessageType } from '../domain/types.js';
 import type {
+  BotDispatch,
   BotState,
+  CallbackStore,
   Clock,
   ContactResolver,
   ConversationStore,
@@ -14,6 +17,7 @@ import type {
   MediaVault,
   OutboundSender,
   TeamDirectory,
+  TeamHours,
   WriteGate,
 } from './ports.js';
 
@@ -22,6 +26,10 @@ export interface ConversationDeps {
   team: TeamDirectory;
   contacts: ContactResolver;
   bot: BotState;
+  /** Pone al bot a responder lo que el cliente acaba de escribir (en segundo plano). */
+  botDispatch: BotDispatch;
+  callbacks: CallbackStore;
+  teamHours: TeamHours;
   media: MediaVault;
   sender: OutboundSender;
   events: EventPublisher;
@@ -58,11 +66,13 @@ export const toConversationView = (record: ConversationRecord): ConversationView
   lastMessageAt: record.lastMessageAt.toISOString(),
   lastMessagePreview: record.lastMessagePreview,
   lastMessageDirection: record.lastMessageDirection,
-  handoffReason: null,
-  handoffDeferred: false,
-  callbackAvailable: false,
-  callbackRequestedAt: null,
-  callbackPreferredAt: null,
+  handoffReason: requestedReasonOf(record.handoffReason),
+  handoffOrigin: originReasonOf(record.handoffReason),
+  handoffDeferred: record.handoffDeferred,
+  // Ofrecida al diferir el traspaso y todavía sin agendar: una vez agendada, el panel muestra `callbackRequestedAt`.
+  callbackAvailable: record.handoffDeferred && record.callbackOffered && record.callbackRequestedAt === null && record.status !== 'closed',
+  callbackRequestedAt: record.callbackRequestedAt ? record.callbackRequestedAt.toISOString() : null,
+  callbackPreferredAt: record.callbackPreferredAt ? record.callbackPreferredAt.toISOString() : null,
   whatsappWindowEndsAt: record.whatsappWindowEndsAt ? record.whatsappWindowEndsAt.toISOString() : null,
   responseDueAt: responseDueAt(record)?.toISOString() ?? null,
   tags: record.tags,
@@ -79,6 +89,7 @@ export const toMessageView = (record: MessageRecord): MessageView => ({
   mediaUrl: null,
   deliveryStatus: record.deliveryStatus,
   failureCode: record.failureCode,
+  ...(record.author === 'bot' ? { sources: record.sources ?? [], confidence: record.confidence ?? null } : {}),
   createdAt: record.createdAt.toISOString(),
 });
 
@@ -169,7 +180,7 @@ export const takeConversation = async (deps: ConversationDeps, actor: Actor, id:
     actor.tenantId,
     id,
     { statuses: ['bot_active', 'waiting_agent'], assigneeId: null },
-    { status: 'agent_active', assigneeId: actor.userId, unreadCount: 0 },
+    { status: 'agent_active', assigneeId: actor.userId, unreadCount: 0, ...takeoverFields(current, deps.clock.now()) },
     deps.clock.now(),
   );
   if (result === 'missing') throw notFound();
@@ -186,7 +197,7 @@ export const assignConversation = async (
   input: { assigneeId: string | null },
 ): Promise<ConversationView> => {
   await deps.gate.requireWritable(actor.tenantId);
-  await requireConversation(deps, actor.tenantId, id);
+  const before = await requireConversation(deps, actor.tenantId, id);
   if (input.assigneeId !== null && !(await deps.team.canHandle(actor.tenantId, input.assigneeId))) {
     throw validationFailed([{ field: 'assigneeId', error: 'Elige a una persona activa del equipo que pueda atender conversaciones.' }]);
   }
@@ -194,7 +205,10 @@ export const assignConversation = async (
     actor.tenantId,
     id,
     { statuses: ['bot_active', 'waiting_agent', 'agent_active'], assigneeId: 'any' },
-    input.assigneeId === null ? { status: 'waiting_agent', assigneeId: null } : { status: 'agent_active', assigneeId: input.assigneeId },
+    {
+      ...(input.assigneeId === null ? { status: 'waiting_agent' as const, assigneeId: null } : { status: 'agent_active' as const, assigneeId: input.assigneeId }),
+      ...takeoverFields(before, deps.clock.now()),
+    },
     deps.clock.now(),
   );
   if (result === 'missing') throw notFound();
@@ -213,7 +227,7 @@ export const releaseConversation = async (deps: ConversationDeps, actor: Actor, 
     actor.tenantId,
     id,
     { statuses: ['waiting_agent', 'agent_active'], assigneeId: 'any' },
-    { status: botActive ? 'bot_active' : 'waiting_agent', assigneeId: null, ...(botActive ? { awaitingReplySince: null } : {}) },
+    { status: botActive ? 'bot_active' : 'waiting_agent', assigneeId: null, ...(botActive ? { awaitingReplySince: null, botUnanswered: 0 } : {}) },
     deps.clock.now(),
   );
   if (result === 'missing') throw notFound();
@@ -273,7 +287,7 @@ export const sendMessage = async (
       actor.tenantId,
       id,
       { statuses: ['bot_active', 'waiting_agent'], assigneeId: null },
-      { status: 'agent_active', assigneeId: actor.userId },
+      { status: 'agent_active', assigneeId: actor.userId, ...takeoverFields(conversation, now) },
       now,
     );
     if (taken === 'missing') throw notFound();
@@ -355,15 +369,50 @@ export interface InboundResult {
 }
 
 /**
+ * Efectos de un mensaje del cliente ya guardado: bandeja, avisos y quién responde. Ocurren una sola vez por mensaje, así
+ * que un reintento puede llamarla de nuevo sin duplicar nada.
+ */
+const applyInbound = async (deps: ConversationDeps, conversation: ConversationRecord, message: MessageRecord): Promise<void> => {
+  const { tenantId } = conversation;
+  const waitingForPerson = conversation.status !== 'bot_active';
+  const updated = await deps.store.touch(tenantId, conversation.id, {
+    message,
+    preview: previewOf(message.content),
+    unread: 1,
+    awaitingReplySince: waitingForPerson ? (conversation.awaitingReplySince ?? message.createdAt) : null,
+    windowEndsAt: windowEndsAt(conversation.channel, message.createdAt) ?? 'keep',
+  });
+  if (updated === 'duplicate' || updated === 'missing') return;
+  deps.events.publish({ type: 'message.created', tenantId, data: { conversationId: conversation.id, messageId: message.id } });
+  announce(deps, tenantId, conversation.id);
+  if (updated.status === 'bot_active') {
+    // El mensaje ya está guardado: el bot responde en segundo plano y, si no puede, una persona lo atiende.
+    deps.botDispatch.inbound(tenantId, conversation.id);
+    return;
+  }
+  if (updated.inboundSeq !== 1) return;
+  // Conversación nueva con el bot en pausa o sin modelo: nace en la cola del equipo con el motivo registrado.
+  const botMode = await deps.bot.mode(tenantId);
+  if (botMode !== 'active') {
+    await applyHandoff(deps, updated, { reason: botMode === 'paused' ? 'bot_paused' : 'ai_unavailable', deferred: false, callbackOffered: false, notice: botMode === 'paused' ? 'bot_paused' : null });
+  }
+};
+
+/**
  * Guarda un mensaje del cliente. Ningún mensaje se pierde: no exige plan vigente (con la prueba vencida la
  * conversación igual queda visible). Idempotente por `providerMessageId`. Un mensaje a una conversación cerrada abre otra.
  */
 export const receiveInbound = async (deps: ConversationDeps, tenantId: string, input: InboundInput): Promise<InboundResult> => {
-  if (await deps.store.hasProviderMessage(tenantId, input.providerMessageId)) {
+  const known = await deps.store.findProviderMessage(tenantId, input.providerMessageId);
+  if (known) {
+    // Reintento del proveedor. Si el intento anterior se cortó tras guardar el mensaje, aquí se completan sus efectos.
+    const owner = await deps.store.find(tenantId, known.conversationId);
+    if (owner) await applyInbound(deps, owner, known);
     return { conversationId: null, messageId: null, duplicate: true };
   }
   const contact = await deps.contacts.findOrCreate(tenantId, { fullName: input.name, phone: input.phone, channel: input.channel, ...(input.resolveName ? { resolveName: input.resolveName } : {}) });
-  const botActive = await deps.bot.isActive(tenantId);
+  // `active`: responde el bot. `paused` o `unavailable` (sin modelo): la conversación nace en la cola del equipo con el motivo registrado.
+  const botMode = await deps.bot.mode(tenantId);
   const text = input.text.slice(0, MESSAGE_TEXT_MAX);
 
   let conversation = await deps.store.findOpen(tenantId, contact.id, input.channel, input.channelId ?? null);
@@ -377,7 +426,7 @@ export const receiveInbound = async (deps: ConversationDeps, tenantId: string, i
       searchText: normalizeSearch(`${contact.fullName} ${contact.phone}`),
       channel: input.channel,
       channelId: input.channelId ?? null,
-      status: botActive ? 'bot_active' : 'waiting_agent',
+      status: botMode === 'active' ? 'bot_active' : 'waiting_agent',
       assigneeId: null,
       unreadCount: 0,
       lastMessageAt: input.receivedAt,
@@ -386,10 +435,26 @@ export const receiveInbound = async (deps: ConversationDeps, tenantId: string, i
       awaitingReplySince: null,
       whatsappWindowEndsAt: null,
       tags: [],
+      handoffReason: null,
+      handoffRequestedAt: null,
+      handoffDeferred: false,
+      callbackOffered: false,
+      callbackRequestedAt: null,
+      callbackPreferredAt: null,
+      botUnanswered: 0,
+      botLockedAt: null,
+      inboundSeq: 0,
+      botSeenSeq: 0,
+      botPending: false,
       createdAt: input.receivedAt,
       updatedAt: input.receivedAt,
     };
-    await deps.store.insert(conversation);
+    if ((await deps.store.insert(conversation)) === 'exists') {
+      // Otro primer mensaje de la misma persona la abrió a la vez: este entra en esa.
+      const winner = await deps.store.findOpen(tenantId, contact.id, input.channel, input.channelId ?? null);
+      if (!winner) throw notFound();
+      conversation = winner;
+    }
   }
 
   const stored = input.attachment ? await storeAttachment(deps, tenantId, input.attachment) : null;
@@ -412,16 +477,7 @@ export const receiveInbound = async (deps: ConversationDeps, tenantId: string, i
     if (stored) await deps.media.remove(stored.key).catch(() => undefined);
     return { conversationId: conversation.id, messageId: null, duplicate: true };
   }
-  const waitingForPerson = conversation.status !== 'bot_active';
-  await deps.store.touch(tenantId, conversation.id, {
-    message,
-    preview: previewOf(text),
-    unread: 1,
-    awaitingReplySince: waitingForPerson ? (conversation.awaitingReplySince ?? input.receivedAt) : null,
-    windowEndsAt: windowEndsAt(input.channel, input.receivedAt) ?? 'keep',
-  });
-  deps.events.publish({ type: 'message.created', tenantId, data: { conversationId: conversation.id, messageId: message.id } });
-  announce(deps, tenantId, conversation.id);
+  await applyInbound(deps, conversation, message);
   return { conversationId: conversation.id, messageId: message.id, duplicate: false };
 };
 
@@ -455,6 +511,16 @@ export const applyReadReceipt = async (
   const changed = await deps.store.markReadThrough(tenantId, { channel: receipt.channel, channelId: receipt.channelId, contactPhone: receipt.contactPhone }, upTo);
   for (const conversationId of changed) announce(deps, tenantId, conversationId);
   return changed.length;
+};
+
+/** Supresión de datos de un contacto en sus conversaciones. Repetirla es inofensivo. */
+export const anonymizeContactConversations = async (deps: ConversationDeps, tenantId: string, contactId: string): Promise<void> => {
+  const { conversationIds, mediaKeys } = await deps.store.anonymizeContact(tenantId, contactId);
+  if (conversationIds.length === 0) return;
+  await deps.callbacks.anonymize(tenantId, conversationIds);
+  // Un archivo que no se pueda retirar ahora queda sin referencia: el trabajo de caducidad de adjuntos lo recoge.
+  for (const key of mediaKeys) await deps.media.remove(key).catch(() => undefined);
+  for (const conversationId of conversationIds) announce(deps, tenantId, conversationId);
 };
 
 /**

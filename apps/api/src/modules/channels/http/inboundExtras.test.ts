@@ -62,7 +62,8 @@ describe('canales: adjuntos entrantes, nombre de perfil, marca de lectura y pedi
     entry: [{ id: pageId, time: 1, messaging: [{ sender: { id: sender }, recipient: { id: pageId }, timestamp: h.clock.now().getTime(), read }] }],
   });
 
-  const messagesOf = (t: TestTenant) => h.mongo.db.collection('messages').find({ tenantId: t.tenantId }).sort({ createdAt: 1, _id: 1 }).toArray();
+  // Sin el aviso `bot_paused` del sistema: estos tenants no activaron el bot, así que cada conversación nueva lo trae (B16).
+  const messagesOf = (t: TestTenant) => h.mongo.db.collection('messages').find({ tenantId: t.tenantId, type: { $ne: 'bot_paused' } }).sort({ createdAt: 1, _id: 1 }).toArray();
   const conversationsOf = (t: TestTenant) => h.mongo.db.collection('conversations').find({ tenantId: t.tenantId }).sort({ createdAt: 1 }).toArray();
   const mediaKeysOf = (t: TestTenant): string[] => h.files.keys().filter((key) => key.startsWith(`${t.tenantId}/media/`));
   const mediaCalls = (): number => h.meta.calls.filter((call) => call.path.startsWith('/mediafiles/')).length;

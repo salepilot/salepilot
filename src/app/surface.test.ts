@@ -36,11 +36,13 @@ describe('resolveSurface', () => {
     expect(resolveSurface('localhost:3000', undefined, AUTH_ROUTE.terms)).toBe('marketing');
     expect(resolveSurface('localhost:3000', undefined, `${AUTH_ROUTE.terms}/`)).toBe('marketing');
     expect(resolveSurface('salepilot.co', undefined, AUTH_ROUTE.privacy)).toBe('marketing');
+    expect(resolveSurface('app.salepilot.co', undefined, AUTH_ROUTE.legal)).toBe('marketing');
   });
 
   it('never serves the SaaS legal documents on a store host', () => {
     expect(resolveSurface('mitienda.salepilot.co', undefined, AUTH_ROUTE.terms)).toBe('store');
     expect(resolveSurface('mitienda.salepilot.co', undefined, AUTH_ROUTE.privacy)).toBe('store');
+    expect(resolveSurface('mitienda.salepilot.co', undefined, AUTH_ROUTE.legal)).toBe('store');
   });
 
   it('defaults unrecognized hosts to panel and never store', () => {

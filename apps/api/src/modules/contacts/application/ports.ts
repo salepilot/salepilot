@@ -21,8 +21,6 @@ export interface ContactStore {
   findByPhone(tenantId: string, phone: string): Promise<ContactRecord | null>;
   list(tenantId: string, query: { text?: string; limit: number; cursor?: string }): Promise<ContactPage>;
   update(tenantId: string, id: string, changes: { tags?: string[]; notes?: string | null }): Promise<ContactRecord | null>;
-  /** Completa el correo solo si estaba vacío (una compra no pisa lo que ya había). */
-  fillEmail(tenantId: string, id: string, email: string): Promise<void>;
   /** Escribe los totales derivados (recalculados por quien los calcula, nunca incrementados). */
   setTotals(tenantId: string, id: string, totals: { count: number; spentCop: number }): Promise<void>;
   /** Borra los datos personales y libera el teléfono. */
@@ -31,6 +29,11 @@ export interface ContactStore {
 
 /** Los pedidos conservan una copia del nombre y el teléfono: al suprimir un contacto también se anonimizan. */
 export interface OrderAnonymizer {
+  anonymizeContact(tenantId: string, contactId: string): Promise<void>;
+}
+
+/** Lo mismo con sus conversaciones, mensajes, adjuntos y devoluciones de llamada. */
+export interface ConversationAnonymizer {
   anonymizeContact(tenantId: string, contactId: string): Promise<void>;
 }
 

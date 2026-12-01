@@ -3,7 +3,13 @@ import type { TranslationKey } from '@/shared/i18n/types';
 
 const CODE_MESSAGES: Record<string, TranslationKey> = {
   stock_exhausted: 'storefront.checkout.codeStockExhausted',
+  out_of_stock: 'storefront.checkout.codeStockExhausted',
+  insufficient_stock: 'storefront.checkout.codeStockExhausted',
+  product_unavailable: 'storefront.checkout.codeStockExhausted',
+  too_many_pending_orders: 'storefront.checkout.codeTooManyPending',
+  rate_limit_exceeded: 'storefront.checkout.codeRateLimited',
   price_changed: 'storefront.checkout.codePriceChanged',
+  shipping_changed: 'storefront.checkout.codeShippingChanged',
   no_coverage: 'storefront.checkout.codeNoCoverage',
   payment_rejected: 'storefront.checkout.codePaymentRejected',
   gateway_timeout: 'storefront.checkout.codeGatewayTimeout',
@@ -22,6 +28,7 @@ export const checkoutErrorKey = (error: unknown): TranslationKey => {
   return 'storefront.checkout.initErrorDesc';
 };
 
+const CART_CONFLICT_CODES: ReadonlySet<string> = new Set(['stock_exhausted', 'out_of_stock', 'insufficient_stock', 'product_unavailable', 'price_changed']);
+
 /** Errores que se arreglan volviendo al carrito (stock o precio cambiado). */
-export const isCartConflict = (error: unknown): boolean =>
-  error instanceof ApiError && (error.code === 'stock_exhausted' || error.code === 'price_changed');
+export const isCartConflict = (error: unknown): boolean => error instanceof ApiError && CART_CONFLICT_CODES.has(error.code);

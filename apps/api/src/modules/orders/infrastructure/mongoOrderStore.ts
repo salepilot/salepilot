@@ -1,7 +1,7 @@
 import { MongoServerError, type Collection, type Db, type Filter } from 'mongodb';
 import type { OrderStore } from '../application/ports.js';
-import { countsForTotals, spentOf } from '../domain/rules.js';
-import type { OrderFilter, OrderRecord } from '../domain/types.js';
+import { ORDER_LIMITS, UNPAID_PAYMENT_STATUSES, countsForTotals, spentOf } from '../domain/rules.js';
+import { PAYMENT_METHOD_KINDS, type OrderFilter, type OrderRecord } from '../domain/types.js';
 
 interface OrderDoc extends OrderRecord {
   _id: string;
@@ -20,6 +20,8 @@ export const ensureOrderIndexes = async (db: Db): Promise<void> => {
   await orders.createIndex({ tenantId: 1, createdAt: -1, _id: -1 });
   await orders.createIndex({ tenantId: 1, contactId: 1, createdAt: -1 });
   await orders.createIndex({ tenantId: 1, orderStatus: 1, createdAt: -1 });
+  // Excepción documentada: el trabajo de pedidos sin pago recorre todos los negocios; el filtro parcial lo mantiene pequeño.
+  await orders.createIndex({ createdAt: 1 }, { partialFilterExpression: { orderStatus: 'pending_confirmation' } });
 };
 
 const normalize = (value: string): string =>
@@ -36,7 +38,7 @@ const toRecord = (doc: OrderDoc): OrderRecord => {
   void _unusedId;
   void _unusedSearch;
   // Los pedidos anteriores a B13 no traen la referencia de pago.
-  return { ...record, paymentReference: record.paymentReference ?? null, refundedCop: record.refundedCop ?? 0 };
+  return { ...record, paymentReference: record.paymentReference ?? null, refundedCop: record.refundedCop ?? 0, shipment: record.shipment ?? null, invoice: record.invoice ?? null };
 };
 
 const encodeCursor = (at: Date, id: string): string => Buffer.from(JSON.stringify({ at: at.toISOString(), id })).toString('base64url');
@@ -121,6 +123,24 @@ export const createMongoOrderStore = (db: Db): OrderStore => {
       return doc ? toRecord(doc) : null;
     },
 
+    setShipment: async (tenantId, id, shipment, statuses) => {
+      const doc = await orders.findOneAndUpdate(
+        { _id: id, tenantId, orderStatus: { $in: [...statuses] }, $or: [{ shipment: null }, { shipment: { $exists: false } }] },
+        { $set: { shipment } },
+        { returnDocument: 'after' },
+      );
+      return doc ? toRecord(doc) : null;
+    },
+
+    setInvoice: async (tenantId, id, invoice) => {
+      const doc = await orders.findOneAndUpdate(
+        { _id: id, tenantId, paymentStatus: 'paid', $or: [{ invoice: null }, { invoice: { $exists: false } }, { 'invoice.status': 'rejected' }] },
+        { $set: { invoice }, $push: { invoiceAttempts: invoice } },
+        { returnDocument: 'after' },
+      );
+      return doc ? toRecord(doc) : null;
+    },
+
     // Suma el reembolso y decide el estado en una sola operación atómica, y no deja devolver más de lo cobrado.
     applyRefund: async (tenantId, id, amountCop) => {
       const doc = await orders.findOneAndUpdate(
@@ -134,6 +154,36 @@ export const createMongoOrderStore = (db: Db): OrderStore => {
           { $set: { refundedCop: { $add: [{ $ifNull: ['$refundedCop', 0] }, amountCop] } } },
           { $set: { paymentStatus: { $cond: [{ $gte: ['$refundedCop', '$totalCop'] }, 'refunded', 'partially_refunded'] } } },
         ],
+        { returnDocument: 'after' },
+      );
+      return doc ? toRecord(doc) : null;
+    },
+
+    countPendingByPhone: (tenantId, phone) =>
+      orders.countDocuments(
+        { tenantId, orderStatus: 'pending_confirmation', contactPhone: phone },
+        { limit: ORDER_LIMITS.maxPendingPerPhone },
+      ),
+
+    listExpiredUnpaid: async (before, limit) => {
+      const due: Filter<OrderDoc>[] = [];
+      for (const kind of PAYMENT_METHOD_KINDS) {
+        const cutoff = before[kind];
+        if (cutoff) due.push({ paymentMethodKind: kind, createdAt: { $lt: cutoff } });
+      }
+      if (due.length === 0) return [];
+      const docs = await orders
+        .find({ orderStatus: 'pending_confirmation', paymentStatus: { $in: [...UNPAID_PAYMENT_STATUSES] }, $or: due }, { projection: { _id: 1, tenantId: 1 } })
+        .sort({ createdAt: 1 })
+        .limit(limit)
+        .toArray();
+      return docs.map((doc) => ({ tenantId: doc.tenantId, id: doc._id }));
+    },
+
+    cancelUnpaid: async (tenantId, id, reason) => {
+      const doc = await orders.findOneAndUpdate(
+        { _id: id, tenantId, orderStatus: 'pending_confirmation', paymentStatus: { $in: [...UNPAID_PAYMENT_STATUSES] } },
+        { $set: { orderStatus: 'cancelled', cancelReason: reason } },
         { returnDocument: 'after' },
       );
       return doc ? toRecord(doc) : null;

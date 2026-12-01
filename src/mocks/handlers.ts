@@ -392,11 +392,6 @@ export const handlers = [
     });
   }),
 
-  // 58. POST /store/orders/{id}/access-sessions
-  http.post('/api/v1/store/orders/:id/access-sessions', () => {
-    return HttpResponse.json({ accessToken: 'store_order_token_xyz123' });
-  }),
-
   // 61. POST /store/assistant/handoff
   http.post('/api/v1/store/assistant/handoff', () => {
     return HttpResponse.json({

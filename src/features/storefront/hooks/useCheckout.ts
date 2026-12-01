@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, type components } from '@/shared/api';
 import { usePreviewMode } from '@/shared/commerce/previewMode';
+import { commerceKeys } from '@/shared/commerce/queryKeys';
 import { t } from '@/shared/i18n';
 import { checkoutKeys } from './queryKeys';
 
@@ -78,6 +79,17 @@ export const useCheckout = (checkoutId: string) => {
       });
       return data;
     },
+    // El servidor vacía el carrito al crear el pedido: el encabezado y el carrito lo releen (sin esperar).
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: commerceKeys.cartAll });
+    },
+  });
+
+  /** Cambia el token del pedido por la sesión corta (cookie httpOnly) con la que se consulta. El token no se guarda. */
+  const openOrderSession = useMutation({
+    mutationFn: async ({ orderId, token }: { orderId: string; token: string }) => {
+      await api.POST('/store/orders/{id}/access-sessions', { params: { path: { id: orderId } }, body: { orderAccessToken: token } });
+    },
   });
 
   return {
@@ -92,5 +104,6 @@ export const useCheckout = (checkoutId: string) => {
     updateCheckout,
     selectDelivery,
     completeCheckout,
+    openOrderSession,
   };
 };

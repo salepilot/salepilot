@@ -51,6 +51,10 @@ export interface Features {
   'bookings.deposits': boolean;
   'crm.pipeline': boolean;
   'connectors.custom_webhook': boolean;
+  'integrations.shipping': boolean;
+  'integrations.invoicing': boolean;
+  'integrations.catalog.meta': boolean;
+  'integrations.catalog.google': boolean;
 }
 
 export type FeatureKey = keyof Features;
@@ -69,6 +73,10 @@ const allFeatures = (on: boolean): Features => ({
   'bookings.deposits': on,
   'crm.pipeline': on,
   'connectors.custom_webhook': on,
+  'integrations.shipping': on,
+  'integrations.invoicing': on,
+  'integrations.catalog.meta': on,
+  'integrations.catalog.google': on,
 });
 
 export const NO_FEATURES: Features = allFeatures(false);
@@ -137,6 +145,10 @@ export const FEATURE_KEYS: readonly FeatureKey[] = [
   'bookings.deposits',
   'crm.pipeline',
   'connectors.custom_webhook',
+  'integrations.shipping',
+  'integrations.invoicing',
+  'integrations.catalog.meta',
+  'integrations.catalog.google',
 ];
 
 /** PROPUESTA (ajustable): días de prueba gratuita. Decisión 2026-10-29: máximo 3, sin tarjeta, sin prórroga. */

@@ -633,16 +633,18 @@ export const storeHandlers = [
   }),
 
   // GET /store/carts/{id}
+  // Igual que la API: un carrito que no existe (o venció) responde 404.
   http.get('/api/v1/store/carts/:id', ({ params }) => {
-    const id = String(params.id);
-    return HttpResponse.json(db.carts.get(id) ?? emptyCart(id));
+    const cart = db.carts.get(String(params.id));
+    return cart ? HttpResponse.json(cart) : notFound('Carrito no encontrado');
   }),
 
   // POST /store/carts/{id}/items
   http.post('/api/v1/store/carts/:id/items', async ({ params, request }) => {
     const body = (await request.json().catch(() => ({}))) as { productId?: string; quantity?: number; variantId?: string | null };
     const id = String(params.id);
-    const cart = db.carts.get(id) ?? emptyCart(id);
+    const cart = db.carts.get(id);
+    if (!cart) return notFound('Carrito no encontrado');
     const product = db.products.find((p) => p.status === 'active' && p.id === body.productId);
     if (!product) {
       return HttpResponse.json({ code: 'product_not_found', message: 'Producto no encontrado', requestId: 'req_404' }, { status: 404 });
@@ -869,8 +871,11 @@ export const storeHandlers = [
     db.carts.set(cart.id, emptyCart(cart.id));
     db.checkouts.set(checkout.id, { ...checkout, status: 'completed' });
 
+    const orderAccessToken = `oat_${order.id}`;
+    db.storeOrderTokens.set(order.id, orderAccessToken);
     const result = {
       order,
+      orderAccessToken,
       paymentUrl: null,
       paymentInstructions: paymentMethods().find((m) => m.kind === kind)?.instructions ?? null,
     };
@@ -910,7 +915,20 @@ export const storeHandlers = [
   }),
 
   // GET /store/orders/{id}
+  // POST /store/orders/{id}/access-sessions: cambia el token del pedido por la sesión de consulta.
+  http.post('/api/v1/store/orders/:id/access-sessions', async ({ params, request }) => {
+    const body = z.object({ orderAccessToken: z.string() }).safeParse(await request.json().catch(() => null));
+    const id = String(params.id);
+    const expected = db.storeOrderTokens.get(id);
+    if (!body.success || (expected !== undefined && expected !== body.data.orderAccessToken)) return notFound('Pedido no encontrado');
+    db.storeOrderTokens.delete(id);
+    return HttpResponse.json({ expiresAt: new Date(Date.now() + 30 * 60_000).toISOString() });
+  }),
+
   http.get('/api/v1/store/orders/:id', ({ params }) => {
+    if (db.storeOrderTokens.has(String(params.id))) {
+      return HttpResponse.json({ code: 'unauthenticated', message: 'Sin sesión para este pedido', requestId: 'req_order_session' }, { status: 401 });
+    }
     const order = db.orders.find((candidate) => candidate.id === String(params.id));
     return order ? HttpResponse.json(order) : notFound('Pedido no encontrado');
   }),

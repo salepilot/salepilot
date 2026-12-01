@@ -35,6 +35,8 @@ export interface InvitationRecord {
   createdAt: Date;
   expiresAt: Date;
   lastSentAt: Date;
+  /** Veces que se reenvió (las anteriores a este registro no lo llevan). */
+  resends?: number;
   acceptedByUserId: string | null;
 }
 

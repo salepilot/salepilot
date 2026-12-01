@@ -39,6 +39,8 @@ export const ensurePaymentIndexes = async (db: Db): Promise<void> => {
   // Un mismo problema de una misma transacción se registra una sola vez.
   await db.collection(INCIDENTS).createIndex({ tenantId: 1, transactionId: 1, kind: 1 }, { unique: true });
   await db.collection(INCIDENTS).createIndex({ tenantId: 1, createdAt: -1 });
+  // La alerta del detalle de cada pedido.
+  await db.collection(INCIDENTS).createIndex({ tenantId: 1, orderId: 1, createdAt: -1 });
 };
 
 const toProvider = (doc: ProviderDoc): ProviderRecord => {
@@ -107,7 +109,11 @@ export const createMongoAttemptStore = (db: Db): AttemptStore => {
       (await attempts.updateOne({ _id: id, tenantId, status: 'pending' }, { $set: { status: 'expired', resolvedAt: now } })).modifiedCount === 1,
 
     record: async (tenantId, id, status, transactionId, now) => {
-      await attempts.updateOne({ _id: id, tenantId }, { $set: { status, transactionId, resolvedAt: now } });
+      const settled = status === 'approved' || status === 'voided';
+      await attempts.updateOne(
+        { _id: id, tenantId, ...(settled ? {} : { status: { $nin: ['approved', 'voided'] } }) },
+        { $set: { status, transactionId, resolvedAt: now } },
+      );
     },
 
     expirePendingForOrder: async (tenantId, orderId, now, exceptId) => {

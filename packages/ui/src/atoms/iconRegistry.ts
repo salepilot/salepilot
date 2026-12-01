@@ -2,8 +2,8 @@ import type { LucideIcon } from 'lucide-react';
 
 /**
  * Registro de iconos por nombre. `Icon name="..."` resuelve contra este registro y no contra todo `lucide-react`:
- * cada app registra solo los iconos que usa y el empaquetador descarta el resto. El panel registra el conjunto
- * completo (`@salepilot/ui/icons/all`); apps/admin registra el suyo (`@salepilot/ui/icons/admin`).
+ * cada app registra solo los iconos que usa y el empaquetador descarta el resto. El panel registra el suyo
+ * (`@salepilot/ui/icons/panel`) y apps/admin el suyo (`@salepilot/ui/icons/admin`).
  */
 const registry = new Map<string, LucideIcon>();
 

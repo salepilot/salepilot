@@ -74,6 +74,34 @@ describe('Feature: Storefront Checkout & Confirmation', () => {
   });
 
   describe('Pages: CheckoutPage', () => {
+    // El host de las pruebas no es una tienda del mock: sin los datos del vendedor no se puede confirmar la compra.
+    beforeEach(() => {
+      server.use(
+        http.get('/api/v1/store/config', () =>
+          HttpResponse.json({
+            businessName: 'Tienda Demo',
+            currency: 'COP',
+            policies: {},
+            policiesVersion: db.storeSettings.policiesVersion,
+            legalData: { companyName: 'Demo S.A.S.', nit: '900.111.222-3', address: 'Calle 1 # 2-3', phone: '+57 300 111 2233', supportEmail: 'ayuda@demo.co' },
+            pqrChannelUrl: '',
+            termsUrl: '',
+            privacyUrl: '',
+            assistant: { enabled: false },
+          }),
+        ),
+      );
+    });
+
+    it('does not allow confirming without the seller data, and shows how to retry', async () => {
+      server.use(http.get('/api/v1/store/config', () => HttpResponse.json({ code: 'internal', message: 'x', requestId: 'req_config_1' }, { status: 500 })));
+      const { checkoutId } = await seedCheckout();
+      renderWithProviders(<CheckoutPage />, `/checkout/${checkoutId}`, '/checkout/:id');
+
+      expect(await screen.findByText(/req_config_1/)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /realizar pedido/i })).toBeDisabled();
+    });
+
     it('shows summary with taxes, delivery ETA before paying, no preselected options and validates the form', async () => {
       const { checkoutId } = await seedCheckout();
       renderWithProviders(<CheckoutPage />, `/checkout/${checkoutId}`, '/checkout/:id');
@@ -172,12 +200,54 @@ describe('Feature: Storefront Checkout & Confirmation', () => {
       fireEvent.click(await screen.findByRole('radio', { name: /pago contra entrega/i }));
       fireEvent.click(screen.getByRole('checkbox', { name: /acepto los términos/i }));
       fireEvent.click(screen.getByRole('checkbox', { name: /autorizo el tratamiento de mis datos/i }));
+      // Solo se puede confirmar con el total vigente del servidor.
+      await waitFor(() => expect(screen.getByRole('button', { name: /realizar pedido/i })).toBeEnabled());
       fireEvent.click(screen.getByRole('button', { name: /realizar pedido/i }));
 
       expect(await screen.findByText(/uno de los productos se agotó/i)).toBeInTheDocument();
       expect(screen.getByText(/req_stock_77/)).toBeInTheDocument();
       fireEvent.click(screen.getByRole('link', { name: /volver al carrito/i }));
       expect(await screen.findByText('Pantalla del carrito')).toBeInTheDocument();
+    });
+
+    it('does not allow confirming while the server total is missing, and lets the person retry', async () => {
+      const { checkoutId } = await seedCheckout();
+      server.use(
+        http.patch('/api/v1/store/checkouts/:id', () => HttpResponse.json({ code: 'internal', message: 'x', requestId: 'req_total_1' }, { status: 500 })),
+      );
+      renderWithProviders(<CheckoutPage />, `/checkout/${checkoutId}`, '/checkout/:id');
+
+      fireEvent.click(await screen.findByRole('radio', { name: /envío nacional por transportadora/i }));
+
+      expect(await screen.findByText(/no pudimos calcular el total/i)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /realizar pedido/i })).toBeDisabled();
+
+      server.resetHandlers();
+      fireEvent.click(screen.getByRole('button', { name: /reintentar/i }));
+      await waitFor(() => expect(screen.getByRole('button', { name: /realizar pedido/i })).toBeEnabled());
+    });
+
+    it('still tells the person the order exists when its detail session cannot be opened', async () => {
+      const { checkoutId } = await seedCheckout();
+      server.use(http.post('/api/v1/store/orders/:id/access-sessions', () => HttpResponse.error()));
+      renderWithProviders(<CheckoutPage />, `/checkout/${checkoutId}`, '/checkout/:id');
+
+      fireEvent.change(await screen.findByLabelText(/nombre completo/i), { target: { value: 'María Torres' } });
+      fireEvent.change(screen.getByLabelText(/correo electrónico/i), { target: { value: 'maria@correo.com' } });
+      fireEvent.change(screen.getByLabelText(/teléfono celular/i), { target: { value: '3001234567' } });
+      fireEvent.change(screen.getByLabelText(/^dirección/i, { selector: 'input' }), { target: { value: 'Calle 100 # 15-20' } });
+      fireEvent.change(screen.getByLabelText(/departamento/i), { target: { value: 'Bogotá D.C.' } });
+      await waitFor(() => expect(screen.getByLabelText(/municipio/i)).not.toBeDisabled());
+      fireEvent.change(screen.getByLabelText(/municipio/i), { target: { value: 'Bogotá D.C.' } });
+      fireEvent.click(await screen.findByRole('radio', { name: /envío nacional por transportadora/i }));
+      fireEvent.click(await screen.findByRole('radio', { name: /pago contra entrega/i }));
+      fireEvent.click(screen.getByRole('checkbox', { name: /acepto los términos/i }));
+      fireEvent.click(screen.getByRole('checkbox', { name: /autorizo el tratamiento de mis datos/i }));
+      await waitFor(() => expect(screen.getByRole('button', { name: /realizar pedido/i })).toBeEnabled());
+      fireEvent.click(screen.getByRole('button', { name: /realizar pedido/i }));
+
+      expect(await screen.findByRole('heading', { level: 1, name: /tu pedido quedó registrado/i })).toBeInTheDocument();
+      expect(screen.getByText(/pedido #PED-/i)).toBeInTheDocument();
     });
 
     it('the municipality is chosen from the selected department: disabled before, filtered after', async () => {

@@ -18,6 +18,11 @@ import { signEvent } from '../modules/payments/domain/rules.js';
 import { createMemoryFileStorage, type MemoryFileStorage } from '../infrastructure/files/memoryFileStorage.js';
 import { startGoogleSim, type GoogleSim } from './googleSim.js';
 import { startMetaSim, type MetaGrant, type MetaSim } from './metaSim.js';
+import { startLlmSim, type LlmSim } from './llmSim.js';
+import { startProviderSim, type ProviderSim } from './providerSim.js';
+import { UpstreamError, type HttpClient } from '../shared/http/httpClient.js';
+import { aiPeriodOf } from '../modules/plans/domain/aiPeriod.js';
+import { createEventBus, type EventBus } from '../modules/conversations/infrastructure/eventBus.js';
 
 /** Banco de pruebas de pagos: Mongo en memoria, reloj controlado y un Wompi simulado. Nada sale a la red. */
 
@@ -154,8 +159,20 @@ export interface Harness {
   flushMail(): Promise<void>;
   /** Meta simulado (OAuth, cuentas, suscripción y envío). */
   meta: MetaSim;
-  /** Enciende o apaga «hay quien responda por el bot» (hasta B16 no hay respondedor real: por omisión, apagado). */
+  /** Avisos en tiempo real al panel (`since(tenantId, 0)` lista lo publicado). */
+  events: EventBus;
+  /** Transportadoras, Alegra y Siigo simulados. */
+  providers: ProviderSim;
+  /** Webhooks propios de los negocios: lo enviado, el estado que responden y cómo resuelven sus nombres. */
+  webhooks: WebhookSink;
+  /** Gemini simulado (`generateContent`): se encolan respuestas y se leen las llamadas recibidas. */
+  llm: LlmSim;
+  /** Enciende o apaga «hay quien responda por el bot» aunque el modelo simulado esté configurado (por omisión, apagado). */
   setBotResponder(available: boolean): void;
+  /** El turno del bot corre cuando la prueba lo pide: espera a que terminen los turnos pendientes (respuesta o traspaso). */
+  flushBot(): Promise<void>;
+  /** Fija los tokens de IA gastados este mes por el negocio (para probar el cupo `ai_tokens`). */
+  setAiUsage(tenantId: string, tokens: number): Promise<void>;
   /** Conecta un canal de punta a punta como lo haría el navegador: crea la sesión, autoriza en Meta y vuelve al callback. */
   connectChannel(tenant: TestTenant, input: { type: 'whatsapp' | 'messenger' | 'instagram'; name?: string; grant: Omit<MetaGrant, 'type'>; reconnectChannelId?: string }): Promise<ConnectedChannel>;
   /** Evento del webhook de Meta firmado con el App Secret (o con `signature` a mano; `null` = sin cabecera). */
@@ -229,14 +246,30 @@ export interface UploadFile {
   field?: string;
 }
 
+/** Receptor simulado de los webhooks propios: no hay red; el nombre se resuelve con `addresses`. */
+export interface WebhookSink {
+  sent: Array<{ url: string; headers: Record<string, string>; body: string }>;
+  /** Estado HTTP que responde el negocio; `'down'` = sin conexión. */
+  respond: number | 'down';
+  /** Direcciones a las que resuelve cada nombre; sin entrada, una pública. `null` = el nombre no resuelve. */
+  addresses: Map<string, string[] | null>;
+  reset(): void;
+}
+
 export interface HarnessOptions {
+  /** `'real'`: Wompi apunta a su sandbox y producción reales (validación manual con llaves de prueba); por omisión, el Wompi simulado. */
+  wompi?: 'real';
+  /** `false`: sin `GEMINI_API_KEY` (el modelo no está disponible). Por omisión, el Gemini simulado está configurado. */
+  llm?: boolean;
   /** Arranca un Google simulado y configura el API para usarlo. */
   google?: boolean;
 }
 
 export interface SentMail {
-  kind: 'login' | 'signup' | 'reset' | 'invitation';
+  kind: 'login' | 'signup' | 'reset' | 'invitation' | 'order-receipt';
   to: string;
+  subject?: string;
+  text?: string;
   code?: string;
   resetUrl?: string;
   acceptUrl?: string;
@@ -348,6 +381,27 @@ export const startHarness = async (options: HarnessOptions = {}): Promise<Harnes
   const { sim, server } = await startWompiSim();
   const googleSim = await startGoogleSim();
   const metaSim = await startMetaSim();
+  const llmSim = await startLlmSim();
+  const providerSim = await startProviderSim();
+  const webhooks: WebhookSink = {
+    sent: [],
+    respond: 200,
+    addresses: new Map(),
+    reset: () => {
+      webhooks.sent.length = 0;
+      webhooks.respond = 200;
+      webhooks.addresses.clear();
+    },
+  };
+  const webhookHttp: HttpClient = {
+    request: async (request) => {
+      const headers: Record<string, string> = { ...(request.headers ?? {}) };
+      webhooks.sent.push({ url: request.url, headers, body: typeof request.body === 'string' ? request.body : '' });
+      if (webhooks.respond === 'down') throw new UpstreamError('Webhook', 'network');
+      const status = webhooks.respond;
+      return { status, ok: status >= 200 && status < 300, headers: {}, bytes: () => new Uint8Array(), text: () => '', json: () => ({}) };
+    },
+  };
   const files = createMemoryFileStorage('https://files.test');
   const pair = generateKeyPairSync('ed25519', {
     privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
@@ -369,11 +423,21 @@ export const startHarness = async (options: HarnessOptions = {}): Promise<Harnes
     META_VERIFY_TOKEN: metaSim.verifyToken,
     META_OAUTH_URL: metaSim.oauthUrl,
     META_GRAPH_URL: metaSim.url,
-    WOMPI_SANDBOX_API_URL: sim.url,
-    WOMPI_LIVE_API_URL: sim.url,
+    ...(options.llm === false ? {} : { GEMINI_API_KEY: llmSim.apiKey }),
+    GEMINI_BASE_URL: llmSim.url,
+    ALEGRA_API_URL: `${providerSim.url}/alegra`,
+    INVOICE_STAMPING_ENABLED: 'true',
+    SIIGO_API_URL: `${providerSim.url}/siigo`,
+    SIIGO_PARTNER_ID: providerSim.partnerId,
+    SERVIENTREGA_API_URL: `${providerSim.url}/servientrega`,
+    COORDINADORA_API_URL: `${providerSim.url}/coordinadora`,
+    INTERRAPIDISIMO_API_URL: `${providerSim.url}/interrapidisimo`,
+    LLM_TIMEOUT_MS: '1500',
+    LLM_RETRIES: '0',
+    ...(options.wompi === 'real' ? {} : { WOMPI_SANDBOX_API_URL: sim.url, WOMPI_LIVE_API_URL: sim.url }),
     JOBS_SECRET: 'j'.repeat(32),
     UPSTREAM_RETRIES: '0',
-    UPSTREAM_TIMEOUT_MS: '3000',
+    UPSTREAM_TIMEOUT_MS: options.wompi === 'real' ? '15000' : '3000',
     WEBAUTHN_RP_ID: 'localhost',
     WEBAUTHN_ORIGINS: 'http://localhost:5173',
     ...(options.google === true
@@ -399,13 +463,27 @@ export const startHarness = async (options: HarnessOptions = {}): Promise<Harnes
   };
 
   let botResponderOn = false;
+  const botQueue: Array<() => Promise<void>> = [];
+  const events = createEventBus();
   const mails: SentMail[] = [];
   const pending: Array<Promise<void>> = [];
   const app = await composeApp(config, mongo, {
     clock,
     files,
+    events,
+    webhookHttp,
+    hostResolver: {
+      addresses: async (host) => {
+        const configured = webhooks.addresses.get(host);
+        if (configured === null) throw new Error('El nombre no resuelve.');
+        return configured ?? ['93.184.216.34'];
+      },
+    },
     silent: true,
     botResponder: { available: () => botResponderOn },
+    botScheduler: (run) => {
+      botQueue.push(run);
+    },
     background: (task) => {
       pending.push(task.catch(() => undefined));
     },
@@ -414,6 +492,7 @@ export const startHarness = async (options: HarnessOptions = {}): Promise<Harnes
       sendSignupCode: async ({ to, code }) => void mails.push({ kind: 'signup', to, code }),
       sendPasswordReset: async ({ to, code, resetUrl }) => void mails.push({ kind: 'reset', to, code, resetUrl }),
       sendTeamInvitation: async ({ to, acceptUrl, role }) => void mails.push({ kind: 'invitation', to, acceptUrl, role }),
+      sendOrderReceipt: async ({ to, subject, text }) => void mails.push({ kind: 'order-receipt', to, subject, text }),
     },
   });
   await app.ready();
@@ -437,8 +516,25 @@ export const startHarness = async (options: HarnessOptions = {}): Promise<Harnes
     google: googleSim,
     meta: metaSim,
     files,
+    events,
+    providers: providerSim,
+    webhooks,
+    llm: llmSim,
     setBotResponder: (available) => {
       botResponderOn = available;
+    },
+    flushBot: async () => {
+      while (botQueue.length > 0) {
+        await Promise.all(botQueue.splice(0).map((run) => run()));
+      }
+    },
+    setAiUsage: async (tenantId, tokens) => {
+      const period = aiPeriodOf(clock.now());
+      await rawCollection(mongo.db, 'ai_usage').updateOne(
+        { tenantId, period },
+        { $set: { tokens, updatedAt: clock.now() }, $setOnInsert: { _id: `${tenantId}:${period}`, expiresAt: new Date(clock.now().getTime() + 400 * 86_400_000) } },
+        { upsert: true },
+      );
     },
 
     connectChannel: async (tenant, input) => {
@@ -450,7 +546,9 @@ export const startHarness = async (options: HarnessOptions = {}): Promise<Harnes
       const authorizationUrl = typeof session.body['authorizationUrl'] === 'string' ? session.body['authorizationUrl'] : '';
       const state = authorizationUrl === '' ? '' : (new URL(authorizationUrl).searchParams.get('state') ?? '');
       const code = metaSim.grant({ ...input.grant, type: input.type });
-      const callback = await harness.call('GET', `/channels/connect/callback?code=${encodeURIComponent(code)}&state=${encodeURIComponent(state)}`);
+      // Como el navegador: vuelve con la cookie que dejó la creación de la sesión.
+      const cookie = String(session.headers['set-cookie'] ?? '').split(';')[0] ?? '';
+      const callback = await harness.call('GET', `/channels/connect/callback?code=${encodeURIComponent(code)}&state=${encodeURIComponent(state)}`, undefined, { cookie });
       const location = callback.headers['location'] ?? '';
       const query = location === '' ? new URLSearchParams() : new URL(location).searchParams;
       return { session, callback, location, channelId: query.get('connected'), error: query.get('error'), state, code };
@@ -745,6 +843,8 @@ export const startHarness = async (options: HarnessOptions = {}): Promise<Harnes
       await new Promise<void>((resolve) => server.close(() => resolve()));
       await googleSim.stop();
       await metaSim.stop();
+      await llmSim.stop();
+      await providerSim.stop();
       await mongod.stop();
     },
   };

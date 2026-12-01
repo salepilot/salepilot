@@ -17,7 +17,8 @@ export interface Variant {
 }
 
 /** Variante tal como llega al guardar: el `id` solo viene si la variante ya existía. */
-export type VariantInput = Omit<Variant, 'id'> & { id?: string };
+/** `baseQuantity`: la cantidad que tenía quien edita; solo sirve para no pisar el inventario y no se guarda. */
+export type VariantInput = Omit<Variant, 'id'> & { id?: string; baseQuantity?: number | undefined };
 
 /** Impuesto del producto, definido a mano: el precio ya lo incluye. `applies: false` = excluido (tarifa 0). */
 export interface ProductTax {

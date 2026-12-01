@@ -4,8 +4,10 @@ import { newId } from '../../../shared/ids.js';
 import { defaultBotConfig } from '../domain/defaults.js';
 import { BOT_VERSIONS_LIMIT, SUGGESTION_PROMPT_MAX, normalizeConfig, parseIfMatch, rangeDays, sameConfig, validateComplete, validateShape } from '../domain/rules.js';
 import { pickSuggestions } from '../domain/suggestions.js';
+import { aiSuggestions } from './aiSuggestions.js';
 import type { BotConfigBody, BotConfigRecord, BotConfigVersionRecord, BotConfigView, BotRunState, MetricsRange } from '../domain/types.js';
-import type { BotActivitySource, BotConfigStore, BotResponder, Clock, Outcome, PeopleDirectory, WriteGate } from './ports.js';
+import type { LlmPort } from '../../../shared/llm/llmPort.js';
+import type { AiMeter, BotActivitySource, BotConfigStore, BotConversations, BotEntitlements, BotResponder, BusinessDirectory, CatalogLookup, Clock, Outcome, PeopleDirectory, SimulationLimiter } from './ports.js';
 
 type Schemas = components['schemas'];
 
@@ -14,8 +16,17 @@ export interface BotDeps {
   people: PeopleDirectory;
   activity: BotActivitySource;
   responder: BotResponder;
-  gate: WriteGate;
+  gate: BotEntitlements;
   clock: Clock;
+  /** Modelo de lenguaje (B16): responde a los clientes, simula y sugiere. */
+  llm: LlmPort;
+  catalog: CatalogLookup;
+  meter: AiMeter;
+  business: BusinessDirectory;
+  conversations: BotConversations;
+  simulationLimiter: SimulationLimiter;
+  /** Tope de la salida del modelo por llamada. */
+  maxOutputTokens: number;
 }
 
 export interface Actor {
@@ -84,7 +95,7 @@ const checked = (record: BotConfigRecord, config: BotConfigBody, options: { comp
 };
 
 /** Quita lo que identifica al borrador (id, versión, etag, fecha): lo que se guarda es solo lo editable. */
-const bodyOf = (config: BotConfigView): BotConfigBody => ({
+export const bodyOf = (config: BotConfigView): BotConfigBody => ({
   botName: config.botName,
   tone: config.tone,
   language: config.language,
@@ -205,14 +216,19 @@ export const setBotConfigGuidance = async (deps: BotDeps, actor: Actor, input: S
 
 // ---- Sugerencias de tono y mensajes ----
 
-/** No guarda nada: la persona revisa la diferencia y la aplica al borrador. */
+/**
+ * No guarda nada: la persona revisa la diferencia y la aplica al borrador. Exige la función del plan (402 `feature_not_in_plan`) y, con la IA
+ * configurada, usa el modelo y cobra `ai_tokens` (402 `plan_limit_reached` si el cupo se agotó). Si la IA no está o falla, responde con las
+ * propuestas curadas de B15: sugerir nunca queda sin respuesta. Solo tono y mensajes, en ambos casos.
+ */
 export const suggestBotConfig = async (deps: BotDeps, actor: Actor, input: Schemas['BotSuggestionRequest']): Promise<Schemas['BotSuggestionList']> => {
-  await deps.gate.requireWritable(actor.tenantId);
+  await deps.gate.requireFeature(actor.tenantId, 'bot.simulator.ai');
   const prompt = input.prompt.trim();
   if (prompt === '' || prompt.length > SUGGESTION_PROMPT_MAX) {
     throw validationFailed([{ field: 'prompt', error: `Describe cómo debe sonar el bot en máximo ${SUGGESTION_PROMPT_MAX} caracteres.` }]);
   }
-  return { items: pickSuggestions(prompt) };
+  const fromAi = await aiSuggestions(deps, actor.tenantId, prompt);
+  return { items: fromAi ?? pickSuggestions(prompt) };
 };
 
 // ---- Estado y métricas ----
@@ -232,18 +248,23 @@ export const setBotStatus = async (deps: BotDeps, actor: Actor, status: BotRunSt
 };
 
 /**
- * ¿Atiende el bot a este negocio? Solo si el negocio lo tiene activo Y hay quien responda. Con `false`, toda conversación nueva espera
- * a una persona (ningún mensaje queda sin atender). Lo consulta el módulo de conversaciones al recibir un mensaje.
+ * Cómo está el bot del negocio: `active` (el negocio lo tiene activo y hay modelo de lenguaje), `paused` (el negocio lo pausó o aún no lo
+ * activó) o `unavailable` (activo, pero sin modelo: sin credencial, no hay quien responda). Con algo distinto de `active`, toda conversación
+ * pasa a una persona y ningún mensaje queda sin atender. Lo consulta el módulo de conversaciones al recibir un mensaje.
  */
-export const isBotActive = async (deps: BotDeps, tenantId: string): Promise<boolean> => {
-  if (!deps.responder.available()) return false;
-  return (await deps.store.find(tenantId))?.status === 'active';
+export type BotMode = 'active' | 'paused' | 'unavailable';
+
+export const botMode = async (deps: BotDeps, tenantId: string): Promise<BotMode> => {
+  if ((await deps.store.find(tenantId))?.status !== 'active') return 'paused';
+  return deps.responder.available() ? 'active' : 'unavailable';
 };
 
+export const isBotActive = async (deps: BotDeps, tenantId: string): Promise<boolean> => (await botMode(deps, tenantId)) === 'active';
+
 /**
- * PROPUESTA (ajustable): métricas del periodo móvil (7, 30 o 90 días hasta ahora). «Resuelta» = el bot respondió y ninguna persona del
- * equipo intervino; el tiempo de respuesta es el de la primera respuesta del bot a cada conversación. Cuando B16 registre los
- * traspasos con su motivo, «traspasada» pasará a leerse de ese registro.
+ * PROPUESTA (ajustable): métricas del periodo móvil (7, 30 o 90 días hasta ahora). «Atendida» = el bot respondió; «traspasada» = además
+ * quedó registrado un traspaso a una persona (motivo y fecha en la conversación, B16; un traspaso diferido no cuenta porque la conversación
+ * sigue con el bot); «resuelta» = atendida sin traspaso. El tiempo de respuesta es el de la primera respuesta del bot a cada conversación.
  */
 export const getBotMetrics = async (deps: BotDeps, tenantId: string, range: MetricsRange): Promise<Schemas['BotMetrics']> => {
   const to = deps.clock.now();

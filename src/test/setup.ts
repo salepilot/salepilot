@@ -1,4 +1,4 @@
-import '@salepilot/ui/icons/all';
+import '@salepilot/ui/icons/panel';
 import { beforeAll, afterEach, afterAll, expect, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 import { configure } from '@testing-library/react';

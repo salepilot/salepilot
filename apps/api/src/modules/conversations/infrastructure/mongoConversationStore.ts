@@ -1,4 +1,4 @@
-import type { Collection, Db, Filter } from 'mongodb';
+import type { Collection, Db, Document, Filter } from 'mongodb';
 import { MongoServerError } from 'mongodb';
 import type { ConversationStore, ListQuery, Page } from '../application/ports.js';
 import type { ConversationRecord, DeliveryStatus, MessageRecord } from '../domain/types.js';
@@ -8,9 +8,14 @@ const MESSAGES = 'messages';
 const DUPLICATE_KEY = 11000;
 /** Decisión 18: los mensajes se conservan 90 días. */
 const MESSAGE_RETENTION_SECONDS = 90 * 24 * 60 * 60;
+/** Ids de mensajes ya aplicados que recuerda cada conversación: cubre los reintentos del proveedor sin crecer sin límite. */
+const APPLIED_IDS_KEPT = 50;
 
 interface ConversationDoc extends ConversationRecord {
   _id: string;
+  /** `true` mientras está abierta; solo lo llevan las creadas desde que existe el índice único. */
+  isOpen?: boolean;
+  appliedMessageIds?: string[];
 }
 
 interface MessageDoc extends MessageRecord {
@@ -20,8 +25,18 @@ interface MessageDoc extends MessageRecord {
 export const ensureConversationIndexes = async (db: Db): Promise<void> => {
   const conversations = db.collection(CONVERSATIONS);
   await conversations.createIndex({ tenantId: 1, status: 1, lastMessageAt: -1 });
+  // La bandeja por omisión ordena todo el negocio por actividad.
+  await conversations.createIndex({ tenantId: 1, lastMessageAt: -1, _id: -1 });
+  // Marcar como leído busca por canal y teléfono.
+  await conversations.createIndex({ tenantId: 1, channel: 1, channelId: 1, contactPhone: 1 });
   await conversations.createIndex({ tenantId: 1, assigneeId: 1, lastMessageAt: -1 });
   await conversations.createIndex({ tenantId: 1, contactId: 1, channel: 1, status: 1 });
+  // Excepción documentada: el trabajo de recuperación del bot recorre todos los negocios. El filtro parcial lo mantiene diminuto (solo
+  // conversaciones atendidas por el bot).
+  await conversations.createIndex({ lastMessageAt: 1 }, { partialFilterExpression: { status: 'bot_active', lastMessageDirection: 'inbound' } });
+  await conversations.createIndex({ botPending: 1, lastMessageAt: 1 }, { partialFilterExpression: { status: 'bot_active', botPending: true } });
+  // Una sola conversación abierta por contacto y canal. Parcial: las anteriores no tienen `isOpen` y no se tocan.
+  await conversations.createIndex({ tenantId: 1, contactId: 1, channel: 1, channelId: 1 }, { unique: true, partialFilterExpression: { isOpen: true } });
   const messages = db.collection(MESSAGES);
   await messages.createIndex({ tenantId: 1, conversationId: 1, createdAt: -1, _id: -1 });
   // Un reintento del proveedor (mismo id de mensaje) no duplica nada.
@@ -73,6 +88,19 @@ const toConversation = (doc: ConversationDoc): ConversationRecord => ({
   awaitingReplySince: doc.awaitingReplySince,
   whatsappWindowEndsAt: doc.whatsappWindowEndsAt,
   tags: doc.tags,
+  // Las conversaciones anteriores a B16 no traen el registro de traspasos: se leen como «sin traspaso».
+  handoffReason: doc.handoffReason ?? null,
+  handoffRequestedAt: doc.handoffRequestedAt ?? null,
+  handoffDeferred: doc.handoffDeferred ?? false,
+  callbackOffered: doc.callbackOffered ?? false,
+  callbackRequestedAt: doc.callbackRequestedAt ?? null,
+  callbackPreferredAt: doc.callbackPreferredAt ?? null,
+  botUnanswered: doc.botUnanswered ?? 0,
+  botLockedAt: doc.botLockedAt ?? null,
+  inboundSeq: doc.inboundSeq ?? 0,
+  botSeenSeq: doc.botSeenSeq ?? 0,
+  // Las conversaciones anteriores a este registro: pendiente si lo último fue del cliente.
+  botPending: doc.botPending ?? doc.lastMessageDirection === 'inbound',
   createdAt: doc.createdAt,
   updatedAt: doc.updatedAt,
 });
@@ -89,6 +117,8 @@ const toMessage = (doc: MessageDoc): MessageRecord => ({
   deliveryStatus: doc.deliveryStatus,
   failureCode: doc.failureCode,
   providerMessageId: doc.providerMessageId,
+  ...(doc.sources ? { sources: doc.sources } : {}),
+  ...(doc.confidence !== undefined ? { confidence: doc.confidence } : {}),
   createdAt: doc.createdAt,
 });
 
@@ -98,7 +128,22 @@ export const createMongoConversationStore = (db: Db): ConversationStore => {
 
   return {
     insert: async (conversation) => {
-      await conversations.insertOne({ _id: conversation.id, ...conversation });
+      const doc = { _id: conversation.id, ...conversation, isOpen: conversation.status !== 'closed' };
+      const tryInsert = async (): Promise<'created' | 'exists'> => {
+        try {
+          await conversations.insertOne(doc);
+          return 'created';
+        } catch (error) {
+          if (error instanceof MongoServerError && error.code === DUPLICATE_KEY) return 'exists';
+          throw error;
+        }
+      };
+      const first = await tryInsert();
+      if (first === 'created') return first;
+      // Una conversación cerrada por fuera de `change` (una corrección manual) no puede seguir ocupando el cupo.
+      const { tenantId, contactId, channel, channelId } = conversation;
+      const freed = await conversations.updateMany({ tenantId, contactId, channel, channelId, isOpen: true, status: 'closed' }, { $set: { isOpen: false } });
+      return freed.modifiedCount > 0 ? tryInsert() : first;
     },
 
     find: async (tenantId, id) => {
@@ -118,7 +163,7 @@ export const createMongoConversationStore = (db: Db): ConversationStore => {
       if (query.status) filter.status = query.status;
       if (query.assigneeId !== undefined) filter.assigneeId = query.assigneeId;
       if (query.unreplied === true) {
-        filter.lastMessageDirection = 'inbound';
+        filter.$and = [{ $or: [{ lastMessageDirection: 'inbound' }, { awaitingReplySince: { $ne: null } }] }];
         filter.status = query.status ?? { $in: ['waiting_agent', 'agent_active'] };
       }
       if (query.text) filter.searchText = { $regex: escapeRegex(query.text) };
@@ -144,7 +189,8 @@ export const createMongoConversationStore = (db: Db): ConversationStore => {
       if (guard.assigneeId !== 'any') filter.assigneeId = guard.assigneeId;
       const updated = await conversations.findOneAndUpdate(
         filter,
-        { $set: { ...change, updatedAt: now } },
+        // Al cerrar se libera el cupo de «una abierta por contacto»; no se vuelve a marcar abierta.
+        { $set: { ...change, ...(change.status === 'closed' ? { isOpen: false } : {}), updatedAt: now } },
         { returnDocument: 'after' },
       );
       if (updated) return toConversation(updated);
@@ -152,25 +198,75 @@ export const createMongoConversationStore = (db: Db): ConversationStore => {
     },
 
     touch: async (tenantId, id, update) => {
-      const set: Record<string, unknown> = {
-        lastMessageAt: update.message.createdAt,
-        lastMessagePreview: update.preview,
-        lastMessageDirection: update.message.direction,
-        updatedAt: update.message.createdAt,
+      const { message, preview, unread, awaitingReplySince, windowEndsAt } = update;
+      const at = message.createdAt;
+      // Las expresiones leen el documento anterior al cambio. «Último»: no hay registrado nada posterior a este mensaje.
+      const whenLatest = (value: unknown, field: string): Document => ({ $cond: [{ $gte: [at, '$lastMessageAt'] }, value, `$${field}`] });
+      const set: Document = {
+        appliedMessageIds: { $slice: [{ $concatArrays: [{ $ifNull: ['$appliedMessageIds', []] }, [message.id]] }, -APPLIED_IDS_KEPT] },
+        lastMessageAt: { $max: ['$lastMessageAt', at] },
+        updatedAt: { $max: ['$updatedAt', at] },
+        // `$literal`: el texto del cliente nunca se interpreta como expresión o campo.
+        lastMessagePreview: whenLatest({ $literal: preview }, 'lastMessagePreview'),
+        lastMessageDirection: whenLatest(message.direction, 'lastMessageDirection'),
       };
-      if (update.awaitingReplySince !== 'keep') set['awaitingReplySince'] = update.awaitingReplySince;
-      if (update.windowEndsAt !== 'keep') set['whatsappWindowEndsAt'] = update.windowEndsAt;
-      if (update.unread === 'reset') set['unreadCount'] = 0;
-      const updated = await conversations.findOneAndUpdate(
-        { _id: id, tenantId },
-        { $set: set, ...(typeof update.unread === 'number' ? { $inc: { unreadCount: update.unread } } : {}) },
-        { returnDocument: 'after' },
-      );
-      return updated ? toConversation(updated) : 'missing';
+      if (awaitingReplySince !== 'keep') {
+        set['awaitingReplySince'] = awaitingReplySince === null ? whenLatest(null, 'awaitingReplySince') : { $ifNull: ['$awaitingReplySince', awaitingReplySince] };
+      }
+      // La ventana de 24 h solo se extiende: un mensaje que llega tarde no la recorre hacia atrás.
+      if (windowEndsAt !== 'keep' && windowEndsAt !== null) set['whatsappWindowEndsAt'] = { $max: ['$whatsappWindowEndsAt', windowEndsAt] };
+      if (typeof unread === 'number') set['unreadCount'] = { $add: [{ $ifNull: ['$unreadCount', 0] }, unread] };
+      if (message.direction === 'inbound') {
+        set['inboundSeq'] = { $add: [{ $ifNull: ['$inboundSeq', 0] }, 1] };
+        set['botPending'] = true;
+      }
+      if (unread === 'reset') {
+        // Respondió una persona: lo anterior queda leído, también para el bot.
+        set['unreadCount'] = whenLatest(0, 'unreadCount');
+        set['botPending'] = whenLatest(false, 'botPending');
+        set['botSeenSeq'] = whenLatest({ $ifNull: ['$inboundSeq', 0] }, 'botSeenSeq');
+      }
+      const updated = await conversations.findOneAndUpdate({ _id: id, tenantId, appliedMessageIds: { $ne: message.id } }, [{ $set: set }], { returnDocument: 'after' });
+      if (updated) return toConversation(updated);
+      return (await conversations.countDocuments({ _id: id, tenantId })) === 0 ? 'missing' : 'duplicate';
     },
 
-    hasProviderMessage: async (tenantId, providerMessageId) =>
-      (await messages.countDocuments({ tenantId, providerMessageId }, { limit: 1 })) > 0,
+    anonymizeContact: async (tenantId, contactId) => {
+      const owned = await conversations.find({ tenantId, contactId }, { projection: { _id: 1 } }).toArray();
+      const conversationIds = owned.map((doc) => doc._id);
+      if (conversationIds.length === 0) return { conversationIds, mediaKeys: [] };
+      const inThem = { tenantId, conversationId: { $in: conversationIds } };
+      const withMedia = await messages.find({ ...inThem, mediaUrl: { $type: 'string' } }, { projection: { mediaUrl: 1 } }).toArray();
+      await conversations.updateMany(
+        { tenantId, _id: { $in: conversationIds } },
+        {
+          $set: {
+            contactName: 'Contacto suprimido',
+            contactPhone: '',
+            searchText: '',
+            lastMessagePreview: '',
+            status: 'closed',
+            isOpen: false,
+            awaitingReplySince: null,
+            whatsappWindowEndsAt: null,
+            botPending: false,
+          },
+        },
+      );
+      await messages.deleteMany(inThem);
+      return { conversationIds, mediaKeys: withMedia.flatMap((doc) => (doc.mediaUrl ? [doc.mediaUrl] : [])) };
+    },
+
+    markBotSeen: async (tenantId, id, seq) => {
+      await conversations.updateOne({ _id: id, tenantId }, [
+        { $set: { botSeenSeq: { $max: [{ $ifNull: ['$botSeenSeq', 0] }, seq] }, botPending: { $gt: [{ $ifNull: ['$inboundSeq', 0] }, seq] } } },
+      ]);
+    },
+
+    findProviderMessage: async (tenantId, providerMessageId) => {
+      const doc = await messages.findOne({ tenantId, providerMessageId });
+      return doc ? toMessage(doc) : null;
+    },
 
     insertMessage: async (message) => {
       try {
@@ -259,8 +355,36 @@ export const createMongoConversationStore = (db: Db): ConversationStore => {
               },
             },
             { $match: { hasBot: 1 } },
+            { $lookup: { from: CONVERSATIONS, localField: '_id', foreignField: '_id', as: 'conversation' } },
             {
               $addFields: {
+                // Traspasada = hay un traspaso registrado y no está diferido (diferido: la conversación sigue con el bot).
+                handedOff: {
+                  $cond: [
+                    {
+                      $gt: [
+                        {
+                          $size: {
+                            $filter: {
+                              input: '$conversation',
+                              as: 'c',
+                              cond: {
+                                $and: [
+                                  { $eq: ['$$c.tenantId', tenantId] },
+                                  { $ne: [{ $ifNull: ['$$c.handoffRequestedAt', null] }, null] },
+                                  { $ne: [{ $ifNull: ['$$c.handoffDeferred', false] }, true] },
+                                ],
+                              },
+                            },
+                          },
+                        },
+                        0,
+                      ],
+                    },
+                    1,
+                    0,
+                  ],
+                },
                 firstBotReply: { $min: { $filter: { input: '$botTimes', as: 'at', cond: { $and: [{ $ne: ['$$at', null] }, { $gte: ['$$at', '$firstCustomer'] }] } } } },
               },
             },
@@ -268,7 +392,7 @@ export const createMongoConversationStore = (db: Db): ConversationStore => {
               $group: {
                 _id: null,
                 handled: { $sum: 1 },
-                handedOff: { $sum: '$hasAgent' },
+                handedOff: { $sum: '$handedOff' },
                 responses: { $sum: { $cond: [answered, 1, 0] } },
                 responseMs: { $sum: { $cond: [answered, { $subtract: ['$firstBotReply', '$firstCustomer'] }, 0] } },
               },
@@ -279,6 +403,35 @@ export const createMongoConversationStore = (db: Db): ConversationStore => {
         .toArray();
       const row = rows[0];
       return row ? { handled: row.handled, handedOff: row.handedOff, responses: row.responses, responseSecondsTotal: row.responseMs / 1000 } : { handled: 0, handedOff: 0, responses: 0, responseSecondsTotal: 0 };
+    },
+
+    claimBot: async (tenantId, id, now, staleBefore) => {
+      const claimed = await conversations.findOneAndUpdate(
+        { _id: id, tenantId, $or: [{ botLockedAt: null }, { botLockedAt: { $exists: false } }, { botLockedAt: { $lt: staleBefore } }] },
+        { $set: { botLockedAt: now } },
+        { returnDocument: 'after', projection: { _id: 1 } },
+      );
+      return claimed !== null;
+    },
+
+    listStaleBotTurns: async (before, limit) => {
+      const docs = await conversations
+        .find(
+          {
+            status: 'bot_active',
+            lastMessageAt: { $lt: before },
+            $or: [{ botPending: true }, { botPending: { $exists: false }, lastMessageDirection: 'inbound' }],
+          },
+          { projection: { _id: 1, tenantId: 1 } },
+        )
+        .sort({ lastMessageAt: 1 })
+        .limit(limit)
+        .toArray();
+      return docs.map((doc) => ({ tenantId: doc.tenantId, id: doc._id }));
+    },
+
+    releaseBot: async (tenantId, id) => {
+      await conversations.updateOne({ _id: id, tenantId }, { $set: { botLockedAt: null } });
     },
 
     findLatestOpenOfContact: async (tenantId, contactId, since) => {

@@ -25,6 +25,8 @@ vi.mock('@/shared/realtime/RealtimeContext', () => ({
   useRealtime: () => ({
     status: 'connected',
     client: {
+      status: 'connected',
+      onStatusChange: () => () => undefined,
       subscribe: (type: string, handler: (message: { event: string; data: unknown; timestamp: string }) => void) => {
         realtime.handlers[type] = handler;
         return () => undefined;
@@ -167,10 +169,10 @@ describe('Sincronización en tiempo real', () => {
     const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
     renderHook(() => useRealtimeSync(), { wrapper });
 
-    act(() => realtime.handlers['conversation:message']?.({ event: 'conversation:message', data: {}, timestamp: '' }));
+    act(() => realtime.handlers['message.created']?.({ event: 'message.created', data: {}, timestamp: '' }));
     expect(spy).toHaveBeenCalledWith({ queryKey: ['conversations'] });
 
-    act(() => realtime.handlers['order:created']?.({ event: 'order:created', data: {}, timestamp: '' }));
+    act(() => realtime.handlers['order.created']?.({ event: 'order.created', data: {}, timestamp: '' }));
     expect(spy).toHaveBeenCalledWith({ queryKey: ['orders'] });
     expect(spy).toHaveBeenCalledWith({ queryKey: ['dashboard'] });
   });

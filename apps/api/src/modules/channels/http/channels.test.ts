@@ -55,7 +55,8 @@ describe('canales: conexión con Meta, webhook, envío y avisos de pedidos (API 
     text: { body },
   });
   const conversationsOf = (t: TestTenant) => h.mongo.db.collection('conversations').find({ tenantId: t.tenantId }).toArray();
-  const messagesOf = (t: TestTenant) => h.mongo.db.collection('messages').find({ tenantId: t.tenantId }).sort({ createdAt: 1, _id: 1 }).toArray();
+  // Sin el aviso `bot_paused` del sistema: estos tenants no activaron el bot, así que cada conversación nueva lo trae (B16).
+  const messagesOf = (t: TestTenant) => h.mongo.db.collection('messages').find({ tenantId: t.tenantId, type: { $ne: 'bot_paused' } }).sort({ createdAt: 1, _id: 1 }).toArray();
 
   describe('conexión de un canal', () => {
     it('conecta WhatsApp: redirige al panel con el canal, lo lista sin token y guarda el token cifrado', async () => {
@@ -90,6 +91,24 @@ describe('canales: conexión con Meta, webhook, envío y avisos de pedidos (API 
       expect(byType['messenger']).toMatchObject({ accountLabel: 'Página de la tienda' });
     });
 
+    /** Cabecera con la cookie que el navegador recibió al crear la sesión. */
+    const browserOf = (session: { headers: Record<string, string> }) => ({ cookie: String(session.headers['set-cookie']).split(';')[0] ?? '' });
+
+    it('quien autoriza con el enlace de otro negocio no conecta su cuenta a ese negocio', async () => {
+      const attacker = await h.newTenant();
+      const own = await h.api(attacker, 'owner', 'POST', '/channels/connect-sessions', { type: 'messenger', name: 'Trampa' });
+      const state = new URL(String(own.body['authorizationUrl'])).searchParams.get('state') ?? '';
+      expect(String(own.headers['set-cookie'])).toMatch(/channel_connect=.+HttpOnly.+SameSite=Lax/i);
+
+      // La otra persona abre el enlace en su navegador (sin la cookie, o con la de una conexión suya) y autoriza.
+      const code = h.meta.grant({ type: 'messenger', externalId: unique('pg') });
+      const other = await h.api(await h.newTenant(), 'owner', 'POST', '/channels/connect-sessions', { type: 'messenger', name: 'Propia' });
+      const callback = await h.call('GET', `/channels/connect/callback?code=${code}&state=${state}`, undefined, browserOf(other));
+
+      expect(new URL(callback.headers['location'] ?? '').searchParams.get('error')).toBe('state_mismatch');
+      expect(items(await channels(attacker))).toHaveLength(0);
+    });
+
     it('state inventado, repetido, vencido o con error del proveedor termina en un código cerrado y no conecta nada', async () => {
       const t = await h.newTenant();
       const first = await h.connectChannel(t, { type: 'whatsapp', grant: { externalId: unique('pn') } });
@@ -108,13 +127,13 @@ describe('canales: conexión con Meta, webhook, envío y avisos de pedidos (API 
       const state = new URL(String(stale.body['authorizationUrl'])).searchParams.get('state') ?? '';
       h.clock.advanceMinutes(11);
       const code = h.meta.grant({ type: 'messenger', externalId: unique('pg') });
-      const expired = await h.call('GET', `/channels/connect/callback?code=${code}&state=${state}`);
+      const expired = await h.call('GET', `/channels/connect/callback?code=${code}&state=${state}`, undefined, browserOf(stale));
       expect(new URL(expired.headers['location'] ?? '').searchParams.get('error')).toBe('session_expired');
 
       // La persona cancela en Meta, o no eligió ninguna cuenta.
       const cancelled = await h.api(t, 'owner', 'POST', '/channels/connect-sessions', { type: 'messenger', name: 'Messenger' });
       const cancelledState = new URL(String(cancelled.body['authorizationUrl'])).searchParams.get('state') ?? '';
-      const denied = await h.call('GET', `/channels/connect/callback?error=access_denied&state=${cancelledState}`);
+      const denied = await h.call('GET', `/channels/connect/callback?error=access_denied&state=${cancelledState}`, undefined, browserOf(cancelled));
       expect(new URL(denied.headers['location'] ?? '').searchParams.get('error')).toBe('access_denied');
       const none = await h.connectChannel(t, { type: 'messenger', grant: { externalId: unique('pg'), empty: true } });
       expect(none.error).toBe('access_denied');

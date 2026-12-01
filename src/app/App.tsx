@@ -19,6 +19,7 @@ import { readTrustedPreviewRequest } from './previewRequest';
 import {
   AuthPageSkeleton,
   InternalPageSkeleton,
+  LegalCenterSkeleton,
   LegalDocumentSkeleton,
   MarketingLandingSkeleton,
   StorefrontLegalPolicySkeleton,
@@ -82,6 +83,7 @@ const AcceptInvitation = lazy(() => import('@/features/auth').then((m) => ({ def
 const HelpPage = lazy(() => import('./pages/Help').then((m) => ({ default: m.HelpPage })));
 const TermsPage = lazy(() => import('./pages/LegalDocumentPage').then((m) => ({ default: m.TermsPage })));
 const PrivacyPage = lazy(() => import('./pages/LegalDocumentPage').then((m) => ({ default: m.PrivacyPage })));
+const LegalCenterPage = lazy(() => import('./pages/LegalCenterPage').then((m) => ({ default: m.LegalCenterPage })));
 const AppHealth = lazy(() => import('@/features/health').then((m) => ({ default: m.AppHealth })));
 const DesignSystemPreview = lazy(() => import('./pages').then((m) => ({ default: m.DesignSystemPreview })));
 const DesignSystemShowcase = lazy(() => import('./pages').then((m) => ({ default: m.DesignSystemShowcase })));
@@ -316,6 +318,7 @@ export const marketingRoutes = createRoutesFromElements(
         </NavigationHistoryProvider>
       }
     >
+      <Route path={AUTH_PATHS.legal} element={<Suspense fallback={<LegalCenterSkeleton />}><LegalCenterPage /></Suspense>} />
       <Route path={AUTH_PATHS.terms} element={<Suspense fallback={<LegalDocumentSkeleton />}><TermsPage /></Suspense>} />
       <Route path={AUTH_PATHS.privacy} element={<Suspense fallback={<LegalDocumentSkeleton />}><PrivacyPage /></Suspense>} />
     </Route>

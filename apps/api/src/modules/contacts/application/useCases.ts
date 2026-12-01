@@ -2,11 +2,12 @@ import { contactExists, notFound, validationFailed } from '../../../shared/error
 import { newId } from '../../../shared/ids.js';
 import { CONTACT_LIMITS, validateContactEdit, validateNewContact } from '../domain/rules.js';
 import type { ContactRecord, ContactView } from '../domain/types.js';
-import type { Clock, ContactStore, FindOrCreateInput, OrderAnonymizer, WriteGate } from './ports.js';
+import type { Clock, ContactStore, ConversationAnonymizer, FindOrCreateInput, OrderAnonymizer, WriteGate } from './ports.js';
 
 export interface ContactDeps {
   contacts: ContactStore;
   orders: OrderAnonymizer;
+  conversations: ConversationAnonymizer;
   gate: WriteGate;
   clock: Clock;
 }
@@ -100,14 +101,16 @@ export const updateContact = async (
  */
 export const eraseContactData = async (deps: ContactDeps, tenantId: string, id: string): Promise<void> => {
   await deps.gate.requireWritable(tenantId);
-  const erased = await deps.contacts.erase(tenantId, id, deps.clock.now());
-  if (!erased) throw notFound();
+  if (!(await deps.contacts.findById(tenantId, id))) throw notFound();
+  // El contacto se marca al final: si algo falla a mitad de camino, repetir la solicitud completa lo que faltó.
   await deps.orders.anonymizeContact(tenantId, id);
+  await deps.conversations.anonymizeContact(tenantId, id);
+  if (!(await deps.contacts.erase(tenantId, id, deps.clock.now()))) throw notFound();
 };
 
 /**
- * Contacto de una compra: se busca por teléfono; si no existe se crea. Quien ya existe no pierde su nombre y su correo solo
- * se completa si estaba vacío. Una carrera entre dos compras del mismo teléfono termina en el mismo contacto.
+ * Contacto de una compra o de un mensaje: se busca por teléfono; si no existe se crea. A quien ya existe no se le cambia
+ * nada: quien compra sin cuenta no demuestra que el teléfono sea suyo. Dos compras a la vez terminan en el mismo contacto.
  */
 export const findOrCreateContact = async (
   deps: Pick<ContactDeps, 'contacts' | 'clock'>,
@@ -116,7 +119,6 @@ export const findOrCreateContact = async (
 ): Promise<{ id: string; fullName: string; phone: string }> => {
   const existing = await deps.contacts.findByPhone(tenantId, input.phone);
   if (existing) {
-    if (!existing.email && input.email) await deps.contacts.fillEmail(tenantId, existing.id, input.email);
     return { id: existing.id, fullName: existing.fullName, phone: existing.phone };
   }
   let resolved: string | null = null;

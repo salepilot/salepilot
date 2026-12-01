@@ -33,11 +33,21 @@ export const ERROR_CODES = {
   insufficientStock: 'insufficient_stock',
   minimumOrderNotMet: 'minimum_order_not_met',
   priceChanged: 'price_changed',
+  shippingChanged: 'shipping_changed',
   productUnavailable: 'product_unavailable',
   policiesChanged: 'policies_changed',
+  tooManyPendingOrders: 'too_many_pending_orders',
   invalidTransition: 'invalid_transition',
   orderConflict: 'order_conflict',
   conversationConflict: 'conversation_conflict',
+  callbackExists: 'callback_exists',
+  shipmentExists: 'shipment_exists',
+  invoiceExists: 'invoice_exists',
+  integrationNotConnected: 'integration_not_connected',
+  shipmentRejected: 'shipment_rejected',
+  invoiceRejected: 'invoice_rejected',
+  invalidWebhookUrl: 'invalid_webhook_url',
+  callbackNotAvailable: 'callback_not_available',
   contactExists: 'contact_exists',
   alreadyPaid: 'already_paid',
   notRefundable: 'not_refundable',
@@ -203,6 +213,8 @@ export const storeNotReady = (missing: readonly string[]): AppError =>
   new AppError(422, ERROR_CODES.storeNotReady, 'La tienda aún no cumple los requisitos para publicarse.', { missing });
 
 /** 409: la configuración cambió desde que se leyó (otra persona la guardó); hay que volver a cargarla. */
+export const stockChanged = (): AppError =>
+  new AppError(409, ERROR_CODES.versionConflict, 'El inventario cambió mientras editabas. Vuelve a cargar el producto e inténtalo de nuevo.');
 export const versionConflict = (): AppError =>
   new AppError(409, ERROR_CODES.versionConflict, 'La configuración cambió mientras la editabas. Vuelve a cargarla e inténtalo de nuevo.');
 
@@ -218,6 +230,10 @@ export const outOfStock = (): AppError =>
 export const insufficientStock = (available: number): AppError =>
   new AppError(409, ERROR_CODES.insufficientStock, `Solo quedan ${available} unidades disponibles de este producto.`, { available });
 
+/** 429 del checkout: ese teléfono ya tiene demasiados pedidos sin confirmar en la tienda. */
+export const tooManyPendingOrders = (): AppError =>
+  new AppError(429, ERROR_CODES.tooManyPendingOrders, 'Ya tienes varios pedidos pendientes en esta tienda. Escríbele al negocio antes de hacer otro.');
+
 /** 422 del checkout: el subtotal con impuestos no alcanza la compra mínima que definió el negocio. */
 export const minimumOrderNotMet = (minimumOrderCop: number, subtotalCop: number): AppError =>
   new AppError(
@@ -230,6 +246,10 @@ export const minimumOrderNotMet = (minimumOrderCop: number, subtotalCop: number)
 /** 409 al completar: el precio de una línea cambió desde que el comprador la vio. */
 export const priceChanged = (details: { productId: string; oldPriceCop: number; newPriceCop: number }): AppError =>
   new AppError(409, ERROR_CODES.priceChanged, 'El precio de un producto de tu carrito cambió. Revisa tu carrito antes de continuar.', details);
+
+/** 409 al completar: el negocio cambió el costo del envío que se había mostrado. */
+export const shippingChanged = (details: { oldShippingCostCop: number; newShippingCostCop: number }): AppError =>
+  new AppError(409, ERROR_CODES.shippingChanged, 'El costo del envío cambió. Revisa el total antes de confirmar.', details);
 
 /** 409 al completar: un producto del carrito ya no se puede vender. */
 export const productUnavailable = (productId: string): AppError =>
@@ -248,6 +268,29 @@ export const conversationConflict = (currentStatus: string, assigneeId: string |
   new AppError(409, ERROR_CODES.conversationConflict, 'La conversación cambió mientras la atendías. Ábrela de nuevo para ver su estado.', { currentStatus, assigneeId });
 
 /** 422: WhatsApp solo permite texto libre dentro de las 24 horas siguientes al último mensaje del cliente. */
+/** 409: la conversación ya tiene una devolución de llamada pendiente con otra fecha. */
+export const callbackExists = (preferredAt: string): AppError =>
+  new AppError(409, ERROR_CODES.callbackExists, 'Esta conversación ya tiene una devolución de llamada pendiente.', { preferredAt });
+
+/** 409: la conversación no tiene un traspaso diferido con devolución de llamada disponible. */
+export const callbackNotAvailable = (): AppError =>
+  new AppError(409, ERROR_CODES.callbackNotAvailable, 'Esta conversación no admite una devolución de llamada.');
+
+/** 502: un proveedor de envío o facturación no está configurado en este entorno o no respondió. Nunca lleva dirección, cabeceras ni cuerpo. */
+export const providerUnavailable = (): AppError =>
+  new AppError(502, ERROR_CODES.providerError, 'El proveedor no respondió. Inténtalo de nuevo en unos minutos.');
+
+export const shipmentExists = (): AppError => new AppError(409, ERROR_CODES.shipmentExists, 'Este pedido ya tiene una guía de envío.');
+export const invoiceExists = (): AppError => new AppError(409, ERROR_CODES.invoiceExists, 'Este pedido ya tiene una factura.');
+export const integrationNotConnected = (kind: 'shipping' | 'invoicing'): AppError =>
+  new AppError(409, ERROR_CODES.integrationNotConnected, kind === 'shipping' ? 'Conecta una transportadora para crear la guía.' : 'Conecta un proveedor de facturación para emitir la factura.');
+/** 422: el proveedor rechazó la solicitud; `reason` ya viene en lenguaje claro (nunca el texto crudo del proveedor). */
+export const shipmentRejected = (reason: string): AppError => new AppError(422, ERROR_CODES.shipmentRejected, reason);
+export const invoiceRejected = (reason: string): AppError => new AppError(422, ERROR_CODES.invoiceRejected, reason);
+/** 422: la dirección del webhook no es pública y segura (protección contra SSRF). */
+export const invalidWebhookUrl = (): AppError =>
+  new AppError(422, ERROR_CODES.invalidWebhookUrl, 'La dirección debe ser https y pública. No se aceptan direcciones locales ni privadas.');
+
 export const outsideWindow = (): AppError =>
   new AppError(422, ERROR_CODES.validationFailed, 'Pasaron más de 24 horas desde el último mensaje del cliente. WhatsApp solo permite responder con una plantilla aprobada.', {
     field: 'conversation',
@@ -299,6 +342,14 @@ export const invalidCredentials = (fields: readonly FieldError[]): AppError =>
     fields,
   });
 
+/** 422: el proveedor (transportadora o facturación) rechazó las credenciales. `details.fields` dice cuáles; nunca el valor. */
+export const invalidProviderCredentials = (fields: readonly FieldError[]): AppError =>
+  new AppError(422, ERROR_CODES.invalidCredentials, 'El proveedor no aceptó las credenciales. Revísalas e inténtalo de nuevo.', {
+    field: fields[0]?.field ?? '',
+    error: fields[0]?.error ?? '',
+    fields,
+  });
+
 /** 422: el negocio no tiene una pasarela conectada y lista para cobrar. */
 export const paymentNotConfigured = (): AppError =>
   new AppError(422, ERROR_CODES.paymentNotConfigured, 'Conecta una pasarela de pago antes de generar enlaces de cobro.');
@@ -310,6 +361,10 @@ export const paymentProviderError = (): AppError =>
 /** 502: el proveedor de canales (Meta) no está configurado o no respondió. Nunca lleva dirección, cabeceras ni cuerpo del proveedor. */
 export const channelProviderError = (): AppError =>
   new AppError(502, ERROR_CODES.providerError, 'No pudimos iniciar la conexión con el proveedor. Inténtalo de nuevo.');
+
+/** 502: el modelo de lenguaje no está configurado o no respondió. Nunca lleva el prompt, la respuesta ni datos del proveedor. */
+export const llmProviderError = (): AppError =>
+  new AppError(502, ERROR_CODES.providerError, 'La IA no respondió. Inténtalo de nuevo en unos minutos.');
 
 export const captchaFailed = (): AppError =>
   new AppError(400, ERROR_CODES.captchaFailed, 'No fue posible validar la solicitud. Inténtalo otra vez.');

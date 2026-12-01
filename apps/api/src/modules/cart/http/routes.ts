@@ -69,7 +69,7 @@ export const createCartRoutes =
     kit.define(app, 'completeCheckout', async (request) => {
       const { id } = idParams.parse(request.params);
       const key = request.headers['idempotency-key'];
-      const body: JsonResponse<'completeCheckout', 200> = await completeCheckout(deps, request.host, id, typeof key === 'string' ? key : undefined);
+      const body: JsonResponse<'completeCheckout', 200> = await completeCheckout(deps, request.host, request.ip, id, typeof key === 'string' ? key : undefined);
       return body;
     });
 

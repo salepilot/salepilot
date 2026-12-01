@@ -39,7 +39,8 @@ export const parsePreviousKeys = (raw: string, currentId: string): Array<[string
 };
 
 const envSchema = z.object({
-  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  // Sin valor por omisión: arrancar en «development» sin querer apaga el captcha y escribe los códigos en el registro.
+  NODE_ENV: z.enum(['development', 'test', 'production']),
   HOST: z.string().min(1).default('0.0.0.0'),
   PORT: z.coerce.number().int().min(1).max(65535).default(8080),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
@@ -128,6 +129,33 @@ const envSchema = z.object({
   META_GRAPH_URL: z.string().url().default('https://graph.facebook.com/v21.0'),
   // Dirección de retorno registrada en la app de Meta. Sin valor: `API_PUBLIC_URL` + `/api/v1/channels/connect/callback`.
   META_REDIRECT_URI: z.string().url().optional(),
+  // Modelo de lenguaje del bot (decisión 15: Gemini Flash; el modelo es configuración). Sin `GEMINI_API_KEY` el bot no responde: las
+  // conversaciones pasan a una persona y el simulador responde 502 `provider_error`; nunca se simula la IA. La dirección permite
+  // apuntar a un servidor simulado. Implementada, sin validar contra el proveedor.
+  GEMINI_API_KEY: z.string().min(1).optional(),
+  GEMINI_BASE_URL: z.string().url().default('https://generativelanguage.googleapis.com/v1beta'),
+  GEMINI_MODEL: z.string().regex(/^[A-Za-z0-9._-]{1,64}$/).default('gemini-3.5-flash-lite'),
+  // PROPUESTA (ajustable): una llamada al modelo espera 20 s como máximo, reintenta una vez y limita su salida.
+  LLM_TIMEOUT_MS: z.coerce.number().int().min(1000).max(60_000).default(20_000),
+  LLM_RETRIES: z.coerce.number().int().min(0).max(2).default(1),
+  LLM_MAX_OUTPUT_TOKENS: z.coerce.number().int().min(128).max(4096).default(1024),
+  // Integraciones del negocio (B17): facturación y transportadoras. Las credenciales son de cada negocio (cifradas en la base); aquí solo van
+  // las direcciones del proveedor y el identificador de aliado de SalePilot. Implementadas, sin validar contra el proveedor.
+  /** Timbrado electrónico de facturas (Alegra y Siigo). Apagado por omisión: crea borradores hasta validar el mapeo fiscal. */
+  INVOICE_STAMPING_ENABLED: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
+  ALEGRA_API_URL: z.string().url().default('https://api.alegra.com/api/v1'),
+  SIIGO_API_URL: z.string().url().default('https://api.siigo.com'),
+  // `Partner-Id` de Siigo: nombre de la aplicación integrada (3 a 100 caracteres alfanuméricos, sin espacios), único para todos los negocios.
+  // Sin él, conectar o emitir con Siigo responde 502 `provider_error`.
+  SIIGO_PARTNER_ID: z.string().regex(/^[A-Za-z0-9]{3,100}$/).optional(),
+  // Transportadoras: no hay documentación oficial pública. Cada una se conecta por la dirección de su adaptador (el protocolo genérico
+  // de SalePilot, hasta tener el manual de cada transportadora). Sin dirección, la transportadora responde 502 `provider_error`.
+  SERVIENTREGA_API_URL: z.string().url().optional(),
+  COORDINADORA_API_URL: z.string().url().optional(),
+  INTERRAPIDISIMO_API_URL: z.string().url().optional(),
   // Orígenes del panel que pueden llamar al API con credenciales (lista exacta separada por comas; sin `*`).
   // Vacío = no se emite ninguna cabecera CORS (mismo origen).
   CORS_ALLOWED_ORIGINS: z
@@ -140,11 +168,13 @@ const envSchema = z.object({
         .filter((origin) => origin.length > 0),
     )
     .refine((origins) => origins.every(isExactOrigin), 'Cada origen debe ser http(s)://host[:puerto], sin ruta ni comodines.'),
-  // `true` solo detrás de un proxy de confianza (Railway): la IP real sale de `X-Forwarded-For`.
+  // Proxies de confianza delante del API (Railway: 1). La IP real sale de `X-Forwarded-For`, contando desde el final: así
+  // quien llama no puede inventarse la suya. `true` equivale a 1; `false` o 0, ninguno.
   TRUST_PROXY: z
-    .enum(['true', 'false'])
+    .string()
+    .regex(/^(true|false|\d)$/)
     .default('false')
-    .transform((value) => value === 'true'),
+    .transform((value) => (value === 'true' ? 1 : value === 'false' || value === '0' ? false : Number(value))),
   // Dirección pública de este API (sin barra final): la ven las pasarelas en los webhooks por negocio.
   API_PUBLIC_URL: z.string().url().optional(),
   // Tiendas públicas: cada negocio vive en `<slug>.<STORE_PUBLIC_DOMAIN>`. En local, `<slug>.<STORE_LOCAL_DOMAIN>`

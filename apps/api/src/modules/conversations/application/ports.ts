@@ -1,5 +1,5 @@
 import type { components } from '@salepilot/contract';
-import type { ConversationChannel, ConversationRecord, ConversationStatus, MessageRecord } from '../domain/types.js';
+import type { ConversationChannel, ConversationRecord, ConversationStatus, HandoffReason, MessageRecord } from '../domain/types.js';
 
 export interface Clock {
   now(): Date;
@@ -38,6 +38,13 @@ export interface ConversationChange {
   assigneeId?: string | null;
   unreadCount?: number;
   awaitingReplySince?: Date | null;
+  handoffReason?: HandoffReason | null;
+  handoffRequestedAt?: Date | null;
+  handoffDeferred?: boolean;
+  callbackOffered?: boolean;
+  callbackRequestedAt?: Date | null;
+  callbackPreferredAt?: Date | null;
+  botUnanswered?: number;
 }
 
 export interface TouchUpdate {
@@ -51,16 +58,27 @@ export interface TouchUpdate {
 
 /** Conversaciones y mensajes de cada negocio. Toda consulta lleva `tenantId`. */
 export interface ConversationStore {
-  insert(conversation: ConversationRecord): Promise<void>;
+  /** `exists` si ese contacto ya tiene una conversación abierta en ese canal (dos primeros mensajes a la vez). */
+  insert(conversation: ConversationRecord): Promise<'created' | 'exists'>;
   find(tenantId: string, id: string): Promise<ConversationRecord | null>;
   /** Con `channelId` solo cuenta la conversación de ese canal conectado; sin él, la de cualquier canal de ese tipo. */
   findOpen(tenantId: string, contactId: string, channel: ConversationChannel, channelId?: string | null): Promise<ConversationRecord | null>;
   list(tenantId: string, query: ListQuery): Promise<Page<ConversationRecord>>;
   /** Aplica el cambio de forma atómica; `conflict` si el estado o la asignación ya no son los esperados. */
   change(tenantId: string, id: string, guard: Guard, change: ConversationChange, now: Date): Promise<ConversationRecord | 'conflict' | 'missing'>;
-  /** Registra el último mensaje y lo que depende de él. */
-  touch(tenantId: string, id: string, update: TouchUpdate): Promise<ConversationRecord | 'missing'>;
-  hasProviderMessage(tenantId: string, providerMessageId: string): Promise<boolean>;
+  /**
+   * Registra un mensaje y lo que depende de él, una sola vez por mensaje (`duplicate` si ya estaba aplicado). Es atómico y
+   * nunca retrocede: un mensaje anterior a lo ya registrado no cambia la vista previa, la fecha ni los pendientes.
+   */
+  touch(tenantId: string, id: string, update: TouchUpdate): Promise<ConversationRecord | 'missing' | 'duplicate'>;
+  findProviderMessage(tenantId: string, providerMessageId: string): Promise<MessageRecord | null>;
+  /**
+   * Supresión de datos de un contacto: cierra y anonimiza sus conversaciones y suprime sus mensajes. Devuelve las
+   * conversaciones afectadas y las claves de sus archivos, para retirarlos del almacenamiento.
+   */
+  anonymizeContact(tenantId: string, contactId: string): Promise<{ conversationIds: string[]; mediaKeys: string[] }>;
+  /** El bot ya leyó los mensajes del cliente hasta `seq`; los posteriores siguen pendientes. */
+  markBotSeen(tenantId: string, id: string, seq: number): Promise<void>;
   /** `duplicate` si el `providerMessageId` ya se guardó (reintento del proveedor). */
   insertMessage(message: MessageRecord): Promise<'created' | 'duplicate'>;
   listMessages(tenantId: string, conversationId: string, query: { limit: number; cursor?: string }): Promise<Page<MessageRecord>>;
@@ -81,6 +99,46 @@ export interface ConversationStore {
   botActivity(tenantId: string, from: Date, to: Date): Promise<BotActivitySummary>;
   /** Conversación no cerrada más reciente del contacto con actividad desde `since`; `null` si no hay. */
   findLatestOpenOfContact(tenantId: string, contactId: string, since: Date): Promise<string | null>;
+  /** Toma el candado del bot (un turno a la vez); `false` si otro turno lo tiene y no ha vencido (`staleBefore`). */
+  claimBot(tenantId: string, id: string, now: Date, staleBefore: Date): Promise<boolean>;
+  releaseBot(tenantId: string, id: string): Promise<void>;
+  /**
+   * Conversaciones del bot con algo del cliente sin leer, quietas desde antes de `before` (entre todos los negocios, para el
+   * trabajo de recuperación: un reinicio del servidor pudo cortar el turno del bot).
+   */
+  listStaleBotTurns(before: Date, limit: number): Promise<Array<{ tenantId: string; id: string }>>;
+}
+
+/** Solicitudes de devolución de llamada (una pendiente por conversación). */
+export interface CallbackRecord {
+  id: string;
+  tenantId: string;
+  conversationId: string;
+  contactName: string;
+  contactPhone: string;
+  preferredAt: Date;
+  notes: string;
+  status: 'pending' | 'done' | 'cancelled';
+  createdById: string;
+  createdAt: Date;
+}
+
+export interface CallbackStore {
+  /** Supresión de datos: anonimiza nombre, teléfono y notas de las solicitudes de esas conversaciones. */
+  anonymize(tenantId: string, conversationIds: readonly string[]): Promise<void>;
+  findPending(tenantId: string, conversationId: string): Promise<CallbackRecord | null>;
+  /** `duplicate` si ya hay una pendiente para la conversación (una carrera entre dos peticiones iguales). */
+  insert(callback: CallbackRecord): Promise<'created' | 'duplicate'>;
+}
+
+/** ¿Hay personas del equipo en ese instante por ese canal? Lo implementa el bot (horarios publicados) vía `compose.ts`. */
+export interface TeamHours {
+  open(tenantId: string, channel: string, at: Date): Promise<boolean>;
+}
+
+/** Pone al bot a responder lo que el cliente acaba de escribir; no espera ni lanza (un fallo deja la conversación a una persona). */
+export interface BotDispatch {
+  inbound(tenantId: string, conversationId: string): void;
 }
 
 /** Actividad del bot en un periodo, agregada sobre los mensajes. */
@@ -122,6 +180,8 @@ export interface ContactResolver {
  */
 export interface BotState {
   isActive(tenantId: string): Promise<boolean>;
+  /** `paused`: el negocio lo pausó; `unavailable`: activo pero sin modelo de lenguaje (nadie responde). */
+  mode(tenantId: string): Promise<'active' | 'paused' | 'unavailable'>;
 }
 
 /** Envía el mensaje al canal y devuelve el estado inicial de entrega. El adaptador de Meta llega con el resto de B14. */
@@ -135,6 +195,7 @@ export type PanelOrderData = components['schemas']['PanelOrderEvent'];
 export type PanelEvent =
   | { type: 'message.created'; tenantId: string; data: { conversationId: string; messageId: string } }
   | { type: 'conversation.updated'; tenantId: string; data: { conversationId: string } }
+  | { type: 'handoff.requested'; tenantId: string; data: { conversationId: string; reason: HandoffReason; deferred: boolean } }
   | { type: 'order.created' | 'order.status_changed' | 'payment.confirmed'; tenantId: string; data: PanelOrderData };
 
 /** Avisos en tiempo real al panel. */

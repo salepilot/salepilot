@@ -231,6 +231,9 @@ export const revokeInvitation = async (deps: TeamDeps, actor: Actor, id: string)
   }
 };
 
+/** PROPUESTA (ajustable): reenvíos de una misma invitación; cada uno es un correo que sale del cupo diario. */
+const MAX_INVITATION_RESENDS = 5;
+
 /** Reenvía con un enlace nuevo (el anterior deja de servir) y renueva la vigencia. Admite invitaciones vencidas. */
 export const resendInvitation = async (deps: TeamDeps, actor: Actor, id: string): Promise<InvitationView> => {
   const manager = await requireManager(deps, actor);
@@ -242,6 +245,9 @@ export const resendInvitation = async (deps: TeamDeps, actor: Actor, id: string)
     throw invitationNotPending();
   }
 
+  if ((record.resends ?? 0) >= MAX_INVITATION_RESENDS) {
+    throw rateLimited(deps.policy.invitationTtlDays * 86_400);
+  }
   const now = deps.clock.now();
   const waitedSeconds = (now.getTime() - record.lastSentAt.getTime()) / 1000;
   if (waitedSeconds < deps.policy.resendCooldownSeconds) {

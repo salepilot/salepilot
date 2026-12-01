@@ -593,8 +593,8 @@ export const requestOrderRefund = async (
   input: RefundInput,
   idempotencyKey: string | undefined,
 ): Promise<RefundRequested> => {
+  // Reembolsar no depende del plan: devolver dinero a quien compró es una obligación del negocio.
   const { tenantId } = actor;
-  await deps.gate.requireWritable(tenantId);
 
   const problems: FieldError[] = [];
   const reason = cleanRefundReason(input.reason);
@@ -656,7 +656,6 @@ export const listOrderRefunds = async (deps: PaymentDeps, tenantId: string, orde
  */
 export const resolveOrderRefund = async (deps: PaymentDeps, actor: RefundActor, orderId: string, refundId: string, outcome: 'confirmed' | 'rejected') => {
   const { tenantId } = actor;
-  await deps.gate.requireWritable(tenantId);
   const refund = await deps.refunds.find(tenantId, refundId);
   if (!refund || refund.orderId !== orderId) throw notFound();
   if (refund.status === outcome) return toRefundView(refund);
@@ -668,16 +667,29 @@ export const resolveOrderRefund = async (deps: PaymentDeps, actor: RefundActor, 
     if (current && current.status === outcome) return toRefundView(current);
     throw notRefundable();
   }
-  if (outcome === 'rejected') {
-    await deps.attempts.releaseRefund(tenantId, refund.attemptId, refund.amountCents);
-  } else {
-    if (!(await deps.orders.applyRefund(tenantId, orderId, refund.amountCents / 100))) {
-      // El pedido ya no admite el reembolso: se deja como estaba para que alguien lo revise, no se pierde.
-      await deps.refunds.setStatus(tenantId, refundId, ['confirmed'], 'requested', null, now);
-      throw notRefundable();
+  // Si el efecto no se aplica, el reembolso vuelve a «en curso»: así repetir la solicitud lo completa en lugar de darlo
+  // por hecho.
+  const reopen = async (): Promise<void> => {
+    await deps.refunds.setStatus(tenantId, refundId, [outcome], 'requested', null, now);
+  };
+  let applied: boolean;
+  try {
+    if (outcome === 'rejected') {
+      await deps.attempts.releaseRefund(tenantId, refund.attemptId, refund.amountCents);
+      applied = true;
+    } else {
+      applied = await deps.orders.applyRefund(tenantId, orderId, refund.amountCents / 100);
     }
-    await deps.incidents.resolveRefundedByTransaction(tenantId, refund.transactionId, now);
+  } catch (error) {
+    await reopen();
+    throw error;
   }
+  if (!applied) {
+    // El pedido ya no admite el reembolso: se deja como estaba para que alguien lo revise, no se pierde.
+    await reopen();
+    throw notRefundable();
+  }
+  if (outcome === 'confirmed') await deps.incidents.resolveRefundedByTransaction(tenantId, refund.transactionId, now);
   const updated = await deps.refunds.find(tenantId, refundId);
   if (!updated) throw notFound();
   return toRefundView(updated);
@@ -724,7 +736,6 @@ export const listPaymentIncidents = async (
  */
 export const requestIncidentRefund = async (deps: PaymentDeps, actor: RefundActor, incidentId: string): Promise<RefundRequested> => {
   const { tenantId } = actor;
-  await deps.gate.requireWritable(tenantId);
   const incident = await deps.incidents.find(tenantId, incidentId);
   if (!incident) throw notFound();
   if (!REFUNDABLE_INCIDENTS.includes(incident.kind) || incident.status === 'resolved') throw notRefundable();
@@ -741,11 +752,25 @@ export const requestIncidentRefund = async (deps: PaymentDeps, actor: RefundActo
     amountCents: null,
     requestedAmountCop: null,
     reason: `Incidente de pago: ${incident.kind}`,
-    key: `incident:${incident.id}`,
+    key: await incidentRefundKey(deps, tenantId, incident.id),
     sameRequest: () => true,
   });
-  await deps.incidents.setStatus(tenantId, incidentId, ['open'], 'refund_requested', deps.clock.now());
+  // Un reembolso que la pasarela rechazó no movió dinero: el incidente sigue abierto.
+  if (result.status !== 'rejected') await deps.incidents.setStatus(tenantId, incidentId, ['open'], 'refund_requested', deps.clock.now());
   return result;
+};
+
+/**
+ * Clave del reembolso de un incidente: la misma mientras haya uno vigente (dos clics no devuelven dos veces) y una
+ * nueva cuando el anterior fue rechazado, para poder volver a pedirlo.
+ */
+const incidentRefundKey = async (deps: PaymentDeps, tenantId: string, incidentId: string): Promise<string> => {
+  let key = `incident:${incidentId}`;
+  for (let attempt = 2; attempt <= PAYMENT_POLICY.maxRefundsPerOrder; attempt += 1) {
+    if ((await deps.refunds.findByKey(tenantId, key))?.status !== 'rejected') break;
+    key = `incident:${incidentId}:${attempt}`;
+  }
+  return key;
 };
 
 /** `POST /payments/incidents/{id}/resolve`: la persona ya lo resolvió (por ejemplo, reembolsó desde el panel de la pasarela). */

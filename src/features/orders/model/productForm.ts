@@ -15,6 +15,8 @@ export interface VariantFormValues {
   priceCop: number;
   compareAtPriceCop: string;
   quantity: number;
+  /** Cantidad que tenía al abrir el formulario: así guardar no deshace las ventas ocurridas mientras se editaba. */
+  baseQuantity?: number | undefined;
   options: string;
 }
 
@@ -86,6 +88,7 @@ export const productFormSchema = z.object({
     priceCop: z.number().int().min(0),
     compareAtPriceCop: z.string().regex(/^\d*$/),
     quantity: z.number().int().min(0),
+    baseQuantity: z.number().int().min(0).optional(),
     options: z.string(),
   })).min(1),
   trackInventory: z.boolean(),
@@ -155,6 +158,7 @@ export const toFormValues = (defaultVariantTitle: string, product?: CatalogProdu
       priceCop: variant.priceCop,
       compareAtPriceCop: variant.compareAtPriceCop === null ? '' : String(variant.compareAtPriceCop),
       quantity: variant.quantity,
+      baseQuantity: variant.quantity,
       options: variant.options.join('|'),
     })),
     trackInventory: product.trackInventory,
@@ -190,6 +194,7 @@ export const toProductInput = (values: ProductFormValues): CatalogProductInput =
     priceCop: variant.priceCop,
     compareAtPriceCop: variant.compareAtPriceCop === '' ? null : Number(variant.compareAtPriceCop),
     quantity: variant.quantity,
+    ...(variant.id && variant.baseQuantity !== undefined ? { baseQuantity: variant.baseQuantity } : {}),
     options: splitList(variant.options),
   })),
   trackInventory: values.trackInventory,

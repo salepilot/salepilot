@@ -129,6 +129,8 @@ class MockDatabase {
   carts = new Map<string, components['schemas']['Cart']>();
   checkouts = new Map<string, components['schemas']['CheckoutDraft']>();
   idempotentOrders = new Map<string, Record<string, unknown>>();
+  /** Pedidos recién creados por la tienda: solo se consultan tras canjear su token (id → token). */
+  storeOrderTokens = new Map<string, string>();
 
   reset() {
     this.tenants = [...tenantsFixture];
@@ -177,6 +179,7 @@ class MockDatabase {
     this.storePayments = createStorePaymentsFixture();
     this.bookings = createBookingState(this.products);
     this.idempotentOrders.clear();
+    this.storeOrderTokens.clear();
   }
 }
 

@@ -118,6 +118,7 @@ export const Dialog: React.FC<DialogProps> = ({
                 aria-label={t('ui.closeDialog')}
                 variant="ghost"
                 size="sm"
+                tooltip={false}
                 onClick={onClose}
               >
                 <X className="w-5 h-5" />

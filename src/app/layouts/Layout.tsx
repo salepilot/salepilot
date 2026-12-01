@@ -18,7 +18,6 @@ import { useMaintenance } from '@/app/providers';
 import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
 import { formatDateTime } from '@/shared/i18n/formatters';
 import { RealtimeStatusBanner, useRealtime } from '@/shared/realtime';
-import { useRealtimeSync } from '@/shared/realtime/hooks';
 import { InternalPageSkeleton } from '@/app/components/PageSkeletons';
 import { DesktopSidebar } from './DesktopSidebar';
 import { NavSearch } from './NavSearch';
@@ -61,7 +60,6 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
   const { isSidebarOpen, toggleSidebar } = useApp();
   const isDevEnvironment = useIsDevEnvironmentActive();
   const { isOffline } = useRouteFocusAndTitle();
-  useRealtimeSync();
   const { status: subscriptionStatus, cancelAtPeriodEnd } = useTrial();
   const { status: realtimeStatus } = useRealtime();
   const maintenance = useMaintenance();

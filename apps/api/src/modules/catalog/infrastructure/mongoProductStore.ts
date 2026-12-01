@@ -170,14 +170,39 @@ export const createMongoProductStore = (db: Db): ProductStore => {
       return doc ? toRecord(doc) : null;
     },
 
-    replace: async (record) => {
+    replace: async (record, stock) => {
       const skuKeys = skuKeysOf(record);
+      const { variants, ...content } = { ...contentOf(record), ...(skuKeys.length > 0 ? { skuKeys } : {}) };
+      // `$literal`: nada de lo que escribió la persona se interpreta como expresión o campo.
+      const literals = Object.fromEntries(Object.entries(content).map(([key, value]) => [key, { $literal: value }]));
+      // Cantidad guardada ahora mismo para la variante `next` (leída del documento anterior al cambio).
+      const stored = {
+        $let: {
+          vars: { current: { $first: { $filter: { input: '$variants', as: 'saved', cond: { $eq: ['$$saved.id', '$$next.id'] } } } } },
+          in: '$$current.quantity',
+        },
+      };
+      const merged = {
+        $map: {
+          input: { $literal: variants },
+          as: 'next',
+          in: {
+            $mergeObjects: [
+              '$$next',
+              { quantity: { $cond: [{ $in: ['$$next.id', { $literal: [...stock.keep] }] }, { $ifNull: [stored, '$$next.quantity'] }, '$$next.quantity'] } },
+            ],
+          },
+        },
+      };
+      const unchanged = stock.expect.map(({ variantId, quantity }) => ({ variants: { $elemMatch: { id: variantId, quantity } } }));
       try {
-        const result = await products.updateOne(
-          { tenantId: record.tenantId, _id: record.id },
-          skuKeys.length > 0 ? { $set: { ...contentOf(record), skuKeys } } : { $set: contentOf(record), $unset: { skuKeys: '' } },
+        const updated = await products.findOneAndUpdate(
+          { tenantId: record.tenantId, _id: record.id, ...(unchanged.length > 0 ? { $and: unchanged } : {}) },
+          [{ $set: { ...literals, variants: merged } }, ...(skuKeys.length > 0 ? [] : [{ $unset: 'skuKeys' }])],
+          { returnDocument: 'after' },
         );
-        return result.matchedCount === 1;
+        if (updated) return toRecord(updated);
+        return (await products.countDocuments({ tenantId: record.tenantId, _id: record.id })) === 0 ? 'missing' : 'stock_changed';
       } catch (error) {
         const conflict = conflictOf(error);
         if (conflict) {

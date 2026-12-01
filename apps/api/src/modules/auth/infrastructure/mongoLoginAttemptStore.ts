@@ -26,7 +26,13 @@ export const createMongoLoginAttemptStore = (db: Db): LoginAttemptStore => {
       (await attempts.find({ email, at: { $gte: since } }).sort({ at: 1 }).toArray()).map((doc) => doc.at),
 
     recordFailure: async (email, at) => {
-      await attempts.insertOne({ _id: newId('lga'), email, at });
+      const _id = newId('lga');
+      await attempts.insertOne({ _id, email, at });
+      return _id;
+    },
+
+    discard: async (attemptId) => {
+      await attempts.deleteOne({ _id: attemptId });
     },
 
     clear: async (email) => {

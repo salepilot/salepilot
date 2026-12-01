@@ -106,6 +106,7 @@ export const createCheckoutDraft = async (
     acceptTerms: false,
     acceptDataProcessing: false,
     policiesVersion: null,
+    shippingQuote: null,
     createdAt: now,
     updatedAt: now,
     expiresAt: checkoutExpiryFrom(now),
@@ -133,6 +134,13 @@ export const updateCheckoutDraft = async (
   const { changes, problems } = validateCheckoutInput(input, shop);
   if (problems.length > 0) throw validationFailed(problems);
   requireCompletable(shop, evaluation);
+
+  // El envío mostrado se fija al elegir la opción o cambiar el subtotal; reenviar lo mismo no lo actualiza en silencio.
+  const option = enabledDeliveryOptions(shop).find((candidate) => candidate.id === (changes.deliveryOptionId ?? draft.deliveryOptionId));
+  const quote = draft.shippingQuote;
+  if (option && (!quote || quote.deliveryOptionId !== option.id || quote.cartTotalCop !== evaluation.totalCop)) {
+    changes.shippingQuote = { deliveryOptionId: option.id, cartTotalCop: evaluation.totalCop, costCop: shippingCostOf(option, shop.purchaseRules, evaluation.totalCop) };
+  }
 
   const updated = await deps.checkouts.update(shop.tenantId, id, changes, now, checkoutExpiryFrom(now));
   if (!updated) throw notFound();

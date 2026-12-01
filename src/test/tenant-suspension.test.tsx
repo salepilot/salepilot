@@ -87,8 +87,8 @@ describe('apiClient ante la suspensión', () => {
     expect(serverError).not.toHaveBeenCalled();
   });
 
-  it('otro 503 sigue siendo mantenimiento', async () => {
-    server.use(http.get('*/api/v1/store/config', () => HttpResponse.json({ code: 'service_unavailable', message: 'x', requestId: 'req_503' }, { status: 503 })));
+  const maintenanceEventsFor = async (response: () => Response) => {
+    server.use(http.get('*/api/v1/store/config', response));
     const maintenance = vi.fn();
     const off = apiEvents.on('maintenance', maintenance);
     try {
@@ -96,7 +96,19 @@ describe('apiClient ante la suspensión', () => {
     } finally {
       off();
     }
-    expect(maintenance).toHaveBeenCalledTimes(1);
+    return maintenance.mock.calls.length;
+  };
+
+  it.each([
+    ['de mantenimiento', () => HttpResponse.json({ code: 'maintenance', message: 'x', requestId: 'req_503' }, { status: 503 })],
+    ['de un proxy, sin error de la API', () => new HttpResponse('Service Unavailable', { status: 503 })],
+  ])('un 503 %s sigue siendo mantenimiento', async (_case, response) => {
+    expect(await maintenanceEventsFor(response)).toBe(1);
+  });
+
+  it('el 503 de una función (`service_unavailable`) no tapa la aplicación', async () => {
+    const response = () => HttpResponse.json({ code: 'service_unavailable', message: 'x', requestId: 'req_503' }, { status: 503 });
+    expect(await maintenanceEventsFor(response)).toBe(0);
   });
 });
 

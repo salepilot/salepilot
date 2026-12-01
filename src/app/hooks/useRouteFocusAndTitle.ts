@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { t } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
@@ -8,6 +8,7 @@ import { MAIN_CONTENT_ID, MAIN_HEADING_SELECTOR, makeFocusable } from './focus.c
 /** Título de cada ruta: clave del catálogo i18n (routeTitles.*), indexada por la ruta absoluta. */
 const ROUTE_TITLE_KEYS: Record<string, TranslationKey> = {
   [panelPath.root()]: 'routeTitles.home',
+  [panelPath.dashboard()]: 'routeTitles.home',
   [panelPath.conversations()]: 'routeTitles.conversations',
   [panelPath.orders()]: 'routeTitles.orders',
   [panelPath.paymentIncidents()]: 'routeTitles.paymentIncidents',
@@ -36,6 +37,7 @@ const ROUTE_TITLE_KEYS: Record<string, TranslationKey> = {
   [authPath.accessReturn()]: 'routeTitles.accessReturn',
   [authPath.terms()]: 'routeTitles.terms',
   [authPath.privacy()]: 'routeTitles.privacy',
+  [authPath.legal()]: 'routeTitles.legal',
 };
 
 const routeTitle = (pathname: string): string | undefined => {
@@ -70,11 +72,17 @@ export function useRouteFocusAndTitle(
     };
   }, []);
 
+  // Una ruta sin título conocido (p. ej. una ficha) pone el nombre de la app antes de que su pantalla escriba el suyo:
+  // los efectos de maquetación corren antes que los demás, así que no pisa el título de la ficha.
+  useLayoutEffect(() => {
+    if (!customTitle && !routeTitle(location.pathname)) document.title = t('common.appName');
+  }, [location.pathname, customTitle]);
+
   useEffect(() => {
     // 1. Update document title
     const currentPath = location.pathname;
-    const title = customTitle || routeTitle(currentPath) || t('common.appName');
-    document.title = title;
+    const title = customTitle || routeTitle(currentPath);
+    if (title) document.title = title;
 
     // 2. Focus on provided ref or top H1 tag for screen reader accessibility on route changes
     const timer = setTimeout(() => {

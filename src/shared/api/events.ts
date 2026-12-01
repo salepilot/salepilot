@@ -16,6 +16,8 @@ export interface PaymentRequiredDetails {
 
 export interface ApiGlobalEvents {
   unauthorized: { message?: string };
+  /** El servidor rechazó renovar la sesión: hay que cerrarla y limpiar los datos en memoria. */
+  session_expired: Record<string, never>;
   forbidden: { message?: string; requestId?: string; path?: string };
   /** El negocio está suspendido por la plataforma (403 `account_not_operational`): el panel muestra su pantalla propia. */
   account_not_operational: { requestId?: string };

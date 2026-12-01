@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { storePath } from '@/shared/navigation';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -89,7 +89,7 @@ export const CheckoutPage: React.FC = () => {
   const { id: checkoutId = '' } = useParams<{ id: string }>();
 
   const { cart, isLoading: isCartLoading, error: cartError, refetch: refetchCart } = useCart();
-  const { data: config, refetch: refetchConfig } = useStoreConfig();
+  const { data: config, error: configError, refetch: refetchConfig } = useStoreConfig();
   const {
     deliveryOptions = [],
     isLoadingDelivery,
@@ -102,10 +102,11 @@ export const CheckoutPage: React.FC = () => {
     updateCheckout,
     selectDelivery,
     completeCheckout,
+    openOrderSession,
   } = useCheckout(checkoutId);
   const idempotencyKey = useIdempotencyKey(checkoutId);
 
-  const [serverTotal, setServerTotal] = useState<{ deliveryOptionId: string; totalCop: number } | null>(null);
+  const [serverTotal, setServerTotal] = useState<{ deliveryOptionId: string; cartTotalCop: number | null; totalCop: number } | null>(null);
   const [submitError, setSubmitError] = useState<unknown>(null);
   /** Tras completar, la persona sale a la pasarela o al pedido: el botón no se reactiva para no duplicar el envío. */
   const [isLeaving, setIsLeaving] = useState(false);
@@ -132,23 +133,29 @@ export const CheckoutPage: React.FC = () => {
   const selectedDepartment = useWatch({ control, name: 'department' }) ?? '';
   const municipalities = municipalitiesOf(selectedDepartment);
   const selectedDelivery = deliveryOptions.find((option) => option.id === selectedDeliveryId);
-  // Solo se muestra el total del servidor si corresponde al envío que está elegido ahora.
+  const cartTotalCop = cart?.totalCop ?? null;
+  // Solo se muestra el total del servidor si corresponde al envío elegido y al carrito de ahora.
   const serverTotalForSelectedDelivery =
-    selectedDelivery !== undefined && serverTotal?.deliveryOptionId === selectedDelivery.id
+    selectedDelivery !== undefined && serverTotal?.deliveryOptionId === selectedDelivery.id && serverTotal.cartTotalCop === cartTotalCop
       ? serverTotal.totalCop
       : null;
+  // Sin el total vigente no se puede confirmar: la persona debe ver cuánto paga antes de pedir.
+  const isTotalPending = selectedDelivery !== undefined && serverTotalForSelectedDelivery === null;
   // Mismo criterio que CheckoutSummary: antes de elegir envío se muestra el total del carrito.
   const summaryTotalCop = serverTotalForSelectedDelivery ?? (selectedDelivery ? null : cart?.totalCop ?? null);
 
   // El total lo calcula el servidor: al elegir el envío se pide el total vigente.
   const { mutate: syncDelivery } = selectDelivery;
-  useEffect(() => {
+  const requestTotal = useCallback(() => {
     if (!selectedDeliveryId) return;
     syncDelivery(selectedDeliveryId, {
       onSuccess: (draft) =>
-        setServerTotal(draft ? { deliveryOptionId: selectedDeliveryId, totalCop: draft.totalCop } : null),
+        setServerTotal(draft ? { deliveryOptionId: selectedDeliveryId, cartTotalCop, totalCop: draft.totalCop } : null),
     });
-  }, [selectedDeliveryId, syncDelivery]);
+  }, [selectedDeliveryId, cartTotalCop, syncDelivery]);
+  useEffect(() => {
+    requestTotal();
+  }, [requestTotal]);
 
   const errorFields = FIELD_ORDER.filter(({ name }) => errors[name]);
   // Solo se lleva el foco al resumen en un nuevo intento de envío. Al corregir un campo la lista
@@ -167,6 +174,7 @@ export const CheckoutPage: React.FC = () => {
   }, [isCartLoading]);
 
   const onSubmit = async (values: CheckoutFormValues) => {
+    if (isTotalPending) return;
     setSubmitError(null);
     try {
       await updateCheckout.mutateAsync({
@@ -182,18 +190,26 @@ export const CheckoutPage: React.FC = () => {
       if (!result) return;
       clearIdempotencyKey(checkoutId);
       setIsLeaving(true);
+      // La sesión se abre antes de salir (pasarela o pedido). El pedido ya existe: si falla, la confirmación lo explica.
+      await openOrderSession.mutateAsync({ orderId: result.order.id, token: result.orderAccessToken }).catch(() => undefined);
       const gatewayUrl = safeExternalUrl(result.paymentUrl);
       if (gatewayUrl) {
         window.location.assign(gatewayUrl);
         return;
       }
-      navigate(storePath.order(result.order.id));
+      navigate(storePath.order(result.order.id), { state: { orderNumber: result.order.orderNumber } });
     } catch (error: unknown) {
       if (error instanceof ApiError && error.code === 'policies_changed') {
         // Reaceptación: las políticas cambiaron mientras la persona compraba.
         setValue('acceptTerms', false);
         setValue('acceptDataProcessing', false);
         void refetchConfig();
+      }
+      if (error instanceof ApiError && error.code === 'shipping_changed') {
+        // El negocio cambió el envío: se vuelven a leer las opciones y el total antes de que la persona confirme.
+        setServerTotal(null);
+        void refetchDelivery();
+        requestTotal();
       }
       setSubmitError(error);
     }
@@ -243,7 +259,7 @@ export const CheckoutPage: React.FC = () => {
     );
   }
 
-  if (!cart || cart.lines.length === 0) {
+  if (!isLeaving && (!cart || cart.lines.length === 0)) {
     return (
       <CheckoutLayout>
         {heading}
@@ -403,7 +419,7 @@ export const CheckoutPage: React.FC = () => {
         </div>
 
         <div className="space-y-4 lg:sticky lg:top-24">
-          {isDesktop && (
+          {isDesktop && cart && (
             <CheckoutSummary
               idPrefix={DESKTOP_SUMMARY_PREFIX}
               cart={cart}
@@ -500,7 +516,15 @@ export const CheckoutPage: React.FC = () => {
             </div>
           )}
 
-          <Button type="submit" variant="primary" size="lg" fullWidth isLoading={completeCheckout.isPending || updateCheckout.isPending || isLeaving}>
+          {configError && !config && (
+            <ErrorState title={t('storefront.checkout.loadError')} error={configError} onRetry={() => void refetchConfig()} />
+          )}
+
+          {selectDelivery.isError && isTotalPending && (
+            <ErrorState title={t('storefront.checkout.totalError')} error={selectDelivery.error} onRetry={requestTotal} />
+          )}
+
+          <Button type="submit" variant="primary" size="lg" fullWidth disabled={isTotalPending || !config} isLoading={completeCheckout.isPending || updateCheckout.isPending || isLeaving}>
             <Icon name="Lock" size={18} />
             <span>{completeCheckout.isPending || isLeaving ? t('storefront.checkout.placing') : t('storefront.checkout.placeOrder')}</span>
           </Button>

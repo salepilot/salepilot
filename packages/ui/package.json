@@ -13,7 +13,7 @@
     "./atoms/Button": "./src/atoms/Button.tsx",
     "./atoms/Icon": "./src/atoms/Icon.tsx",
     "./atoms/iconRegistry": "./src/atoms/iconRegistry.ts",
-    "./icons/all": "./src/icons/all.ts",
+    "./icons/panel": "./src/icons/panel.ts",
     "./icons/admin": "./src/icons/admin.ts",
     "./atoms/Input": "./src/atoms/Input.tsx",
     "./atoms/Skeleton": "./src/atoms/Skeleton.tsx",

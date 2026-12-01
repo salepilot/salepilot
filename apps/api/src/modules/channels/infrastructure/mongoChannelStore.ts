@@ -128,6 +128,7 @@ export const createMongoConnectSessionStore = (db: Db): ConnectSessionStore => {
         type: doc.type,
         name: doc.name,
         reconnectChannelId: doc.reconnectChannelId,
+        bindingHash: doc.bindingHash ?? '',
         expiresAt: doc.expiresAt,
       };
     },

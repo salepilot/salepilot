@@ -10,7 +10,7 @@ SalePilot maneja **dos conjuntos de documentos legales distintos**. No se mezcla
 | **Quién los edita** | El equipo de SalePilot (no los edita un negocio) | El negocio, desde «Mi tienda → Políticas» |
 | **Contenido** | Términos del servicio, planes y suscripción, privacidad de la plataforma, tratamiento de datos de los usuarios del panel | Términos de compra, privacidad, envíos, cambios, retracto, garantía, reversión, PQR, cookies |
 | **Leyes** | Ley 1581, Ley 527, contrato de servicio, Estatuto Tributario | Ley 1480 y sus equivalentes por país (ver plantilla multi-país) |
-| **Dónde se publican** | `/terminos` y `/privacidad` en la superficie de **marketing** (y enlazadas desde el panel y el alta) | `/politicas/:key` en el **host de cada tienda** |
+| **Dónde se publican** | `/legal` (centro legal con países y enlaces), `/terminos` y `/privacidad` en la superficie de **marketing** (y enlazadas desde el panel y el alta) | `/politicas/:key` en el **host de cada tienda** |
 | **Código** | `src/app/pages/LegalDocumentPage.tsx` + catálogo `legalDocs` (`shared/i18n`) | `src/shared/commerce/legal.ts` (`buildLegalDocuments`, validación por país), `features/store-settings`, `features/storefront` |
 | **Plantillas** | `plantilla-terminos-saas.md` | `plantilla-documentos-tienda.md` (Colombia) y `plantilla-terminos-multipais.md` (multi-país, variables `{{...}}`) |
 | **Contrato de API** | no editable por el negocio | `StoreLegalData`, `StorePolicies` (`api/openapi.yaml`) |

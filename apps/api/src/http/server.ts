@@ -5,17 +5,22 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import type { AppConfig } from '../config/env.js';
 import { IMAGE_MAX_BYTES } from '../infrastructure/files/imageProcessor.js';
 import { newId } from '../shared/ids.js';
-import { notFoundBody, toApiError } from '../shared/errors.js';
+import { forbidden, notFoundBody, toApiError } from '../shared/errors.js';
+import { maskForViewer } from '../shared/privacy/maskForViewer.js';
 import type { RouteKit, RouteModule } from './contract/routeKit.js';
 import { registerHealthRoutes, type HealthDeps } from './routes/health.js';
 
 export interface ServerDeps extends HealthDeps {
-  config: Pick<AppConfig, 'LOG_LEVEL'> & Partial<Pick<AppConfig, 'CORS_ALLOWED_ORIGINS' | 'TRUST_PROXY'>>;
+  config: Pick<AppConfig, 'LOG_LEVEL'> & Partial<Pick<AppConfig, 'CORS_ALLOWED_ORIGINS' | 'TRUST_PROXY' | 'NODE_ENV' | 'APP_BASE_URL'>>;
   /** Pruebas: desactiva el registro. */
   silent?: boolean;
   /** Operaciones del contrato: el kit valida y aplica los roles; cada módulo registra las suyas. */
   contract?: { kit: RouteKit; modules: readonly RouteModule[] };
 }
+
+/** Confía solo en los `hops` proxies más cercanos: la IP del cliente es la que anotó el último de ellos. */
+const trustedHops = (hops: number | false): false | ((address: string, hop: number) => boolean) =>
+  hops === false ? false : (_address, hop) => hop < hops;
 
 export const buildServer = (deps: ServerDeps): FastifyInstance => {
   const app = Fastify({
@@ -26,11 +31,13 @@ export const buildServer = (deps: ServerDeps): FastifyInstance => {
       : {
           level: deps.config.LOG_LEVEL,
           redact: ['req.headers.authorization', 'req.headers.cookie', 'res.headers["set-cookie"]'],
+          // Sin la consulta de la dirección (códigos de OAuth, tokens de verificación, búsquedas por nombre) ni la IP.
+          serializers: { req: (request) => ({ method: String(request.method), url: String(request.url).split('?')[0] ?? '' }) },
         },
     // El límite de cuerpo evita cargas abusivas antes de validar.
     bodyLimit: 1_048_576,
     // Solo detrás de un proxy de confianza: así `request.ip` es la del cliente y no la del proxy.
-    trustProxy: deps.config.TRUST_PROXY ?? false,
+    trustProxy: trustedHops(deps.config.TRUST_PROXY ?? false),
   });
 
   const allowedOrigins = deps.config.CORS_ALLOWED_ORIGINS ?? [];
@@ -40,7 +47,7 @@ export const buildServer = (deps: ServerDeps): FastifyInstance => {
       origin: allowedOrigins,
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
-      allowedHeaders: ['authorization', 'content-type', 'idempotency-key', 'if-match'],
+      allowedHeaders: ['authorization', 'content-type', 'idempotency-key', 'if-match', 'last-event-id', 'x-requested-with'],
       exposedHeaders: ['x-request-id', 'retry-after', 'etag'],
       maxAge: 600,
     });
@@ -51,9 +58,26 @@ export const buildServer = (deps: ServerDeps): FastifyInstance => {
   app.decorateRequest('auth', null);
   app.decorateRequest('cp', null);
 
+  if (deps.config.NODE_ENV === 'production') {
+    // Las rutas de sesión usan cookie: un navegador solo puede llamarlas desde el panel, no desde una tienda del mismo
+    // dominio. Sin `Origin` (llamadas entre servidores) no hay cookie que proteger.
+    const panelOrigins = new Set([...(deps.config.APP_BASE_URL ? [new URL(deps.config.APP_BASE_URL).origin] : []), ...allowedOrigins]);
+    app.addHook('onRequest', async (request) => {
+      const origin = request.headers.origin;
+      if (request.method !== 'GET' && request.url.startsWith('/api/v1/auth/') && origin !== undefined && !panelOrigins.has(origin)) throw forbidden();
+    });
+  }
+
   app.addHook('onSend', async (request, reply) => {
     reply.header('x-request-id', request.id);
+    reply.header('x-content-type-options', 'nosniff');
+    reply.header('referrer-policy', 'no-referrer');
+    if (deps.config.NODE_ENV === 'production') reply.header('strict-transport-security', 'max-age=31536000; includeSubDomains');
+    // Las respuestas con sesión o datos del negocio no se guardan en cachés intermedias.
+    if (request.headers.authorization !== undefined || request.url.startsWith('/api/v1/auth/')) reply.header('cache-control', 'no-store');
   });
+
+  app.addHook('preSerialization', async (request, _reply, payload) => maskForViewer(request.auth?.role, request.url, payload));
 
   app.setErrorHandler((error: unknown, request, reply) => {
     const { statusCode, body, retryAfterSeconds } = toApiError(error, request.id);

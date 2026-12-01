@@ -45,5 +45,6 @@ export const requireNotThrottled = async (deps: IdentityDeps, key: string): Prom
   }
 };
 
-export const recordFederatedFailure = (deps: IdentityDeps, key: string): Promise<void> =>
-  deps.loginAttempts.recordFailure(key, deps.clock.now());
+export const recordFederatedFailure = async (deps: IdentityDeps, key: string): Promise<void> => {
+  await deps.loginAttempts.recordFailure(key, deps.clock.now());
+};

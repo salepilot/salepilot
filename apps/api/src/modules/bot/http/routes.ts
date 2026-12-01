@@ -18,6 +18,7 @@ import {
   type Actor,
   type BotDeps,
 } from '../application/useCases.js';
+import { simulateBotReply } from '../application/simulate.js';
 
 const versionParams = z.object({ versionId: z.string().min(1).max(200) });
 const metricsQuery = z.object({ range: z.enum(['7d', '30d', '90d']).optional() });
@@ -83,6 +84,11 @@ export const createBotRoutes =
 
     kit.define(app, 'suggestBotConfig', async (request) => {
       const body: JsonResponse<'suggestBotConfig', 200> = await suggestBotConfig(deps, actorOf(request.auth), request.body);
+      return body;
+    });
+
+    kit.define(app, 'simulateBotReply', async (request) => {
+      const body: JsonResponse<'simulateBotReply', 200> = await simulateBotReply(deps, actorOf(request.auth), request.body);
       return body;
     });
 

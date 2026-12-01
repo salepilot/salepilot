@@ -6,6 +6,7 @@ import {
   notFound,
   skuTaken,
   slugTaken,
+  stockChanged,
   validationFailed,
   type FieldError,
 } from '../../../shared/errors.js';
@@ -37,6 +38,7 @@ import type {
   ProductCursor,
   ProductFilters,
   ProductStore,
+  StockPlan,
   TaxonomyStore,
   WriteGate,
 } from './ports.js';
@@ -167,6 +169,22 @@ const resolveVariants = (input: ProductInput, existing: readonly Variant[] | nul
   return { variants, problems };
 };
 
+/**
+ * Qué hacer con el inventario de las variantes que ya existían. Quien no cambió la cantidad no la toca; quien la cambió
+ * debe haber partido de la cantidad que sigue guardada.
+ */
+const stockPlanFor = (input: ProductInput, existing: readonly Variant[]): StockPlan => {
+  const known = new Set(existing.map((variant) => variant.id));
+  const keep: string[] = [];
+  const expect: Array<{ variantId: string; quantity: number }> = [];
+  for (const variant of input.variants) {
+    if (variant.id === undefined || !known.has(variant.id)) continue;
+    if (variant.baseQuantity === undefined || variant.baseQuantity === variant.quantity) keep.push(variant.id);
+    else expect.push({ variantId: variant.id, quantity: variant.baseQuantity });
+  }
+  return { keep, expect };
+};
+
 const fieldsFrom = (deps: CatalogDeps, input: ProductInput) => ({
   title: input.title.trim(),
   slug: input.slug,
@@ -246,11 +264,14 @@ export const updateProduct = async (
     variants,
     updatedAt: deps.clock.now(),
   };
-  const result = await deps.products.replace(record);
-  if (result === false) {
+  const result = await deps.products.replace(record, stockPlanFor(input, existing.variants));
+  if (result === 'missing') {
     throw notFound();
   }
-  return result === true ? record : conflictFrom(result);
+  if (result === 'stock_changed') {
+    throw stockChanged();
+  }
+  return typeof result === 'object' && 'id' in result ? result : conflictFrom(result);
 };
 
 export const deleteProduct = async (deps: CatalogDeps, actor: Actor, id: string): Promise<void> => {

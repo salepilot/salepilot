@@ -1,4 +1,4 @@
-import '@salepilot/ui/icons/all';
+import '@salepilot/ui/icons/panel';
 // Validate environment variables strictly at application boot
 import { env, isMockingEnabled } from '@/shared/config/env';
 import { initCaptcha } from '@/shared/captcha';

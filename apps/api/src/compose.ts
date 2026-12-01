@@ -57,28 +57,43 @@ import { createChannelRoutes } from './modules/channels/http/routes.js';
 import { createMetaGraph } from './modules/channels/infrastructure/metaGraph.js';
 import { createMongoChannelStore, createMongoConnectSessionStore, ensureChannelIndexes } from './modules/channels/infrastructure/mongoChannelStore.js';
 import { createStoreRoutes } from './modules/store/http/routes.js';
-import { resolvePublishedStore } from './modules/store/application/publicUseCases.js';
+import { getStoreConfig, resolvePublishedStore } from './modules/store/application/publicUseCases.js';
+import { RECEIPT_RATE_LIMITS, composeOrderReceipt } from './modules/cart/domain/receipt.js';
 import type { CartDeps } from './modules/cart/application/cartUseCases.js';
 import { createCartRoutes } from './modules/cart/http/routes.js';
 import { createMongoCartStore, ensureCartIndexes } from './modules/cart/infrastructure/mongoCartStore.js';
 import { createMongoCheckoutStore, ensureCheckoutIndexes } from './modules/cart/infrastructure/mongoCheckoutStore.js';
 import type { ContactDeps } from './modules/contacts/application/useCases.js';
 import { findOrCreateContact } from './modules/contacts/application/useCases.js';
-import { applyDeliveryStatus, applyReadReceipt, originConversationOf, postSystemNotice, receiveInbound } from './modules/conversations/application/useCases.js';
+import { applyDeliveryStatus, applyReadReceipt, anonymizeContactConversations, originConversationOf, postSystemNotice, receiveInbound } from './modules/conversations/application/useCases.js';
 import { expireInboundMedia } from './modules/conversations/application/mediaRetention.js';
-import { MEDIA_FOLDER, MEDIA_RETENTION_DAYS } from './modules/conversations/domain/rules.js';
+import { BOT_RECOVER_AFTER_MINUTES, BOT_RECOVER_BATCH, MEDIA_FOLDER, MEDIA_RETENTION_DAYS } from './modules/conversations/domain/rules.js';
 import type { InboundExtrasDeps } from './modules/channels/application/inboundExtras.js';
 import type { ConversationDeps } from './modules/conversations/application/useCases.js';
 import { createBotRoutes } from './modules/bot/http/routes.js';
-import { isBotActive, type BotDeps } from './modules/bot/application/useCases.js';
+import { botMode, type BotDeps } from './modules/bot/application/useCases.js';
+import { isTeamAvailable, runBotForConversation } from './modules/bot/application/responder.js';
+import { createCatalogLookup } from './modules/bot/infrastructure/catalogLookup.js';
+import { createGeminiAdapter, createUnconfiguredLlm } from './infrastructure/llm/geminiAdapter.js';
+import type { LlmPort } from './shared/llm/llmPort.js';
+import { createMongoAiUsageStore, ensureAiUsageIndexes } from './modules/plans/infrastructure/mongoAiUsageStore.js';
+import { claimBotTurn, handoffByBot, loadBotContext, markBotSeen, releaseBotTurn, replyAsBot } from './modules/conversations/application/handoff.js';
+import { createMongoCallbackStore, ensureCallbackIndexes } from './modules/conversations/infrastructure/mongoCallbackStore.js';
+import { createIntegrationRoutes } from './modules/integrations/http/routes.js';
+import type { FulfilmentDeps } from './modules/integrations/application/fulfilment.js';
+import { dispatchWebhookEvent, type WebhookDeps } from './modules/integrations/application/webhookDispatch.js';
+import type { HostResolver } from './modules/integrations/application/ports.js';
+import { createMongoFulfilmentClaims, createMongoIntegrationStore, ensureIntegrationIndexes } from './modules/integrations/infrastructure/mongoIntegrationStore.js';
+import { createProviderGateways } from './modules/integrations/infrastructure/providerGateways.js';
+import { createDnsResolver, createWebhookTransport } from './modules/integrations/infrastructure/network.js';
 import { createMongoBotStore, ensureBotIndexes } from './modules/bot/infrastructure/mongoBotStore.js';
 import { createMongoConversationStore, ensureConversationIndexes } from './modules/conversations/infrastructure/mongoConversationStore.js';
-import { createEventBus } from './modules/conversations/infrastructure/eventBus.js';
+import { createEventBus, type EventBus } from './modules/conversations/infrastructure/eventBus.js';
 import { createConversationRoutes } from './modules/conversations/http/routes.js';
 import { createPanelEventsRoutes } from './modules/conversations/http/events.js';
 import { createContactRoutes } from './modules/contacts/http/routes.js';
 import { createMongoContactStore, ensureContactIndexes } from './modules/contacts/infrastructure/mongoContactStore.js';
-import { applyOrderRefund, applyPaymentOutcome, findOrderByCheckout, getOrder, getPaymentReference, placeOrder, type OrderDeps } from './modules/orders/application/useCases.js';
+import { applyOrderRefund, applyPaymentOutcome, attachInvoice, attachShipment, cancelUnpaidOrders, findOrderByCheckout, findOrderRecord, getOrder, getPaymentReference, placeOrder, type OrderDeps } from './modules/orders/application/useCases.js';
 import { createOrderRoutes } from './modules/orders/http/routes.js';
 import { createOrderAccess } from './modules/orders/infrastructure/orderAccess.js';
 import { createMongoOrderStore, ensureOrderIndexes } from './modules/orders/infrastructure/mongoOrderStore.js';
@@ -87,6 +102,7 @@ import { createMongoRateLimiter, ensureRateLimitIndexes } from './infrastructure
 import { enforceRateLimit } from './shared/rateLimit/rateLimiter.js';
 import { getPaymentSettings, revertIfNoPaymentMethod, type StoreDeps } from './modules/store/application/settingsUseCases.js';
 import { REFUND_RATE_LIMIT, WEBHOOK_RATE_LIMIT } from './modules/payments/domain/rules.js';
+import { BOT_SIMULATION_RATE_LIMIT } from './modules/bot/domain/rules.js';
 import { closeOrderAttempts, unresolvedPaymentAlert, expireStaleAttempts, hasConnectedGateway, hostedPaymentUrl, listProviderViews, verifyConnectedProviders, type PaymentDeps } from './modules/payments/application/useCases.js';
 import { createPaymentRoutes } from './modules/payments/http/routes.js';
 import { createMongoAttemptStore, createMongoIncidentStore, createMongoProviderStore, createMongoRefundStore, ensurePaymentIndexes } from './modules/payments/infrastructure/mongoPaymentStore.js';
@@ -133,8 +149,16 @@ export interface ComposeOverrides {
   /** Pruebas: cliente HTTP por proveedor (por ejemplo, con `fetch` apuntando a un servidor simulado). */
   http?: (provider: string) => HttpClient;
   silent?: boolean;
-  /** Quién responde por el bot. Sin esto (hasta B16) nadie responde: el estado del bot se guarda pero no atiende. */
+  /** Pruebas: apaga (o enciende) «hay quien responda por el bot» aunque el modelo esté configurado. Sin esto manda `LlmPort.available()`. */
   botResponder?: { available(): boolean };
+  /** Pruebas: resolución de nombres de los webhooks propios (por omisión, el DNS del sistema). */
+  hostResolver?: HostResolver;
+  /** Pruebas: cliente HTTP de los envíos a webhooks propios (por omisión, el cliente común de red). */
+  webhookHttp?: HttpClient;
+  /** Pruebas: bus de avisos en tiempo real propio, para comprobar lo que se publica. */
+  events?: EventBus;
+  /** Pruebas: ejecuta el turno del bot cuando la prueba lo pide (por omisión arranca de inmediato, en segundo plano). */
+  botScheduler?: (run: () => Promise<void>) => void;
   /** Pruebas: espera a que terminen los envíos en segundo plano. */
   background?: (task: Promise<void>) => void;
 }
@@ -177,6 +201,19 @@ const selectGoogle = (config: AppConfig, httpFor: HttpFor, clock: Clock): Google
       })
     : createUnconfiguredGoogle();
 
+/** Sin `GEMINI_API_KEY` el modelo no está disponible y no se simula: el bot no responde y las conversaciones pasan a una persona. */
+const selectLlm = (config: AppConfig, httpFor: HttpFor): LlmPort =>
+  config.GEMINI_API_KEY
+    ? createGeminiAdapter({
+        apiKey: config.GEMINI_API_KEY,
+        baseUrl: config.GEMINI_BASE_URL,
+        model: config.GEMINI_MODEL,
+        timeoutMs: config.LLM_TIMEOUT_MS,
+        retries: config.LLM_RETRIES,
+        http: httpFor('Gemini'),
+      })
+    : createUnconfiguredLlm();
+
 /** Almacenamiento de archivos según `FILE_STORAGE_PROVIDER`. Para otro proveedor: un adaptador de `FileStorage` aquí. */
 const selectStorage = (config: AppConfig, httpFor: HttpFor): FileStorage =>
   config.FILE_STORAGE_PROVIDER === 'r2' && config.R2_ACCESS_KEY_ID && config.R2_SECRET_ACCESS_KEY && config.R2_BUCKET && config.FILE_PUBLIC_BASE_URL
@@ -214,6 +251,9 @@ export const composeApp = async (
   await ensureAppearanceIndexes(mongo.db);
   await ensureConversationIndexes(mongo.db);
   await ensureBotIndexes(mongo.db);
+  await ensureCallbackIndexes(mongo.db);
+  await ensureAiUsageIndexes(mongo.db);
+  await ensureIntegrationIndexes(mongo.db);
   await ensureChannelIndexes(mongo.db);
   await ensureContactIndexes(mongo.db);
   await ensureOrderIndexes(mongo.db);
@@ -252,6 +292,8 @@ export const composeApp = async (
   const cipher = createFieldCipherFromConfig(config);
   const channelStore = createMongoChannelStore(mongo.db);
   const subscriptions = createMongoSubscriptionStore(mongo.db);
+  const aiUsage = createMongoAiUsageStore(mongo.db);
+  const integrationStore = createMongoIntegrationStore(mongo.db);
   const plansDeps: PlansDeps = {
     store: subscriptions,
     clock,
@@ -261,6 +303,10 @@ export const composeApp = async (
       current: async (tenantId, now) => ({
         seats: (await members.countActive(tenantId)) + (await invitations.countLivePending(tenantId, now)),
         channels: await channelStore.countQuota(tenantId),
+        // Tokens de IA del mes (bot, simulador y sugerencias): el cupo se reinicia el día 1 a las 00:00 de Bogotá.
+        ai_tokens: await aiUsage.used(tenantId, now),
+        // Integraciones del negocio (B17): las desconectadas no gastan cupo.
+        connectors: await integrationStore.countActive(tenantId),
       }),
     },
   };
@@ -291,6 +337,9 @@ export const composeApp = async (
     background,
   });
 
+  // Un solo limitador de frecuencia (cuenta con el HMAC de la IP, nunca la IP): acceso, carrito y webhook de pagos.
+  const limiter = createMongoRateLimiter({ db: mongo.db, clock, secret: config.CODE_HASH_SECRET });
+
   const authStore = createMongoAuthStore(mongo.db);
 
   const authRoutes = createAuthRoutes(
@@ -303,6 +352,7 @@ export const composeApp = async (
       policy: { refreshTtlDays: config.REFRESH_TOKEN_TTL_DAYS },
       codes,
       loginAttempts: createMongoLoginAttemptStore(mongo.db),
+      limiter,
       otherMailsSince: invitationMailsSince,
       signups: createMongoSignupStore(mongo.db),
       invitations: createInvitationGateway({ invitations, tokens: inviteTokens }),
@@ -385,15 +435,32 @@ export const composeApp = async (
   };
   const storeRoutes = createStoreRoutes(storeDeps);
 
-  const eventBus = createEventBus();
+  // Pruebas: pasan su propio bus para leer los avisos al panel (message.created, handoff.requested…).
+  const eventBus = overrides.events ?? createEventBus();
+
+  // Integraciones del negocio (B17): credenciales cifradas por campo, proveedores de envío y facturación por el cliente HTTP único, y
+  // webhooks propios firmados con protección contra SSRF. Implementadas, sin validar contra el proveedor.
+  const hostResolver = overrides.hostResolver ?? createDnsResolver();
+  const webhookDeps: WebhookDeps = {
+    store: integrationStore,
+    cipher,
+    resolver: hostResolver,
+    transport: createWebhookTransport(overrides.webhookHttp ?? httpFor('Webhook')),
+    clock,
+  };
 
   // Contactos y pedidos. Se hablan por puertos que se conectan aquí: pedidos usa contactos (buscar o crear por teléfono y
   // guardar totales) y el catálogo (inventario); contactos usa pedidos solo para anonimizar su copia al suprimir.
   const contactStore = createMongoContactStore(mongo.db);
   const orderStore = createMongoOrderStore(mongo.db);
-  const contactDeps: ContactDeps = { contacts: contactStore, orders: orderStore, gate: guards, clock };
-  // Un solo limitador de frecuencia (cuenta con el HMAC de la IP, nunca la IP) para el carrito y el webhook de pagos.
-  const limiter = createMongoRateLimiter({ db: mongo.db, clock, secret: config.CODE_HASH_SECRET });
+  const contactDeps: ContactDeps = {
+    contacts: contactStore,
+    orders: orderStore,
+    // `conversationDeps` se declara más abajo: el cierre solo se ejecuta al suprimir un contacto, ya con todo armado.
+    conversations: { anonymizeContact: (tenantId, contactId) => anonymizeContactConversations(conversationDeps, tenantId, contactId) },
+    gate: guards,
+    clock,
+  };
   const orderDeps: OrderDeps = {
     orders: orderStore,
     // `paymentDeps` se declara más abajo: el cierre solo se ejecuta al cancelar un pedido, ya con todo armado.
@@ -410,6 +477,8 @@ export const composeApp = async (
     notices: {
       notify: async (notice) => {
         eventBus.publish({ type: notice.type, tenantId: notice.tenantId, data: notice.data });
+        // Webhooks propios del negocio: en segundo plano y firmados; un fallo marca la conexión y nunca revierte el pedido.
+        background(dispatchWebhookEvent(webhookDeps, { type: notice.type, tenantId: notice.tenantId, data: notice.data }).then(() => undefined));
         if (notice.conversationId !== null) await postSystemNotice(conversationDeps, notice.tenantId, notice.conversationId, { type: 'order_event', text: notice.text });
       },
     },
@@ -480,8 +549,66 @@ export const composeApp = async (
       findByCheckout: (tenantId, checkoutId) => findOrderByCheckout(orderDeps, tenantId, checkoutId),
     },
     payments: { urlFor: (tenantId, order) => hostedPaymentUrl(paymentDeps, tenantId, order) },
+    receipts: {
+      orderPlaced: ({ host, tenantId, email, order, deliveryName, deliveryEta, paymentInstructions }) => {
+        const send = async (): Promise<void> => {
+          if (email === '') return;
+          if (!(await limiter.hit(RECEIPT_RATE_LIMITS.recipient, email.toLowerCase())).allowed) return;
+          if (!(await limiter.hit(RECEIPT_RATE_LIMITS.tenant, tenantId)).allowed) return;
+          const store = await getStoreConfig(storeDeps, host);
+          await mail.sendOrderReceipt({
+            to: email,
+            ...composeOrderReceipt({ order, seller: { businessName: store.businessName, ...store.legalData }, deliveryName, deliveryEta, paymentInstructions }),
+          });
+        };
+        background(send());
+      },
+    },
     clock,
   };
+  // Guía y factura: el módulo de integraciones pide el pedido y guarda el resultado por este puerto; no importa los internos de pedidos.
+  const integrationDeps: FulfilmentDeps = {
+    store: integrationStore,
+    cipher,
+    gateways: createProviderGateways({
+      alegraUrl: config.ALEGRA_API_URL,
+      siigoUrl: config.SIIGO_API_URL,
+      siigoPartnerId: config.SIIGO_PARTNER_ID,
+      stampInvoices: config.INVOICE_STAMPING_ENABLED,
+      carrierUrls: { servientrega: config.SERVIENTREGA_API_URL, coordinadora: config.COORDINADORA_API_URL, interrapidisimo: config.INTERRAPIDISIMO_API_URL },
+      http: httpFor('Proveedor'),
+    }),
+    resolver: hostResolver,
+    plan: guards,
+    clock,
+    claims: createMongoFulfilmentClaims(mongo.db),
+    orders: {
+      find: async (tenantId, orderId) => {
+        const order = await findOrderRecord(orderDeps, tenantId, orderId);
+        return order
+          ? {
+              id: order.id,
+              orderNumber: order.orderNumber,
+              orderStatus: order.orderStatus,
+              paymentStatus: order.paymentStatus,
+              contactName: order.contactName,
+              contactPhone: order.contactPhone,
+              shippingAddress: order.shippingAddress,
+              items: order.items,
+              subtotalCop: order.subtotalCop,
+              taxAmountCop: order.taxAmountCop,
+              shippingCostCop: order.shippingCostCop,
+              totalCop: order.totalCop,
+              shipmentExists: order.shipment !== null,
+              invoiceStatus: order.invoice?.status ?? null,
+            }
+          : null;
+      },
+      saveShipment: (tenantId, orderId, shipment) => attachShipment(orderDeps, tenantId, orderId, shipment),
+      saveInvoice: (tenantId, orderId, invoice) => attachInvoice(orderDeps, tenantId, orderId, invoice),
+    },
+  };
+  const integrationRoutes = createIntegrationRoutes(integrationDeps);
   const cartRoutes = createCartRoutes(cartDeps);
   const contactRoutes = createContactRoutes(contactDeps);
   const orderRoutes = createOrderRoutes(orderDeps, { cookieSecure: config.COOKIE_SECURE });
@@ -497,15 +624,42 @@ export const composeApp = async (
     http: httpFor('Meta'),
   });
   const conversationStore = createMongoConversationStore(mongo.db);
-  // Bot: configuración, estado y métricas. Hasta B16 (LlmPort) nadie responde, así que `isActive` es falso aunque el negocio lo active.
+  // Bot: configuración, estado, métricas y respuesta (B16). Responde solo con el modelo configurado (`LlmPort`); sin él, o con el bot en
+  // pausa, toda conversación pasa a una persona. El modelo, el catálogo y el cupo `ai_tokens` se conectan aquí por puertos.
+  const llm = selectLlm(config, httpFor);
   const botDeps: BotDeps = {
     store: createMongoBotStore(mongo.db),
     people: { nameOf: async (userId) => (await authStore.findUserById(userId))?.fullName ?? null },
     activity: { between: (tenantId, from, to) => conversationStore.botActivity(tenantId, from, to) },
-    responder: overrides.botResponder ?? { available: () => false },
+    responder: { available: () => llm.available() && (overrides.botResponder?.available() ?? true) },
     gate: guards,
     clock,
+    llm,
+    catalog: createCatalogLookup(storefront),
+    meter: {
+      ensureBudget: async (tenantId) => guards.requireWithinLimit(tenantId, 'ai_tokens', await aiUsage.used(tenantId, clock.now())),
+      charge: (tenantId, tokens) => aiUsage.add(tenantId, tokens, clock.now()),
+    },
+    business: { nameOf: async (tenantId) => (await authStore.findTenants([tenantId]))[0]?.name ?? null },
+    // El bot nunca toca los datos de las conversaciones: pide a ese módulo leer, responder y traspasar.
+    conversations: {
+      claim: (tenantId, id) => claimBotTurn(conversationDeps, tenantId, id),
+      release: (tenantId, id) => releaseBotTurn(conversationDeps, tenantId, id),
+      load: (tenantId, id) => loadBotContext(conversationDeps, tenantId, id),
+      markSeen: (tenantId, id, seq) => markBotSeen(conversationDeps, tenantId, id, seq),
+      reply: (tenantId, id, reply) => replyAsBot(conversationDeps, tenantId, id, reply),
+      handoff: (tenantId, id, handoff) => handoffByBot(conversationDeps, tenantId, id, handoff),
+    },
+    // Un solo limitador por IP/persona para el simulador: 429 con `Retry-After` si hay demasiadas pruebas seguidas.
+    simulationLimiter: { hit: (tenantId, userId) => enforceRateLimit(limiter, BOT_SIMULATION_RATE_LIMIT, `${tenantId}:${userId}`) },
+    maxOutputTokens: config.LLM_MAX_OUTPUT_TOKENS,
   };
+  // El turno del bot corre en segundo plano: el mensaje del cliente ya está guardado y un fallo deja la conversación a una persona.
+  const scheduleBot =
+    overrides.botScheduler ??
+    ((run: () => Promise<void>) => {
+      run().catch(() => process.stderr.write('No se pudo procesar la respuesta del bot.\n'));
+    });
   const botRoutes = createBotRoutes(botDeps);
   const conversationDeps: ConversationDeps = {
     store: conversationStore,
@@ -525,7 +679,14 @@ export const composeApp = async (
           ...(input.resolveName ? { resolveName: input.resolveName } : {}),
         }),
     },
-    bot: { isActive: (tenantId) => isBotActive(botDeps, tenantId) },
+    bot: {
+      isActive: async (tenantId) => (await botMode(botDeps, tenantId)) === 'active',
+      mode: (tenantId) => botMode(botDeps, tenantId),
+    },
+    botDispatch: { inbound: (tenantId, conversationId) => scheduleBot(() => runBotForConversation(botDeps, tenantId, conversationId)) },
+    callbacks: createMongoCallbackStore(mongo.db),
+    // El horario del equipo es el publicado en la configuración del bot.
+    teamHours: { open: (tenantId, channel, at) => isTeamAvailable(botDeps, tenantId, channel, at) },
     // Adjuntos entrantes: carpeta privada `{tenantId}/media/`, una clave nueva por archivo; se ven con una dirección temporal.
     media: {
       put: async (tenantId, extension, contentType, bytes) => {
@@ -600,7 +761,7 @@ export const composeApp = async (
     verifyToken: config.META_VERIFY_TOKEN,
     clock,
   };
-  const channelRoutes = createChannelRoutes(channelDeps, metaWebhookDeps, { panelBaseUrl: config.APP_BASE_URL.replace(/\/+$/, '') });
+  const channelRoutes = createChannelRoutes(channelDeps, metaWebhookDeps, { panelBaseUrl: config.APP_BASE_URL.replace(/\/+$/, ''), cookieSecure: config.COOKIE_SECURE });
   const panelEventsRoutes = createPanelEventsRoutes(eventBus);
 
   // Control Plane (superadministración): sesión con segundo factor, guard de permisos, Audit Log e idempotencia.
@@ -638,7 +799,7 @@ export const composeApp = async (
     config,
     silent: overrides.silent,
     isReady: mongo.ping,
-    contract: { kit, modules: [authRoutes, teamRoutes, plansRoutes, catalogRoutes, storeRoutes, cartRoutes, contactRoutes, orderRoutes, paymentRoutes, conversationRoutes, panelEventsRoutes, channelRoutes, botRoutes, cpRoutes] },
+    contract: { kit, modules: [authRoutes, teamRoutes, plansRoutes, catalogRoutes, storeRoutes, cartRoutes, contactRoutes, orderRoutes, paymentRoutes, conversationRoutes, panelEventsRoutes, channelRoutes, botRoutes, integrationRoutes, cpRoutes] },
   });
   if (!overrides.files && config.FILE_STORAGE_PROVIDER === 'local') {
     registerLocalMediaRoute(app, config.FILE_LOCAL_DIR);
@@ -661,8 +822,17 @@ export const composeApp = async (
   jobs.registry.scheduled('conversations-expire-media', async () => ({
     ...(await expireInboundMedia({ files: storage, state: jobs.state, clock, retentionDays: MEDIA_RETENTION_DAYS, maxScan: 5000 })),
   }));
+  // Bot: si un reinicio del servidor cortó el turno del bot (el mensaje del cliente ya estaba guardado), este trabajo lo retoma: responde o,
+  // si no puede, lo pasa a una persona. Así ningún mensaje queda esperando a un bot que ya no está.
+  jobs.registry.scheduled('bot-recover-unanswered', async () => {
+    const stale = await conversationStore.listStaleBotTurns(new Date(clock.now().getTime() - BOT_RECOVER_AFTER_MINUTES * 60_000), BOT_RECOVER_BATCH);
+    for (const item of stale) await runBotForConversation(botDeps, item.tenantId, item.id);
+    return { retaken: stale.length };
+  });
   // Cobros: Wompi no avisa cuando vence una dirección de cobro, así que el servidor la cierra; y revisa las llaves cada día.
   jobs.registry.scheduled('payments-expire-attempts', async () => ({ ...(await expireStaleAttempts(paymentDeps)) }));
+  // Pedidos: los que no se pagaron a tiempo se cancelan y devuelven el inventario que retenían.
+  jobs.registry.scheduled('orders-cancel-unpaid', async () => ({ ...(await cancelUnpaidOrders(orderDeps)) }));
   jobs.registry.scheduled('payments-verify-providers', async () => ({ ...(await verifyConnectedProviders(paymentDeps)) }));
   registerInternalRoutes(app, { secret: config.JOBS_SECRET, jobs });
   return app;

@@ -130,7 +130,7 @@ export const FeedbackSection: React.FC = () => {
           description={t('designSystem.organisms.dialogDescription')}
         >
           <div className="space-y-4 py-2">
-            <p className="text-sm text-[var(--color-text-muted)]">{t('designSystem.organisms.dialogBody')}</p>
+            <p className="text-sm text-(--color-text-muted)]">{t('designSystem.organisms.dialogBody')}</p>
             <FormField label={t('designSystem.organisms.dialogFieldLabel')}>
               <Input placeholder={t('designSystem.organisms.dialogFieldPlaceholder')} />
             </FormField>

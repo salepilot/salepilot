@@ -50,7 +50,7 @@ export const createConnectSession = async (
   deps: ChannelDeps,
   actor: ChannelActor,
   input: { type: ChannelType; name: string; reconnectChannelId?: string | undefined },
-): Promise<{ authorizationUrl: string }> => {
+): Promise<{ authorizationUrl: string; binding: string }> => {
   const name = input.name.trim();
   if (name.length < CHANNEL_NAME_MIN || name.length > CHANNEL_NAME_MAX) {
     throw validationFailed([{ field: 'name', error: `Escribe un nombre de ${CHANNEL_NAME_MIN} a ${CHANNEL_NAME_MAX} caracteres.` }]);
@@ -73,6 +73,7 @@ export const createConnectSession = async (
 
   const now = deps.clock.now();
   const state = randomBytes(32).toString('base64url');
+  const binding = randomBytes(32).toString('base64url');
   await deps.sessions.save(
     {
       stateHash: hashState(state),
@@ -81,11 +82,12 @@ export const createConnectSession = async (
       type,
       name,
       reconnectChannelId: input.reconnectChannelId ?? null,
+      bindingHash: hashState(binding),
       expiresAt: new Date(now.getTime() + CONNECT_SESSION_TTL_MINUTES * 60_000),
     },
     now,
   );
-  return { authorizationUrl: deps.provider.authorizationUrl(type, state) };
+  return { authorizationUrl: deps.provider.authorizationUrl(type, state), binding };
 };
 
 export type ConnectOutcome = { kind: 'connected'; channelId: string } | { kind: 'failed'; code: ChannelConnectErrorCode };
@@ -93,17 +95,19 @@ export type ConnectOutcome = { kind: 'connected'; channelId: string } | { kind: 
 const failed = (code: ChannelConnectErrorCode): ConnectOutcome => ({ kind: 'failed', code });
 
 /**
- * Retorno de Meta. Orden: el `state` se consume primero (un solo uso, también si el flujo falla), luego el error del
+ * Retorno de Meta. Orden: el `state` se consume primero (un solo uso, también si el flujo falla), luego que vuelva el mismo
+ * navegador que empezó (si no, quien comparta su enlace podría quedarse con la cuenta de otra persona), luego el error del
  * proveedor, el código, la cuenta y el cupo. Todo fallo termina en un código cerrado: la dirección de retorno nunca
  * lleva mensajes del proveedor ni datos de la persona.
  */
 export const completeConnect = async (
   deps: ChannelDeps,
-  input: { code: string | undefined; state: string | undefined; providerError: string | undefined },
+  input: { code: string | undefined; state: string | undefined; providerError: string | undefined; binding: string | undefined },
 ): Promise<ConnectOutcome> => {
   if (!input.state) return failed('state_mismatch');
   const session = await deps.sessions.consume(hashState(input.state));
   if (!session) return failed('state_mismatch');
+  if (input.binding === undefined || session.bindingHash !== hashState(input.binding)) return failed('state_mismatch');
   const now = deps.clock.now();
   if (session.expiresAt.getTime() <= now.getTime()) return failed('session_expired');
   if (input.providerError !== undefined || !input.code) return failed('access_denied');

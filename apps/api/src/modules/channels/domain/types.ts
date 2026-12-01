@@ -43,6 +43,8 @@ export interface ConnectSessionRecord {
   type: MetaChannelType;
   name: string;
   reconnectChannelId: string | null;
+  /** Hash del valor que solo tiene el navegador que empezó la conexión (cookie `httpOnly`). */
+  bindingHash: string;
   expiresAt: Date;
 }
 

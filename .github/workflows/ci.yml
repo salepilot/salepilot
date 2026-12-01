@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [main, master]
 
+# Mínimo privilegio: ningún trabajo de este flujo escribe en el repositorio.
+permissions:
+  contents: read
+
 jobs:
   # Decide qué partes del monorepo cambiaron. El front corre siempre (consume el contrato);
   # el API solo corre si cambian apps/api, packages, el contrato o las dependencias.
@@ -54,6 +58,13 @@ jobs:
 
       - name: Lint
         run: npm run lint
+
+      - name: Contrato válido
+        run: npm run lint:api
+
+      # El build de producción se comprueba en cada cambio: typecheck y pruebas no detectan uno que no arranca.
+      - name: Build de producción
+        run: npm run build
 
       - name: Unit & Component Tests with Coverage Thresholds
         run: npx vitest run --coverage
