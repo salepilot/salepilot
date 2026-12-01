@@ -18,13 +18,14 @@ Con `NODE_ENV=production` el API **no arranca** si falta algo de «Obligatorias�
 |---|---|---|
 | Obligatorias | `MONGODB_URI`, `MONGODB_DB_NAME`, `JWT_PRIVATE_KEY`, `JWT_PUBLIC_KEY`, `CODE_HASH_SECRET`, `ENCRYPTION_MASTER_KEY`, `JOBS_SECRET` | Usuario de Mongo con `readWrite` sobre su base, no `atlasAdmin`. |
 | Direcciones | `API_PUBLIC_URL` (https), `APP_BASE_URL` (panel), `STORE_PUBLIC_DOMAIN`, `CORS_ALLOWED_ORIGINS` (https, lista exacta, sin `*`) | El panel y el API deben compartir dominio registrable para la cookie de refresh. |
-| Cookies y proxy | `COOKIE_SECURE=true`, `TRUST_PROXY=true` | `TRUST_PROXY` solo detrás de Railway: la IP real sale de `X-Forwarded-For` y alimenta los límites de frecuencia. |
+| Cookies y proxy | `COOKIE_SECURE=true`, `TRUST_PROXY=1` | Número de proxies de confianza delante del API (Railway: 1). La IP real sale de `X-Forwarded-For` y alimenta los límites de frecuencia. `NODE_ENV` es obligatorio: sin él el API no arranca. |
 | Correo y captcha | `MAIL_PROVIDER=resend`, `RESEND_API_KEY`, `MAIL_FROM`, `CAPTCHA_PROVIDER=turnstile`, `TURNSTILE_SECRET_KEY` | `log` y `off` están prohibidos en producción. |
 | Archivos | `FILE_STORAGE_PROVIDER=r2`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `FILE_PUBLIC_BASE_URL` | El bucket es privado; las imágenes públicas salen por el CDN o un dominio propio. |
 | Google y passkeys | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` (https), `WEBAUTHN_RP_ID`, `WEBAUTHN_ORIGINS` (https) | `GOOGLE_REDIRECT_URI` = `https://<api>/api/v1/auth/google/callback`. |
-| Meta | `META_APP_ID`, `META_APP_SECRET`, `META_VERIFY_TOKEN` | Sin ellas la conexión de canales responde 502 y el webhook rechaza todo. |
+| Meta | `META_APP_ID`, `META_APP_SECRET`, `META_VERIFY_TOKEN`, `META_REDIRECT_URI` | Sin las tres primeras la conexión de canales responde 502 y el webhook rechaza todo. La conexión queda ligada a una cookie: `META_REDIRECT_URI` debe estar en el **mismo host** desde el que el panel llama al API (con proxy, `https://<panel>/api/v1/channels/connect/callback`); en otro host termina en `state_mismatch`. |
 | Bot | `GEMINI_API_KEY` (+ `GEMINI_MODEL`, `LLM_*` opcionales) | Sin llave el bot no responde y las conversaciones pasan a una persona. |
 | Integraciones | `SIIGO_PARTNER_ID`, `SERVIENTREGA_API_URL`, `COORDINADORA_API_URL`, `INTERRAPIDISIMO_API_URL` | Opcionales: cada una activa solo su proveedor. |
+| Facturación | `INVOICE_STAMPING_ENABLED` (por omisión `false`) | Apagado, las facturas quedan como borrador pendiente en Siigo o Alegra. Se enciende cuando el mapeo fiscal esté validado con una cuenta real. |
 
 Antes de cambiar el tráfico: `GET /ready` debe responder 200 (comprueba Mongo).
 
@@ -41,6 +42,7 @@ curl -fsS -X POST -H "Authorization: Bearer $JOBS_SECRET" "$API_PUBLIC_URL/inter
 | `queue` | Atiende la cola de reintentos | cada 5 min |
 | `bot-recover-unanswered` | Retoma mensajes que el bot no respondió (turno cortado por un reinicio) | cada 5 min |
 | `payments-expire-attempts` | Cierra cobros de Wompi vencidos | cada 15 min |
+| `orders-cancel-unpaid` | Cancela pedidos sin pago vencidos y devuelve su inventario | cada 60 min |
 | `payments-verify-providers` | Revisa las llaves de Wompi de cada negocio | 1 vez al día |
 | `conversations-expire-media` | Borra adjuntos con más de 90 días (decisión 18) | 1 vez al día |
 | `catalog-orphan-images` | Borra imágenes sin referencias | 1 vez al día |

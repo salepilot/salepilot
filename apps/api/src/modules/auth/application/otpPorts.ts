@@ -1,6 +1,8 @@
 import type { CodePurpose, CodeRecord } from '../domain/otpPolicy.js';
 
 export interface MailPort {
+  /** Acuse de recibo de un pedido de una tienda. El texto lo compone el servidor sin datos escritos por quien compra. */
+  sendOrderReceipt(input: { to: string; subject: string; text: string }): Promise<void>;
   sendLoginCode(input: { to: string; code: string; expiresInMinutes: number }): Promise<void>;
   sendSignupCode(input: { to: string; code: string; expiresInMinutes: number }): Promise<void>;
   sendPasswordReset(input: { to: string; code: string; resetUrl: string; expiresInMinutes: number }): Promise<void>;

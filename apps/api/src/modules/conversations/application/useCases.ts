@@ -369,18 +369,51 @@ export interface InboundResult {
 }
 
 /**
+ * Efectos de un mensaje del cliente ya guardado: bandeja, avisos y quién responde. Ocurren una sola vez por mensaje, así
+ * que un reintento puede llamarla de nuevo sin duplicar nada.
+ */
+const applyInbound = async (deps: ConversationDeps, conversation: ConversationRecord, message: MessageRecord): Promise<void> => {
+  const { tenantId } = conversation;
+  const waitingForPerson = conversation.status !== 'bot_active';
+  const updated = await deps.store.touch(tenantId, conversation.id, {
+    message,
+    preview: previewOf(message.content),
+    unread: 1,
+    awaitingReplySince: waitingForPerson ? (conversation.awaitingReplySince ?? message.createdAt) : null,
+    windowEndsAt: windowEndsAt(conversation.channel, message.createdAt) ?? 'keep',
+  });
+  if (updated === 'duplicate' || updated === 'missing') return;
+  deps.events.publish({ type: 'message.created', tenantId, data: { conversationId: conversation.id, messageId: message.id } });
+  announce(deps, tenantId, conversation.id);
+  if (updated.status === 'bot_active') {
+    // El mensaje ya está guardado: el bot responde en segundo plano y, si no puede, una persona lo atiende.
+    deps.botDispatch.inbound(tenantId, conversation.id);
+    return;
+  }
+  if (updated.inboundSeq !== 1) return;
+  // Conversación nueva con el bot en pausa o sin modelo: nace en la cola del equipo con el motivo registrado.
+  const botMode = await deps.bot.mode(tenantId);
+  if (botMode !== 'active') {
+    await applyHandoff(deps, updated, { reason: botMode === 'paused' ? 'bot_paused' : 'ai_unavailable', deferred: false, callbackOffered: false, notice: botMode === 'paused' ? 'bot_paused' : null });
+  }
+};
+
+/**
  * Guarda un mensaje del cliente. Ningún mensaje se pierde: no exige plan vigente (con la prueba vencida la
  * conversación igual queda visible). Idempotente por `providerMessageId`. Un mensaje a una conversación cerrada abre otra.
  */
 export const receiveInbound = async (deps: ConversationDeps, tenantId: string, input: InboundInput): Promise<InboundResult> => {
-  if (await deps.store.hasProviderMessage(tenantId, input.providerMessageId)) {
+  const known = await deps.store.findProviderMessage(tenantId, input.providerMessageId);
+  if (known) {
+    // Reintento del proveedor. Si el intento anterior se cortó tras guardar el mensaje, aquí se completan sus efectos.
+    const owner = await deps.store.find(tenantId, known.conversationId);
+    if (owner) await applyInbound(deps, owner, known);
     return { conversationId: null, messageId: null, duplicate: true };
   }
   const contact = await deps.contacts.findOrCreate(tenantId, { fullName: input.name, phone: input.phone, channel: input.channel, ...(input.resolveName ? { resolveName: input.resolveName } : {}) });
   // `active`: responde el bot. `paused` o `unavailable` (sin modelo): la conversación nace en la cola del equipo con el motivo registrado.
   const botMode = await deps.bot.mode(tenantId);
   const text = input.text.slice(0, MESSAGE_TEXT_MAX);
-  let created = false;
 
   let conversation = await deps.store.findOpen(tenantId, contact.id, input.channel, input.channelId ?? null);
   if (!conversation) {
@@ -410,11 +443,18 @@ export const receiveInbound = async (deps: ConversationDeps, tenantId: string, i
       callbackPreferredAt: null,
       botUnanswered: 0,
       botLockedAt: null,
+      inboundSeq: 0,
+      botSeenSeq: 0,
+      botPending: false,
       createdAt: input.receivedAt,
       updatedAt: input.receivedAt,
     };
-    await deps.store.insert(conversation);
-    created = true;
+    if ((await deps.store.insert(conversation)) === 'exists') {
+      // Otro primer mensaje de la misma persona la abrió a la vez: este entra en esa.
+      const winner = await deps.store.findOpen(tenantId, contact.id, input.channel, input.channelId ?? null);
+      if (!winner) throw notFound();
+      conversation = winner;
+    }
   }
 
   const stored = input.attachment ? await storeAttachment(deps, tenantId, input.attachment) : null;
@@ -437,23 +477,7 @@ export const receiveInbound = async (deps: ConversationDeps, tenantId: string, i
     if (stored) await deps.media.remove(stored.key).catch(() => undefined);
     return { conversationId: conversation.id, messageId: null, duplicate: true };
   }
-  const waitingForPerson = conversation.status !== 'bot_active';
-  await deps.store.touch(tenantId, conversation.id, {
-    message,
-    preview: previewOf(text),
-    unread: 1,
-    awaitingReplySince: waitingForPerson ? (conversation.awaitingReplySince ?? input.receivedAt) : null,
-    windowEndsAt: windowEndsAt(input.channel, input.receivedAt) ?? 'keep',
-  });
-  deps.events.publish({ type: 'message.created', tenantId, data: { conversationId: conversation.id, messageId: message.id } });
-  announce(deps, tenantId, conversation.id);
-  if (conversation.status === 'bot_active') {
-    // El mensaje ya está guardado: el bot responde en segundo plano y, si no puede, una persona lo atiende.
-    deps.botDispatch.inbound(tenantId, conversation.id);
-  } else if (created && botMode !== 'active') {
-    const stored = (await deps.store.find(tenantId, conversation.id)) ?? conversation;
-    await applyHandoff(deps, stored, { reason: botMode === 'paused' ? 'bot_paused' : 'ai_unavailable', deferred: false, callbackOffered: false, notice: botMode === 'paused' ? 'bot_paused' : null });
-  }
+  await applyInbound(deps, conversation, message);
   return { conversationId: conversation.id, messageId: message.id, duplicate: false };
 };
 
@@ -487,6 +511,16 @@ export const applyReadReceipt = async (
   const changed = await deps.store.markReadThrough(tenantId, { channel: receipt.channel, channelId: receipt.channelId, contactPhone: receipt.contactPhone }, upTo);
   for (const conversationId of changed) announce(deps, tenantId, conversationId);
   return changed.length;
+};
+
+/** Supresión de datos de un contacto en sus conversaciones. Repetirla es inofensivo. */
+export const anonymizeContactConversations = async (deps: ConversationDeps, tenantId: string, contactId: string): Promise<void> => {
+  const { conversationIds, mediaKeys } = await deps.store.anonymizeContact(tenantId, contactId);
+  if (conversationIds.length === 0) return;
+  await deps.callbacks.anonymize(tenantId, conversationIds);
+  // Un archivo que no se pueda retirar ahora queda sin referencia: el trabajo de caducidad de adjuntos lo recoge.
+  for (const key of mediaKeys) await deps.media.remove(key).catch(() => undefined);
+  for (const conversationId of conversationIds) announce(deps, tenantId, conversationId);
 };
 
 /**

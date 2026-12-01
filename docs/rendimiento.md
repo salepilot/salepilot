@@ -46,8 +46,18 @@
 
 ---
 
+## Medición 2026-12-01 (build de producción, gzip de lo precargado por `index.html`)
+
+| Momento | JS inicial |
+|---|---|
+| Antes de la corrección | ~660 KB |
+| Reparto por nombre exacto de paquete | ~548 KB |
+| Registro cerrado de iconos | ~397 KB |
+
+**El presupuesto de 200 KB no se cumple.** Las cifras de «Mejoras Implementadas» no corresponden al build actual. Lo que queda está sobre todo en el chunk `ui` (catálogo de textos y componentes compartidos).
+
 ## Análisis de Bundle (Visualizer)
-El reporte generado en `dist/stats.html` muestra una reducción significativa en el chunk principal al mover las librerías pesadas a chunks bajo demanda o vendor específicos.
+Opcional: `BUNDLE_STATS=true npm run build` deja el informe en `bundle-stats/stats.html`, fuera de `dist`.
 
 ## Auditoría Lighthouse (Simulada)
 - **Performance**: 92

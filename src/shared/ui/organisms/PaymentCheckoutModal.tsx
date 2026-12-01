@@ -1,5 +1,5 @@
 import { Icon } from '../atoms/Icon';
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Dialog } from './Dialog';
 import { Button } from '../atoms/Button';
 import { ExternalLink, ShieldCheck, AlertCircle } from 'lucide-react';
@@ -25,8 +25,16 @@ export const PaymentCheckoutModal: React.FC<PaymentCheckoutModalProps> = ({ isOp
   const { t } = useTranslation();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  /** Mismo intento = misma clave: un doble clic o un reintento no crea otra sesión de pago. */
-  const idempotencyKey = useRef(newIdempotencyKey());
+  /** Mismo intento = misma clave: un doble clic o un reintento no crea otra sesión. Otro plan o periodo, o volver a
+   * abrir el diálogo, es otro intento. */
+  const attempt = useRef<{ choice: string; key: string } | null>(null);
+  useEffect(() => {
+    if (!isOpen) attempt.current = null;
+  }, [isOpen]);
+  const idempotencyKeyFor = (choice: string): string => {
+    if (attempt.current?.choice !== choice) attempt.current = { choice, key: newIdempotencyKey() };
+    return attempt.current.key;
+  };
 
   const handleProceed = async () => {
     setIsLoading(true);
@@ -34,7 +42,7 @@ export const PaymentCheckoutModal: React.FC<PaymentCheckoutModalProps> = ({ isOp
     analytics.track(PLAN_EVENTS.checkoutStarted, { targetPlan, interval });
 
     try {
-      const { data } = await apiClient.POST('/billing/checkout-sessions', { params: { header: { 'Idempotency-Key': idempotencyKey.current } }, body: { planId: `${PLAN_ID_PREFIX}${targetPlan}`, ...(interval ? { interval } : {}) } });
+      const { data } = await apiClient.POST('/billing/checkout-sessions', { params: { header: { 'Idempotency-Key': idempotencyKeyFor(`${targetPlan}:${interval ?? ''}`) } }, body: { planId: `${PLAN_ID_PREFIX}${targetPlan}`, ...(interval ? { interval } : {}) } });
       const redirectUrl = data?.url;
       if (!redirectUrl) throw new Error(t('billing.checkout.sessionError'));
       if (!isAllowedCheckoutUrl(redirectUrl)) throw new Error(t('billing.checkout.domainError'));

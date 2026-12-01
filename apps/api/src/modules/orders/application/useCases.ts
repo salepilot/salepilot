@@ -5,11 +5,12 @@ import {
   notFound,
   orderConflict,
   outOfStock,
+  tooManyPendingOrders,
   unauthenticated,
   validationFailed,
 } from '../../../shared/errors.js';
 import { newId } from '../../../shared/ids.js';
-import { ORDER_LIMITS, canTransition, formatOrderNumber } from '../domain/rules.js';
+import { ORDER_LIMITS, UNPAID_CANCEL_REASON, UNPAID_ORDER_TTL_HOURS, canTransition, formatOrderNumber } from '../domain/rules.js';
 import type { InvoiceRecord, OrderFilter, OrderRecord, OrderStatus, OrderView, PaymentMethodKind, ShipmentRecord } from '../domain/types.js';
 import { orderNoticeOf, type NoticeChange } from '../domain/notices.js';
 import type { Clock, ContactGateway, ConversationOrigin, OrderAccess, OrderNotifier, OrderStore, PaymentGateway, PaymentPatch, ShopTenant, StockLedger, WriteGate } from './ports.js';
@@ -80,8 +81,11 @@ export interface PlacedOrder {
   accessToken: string;
 }
 
+/** El pedido como lo ve quien compra sin cuenta: sin los identificadores internos del negocio. */
+const toStoreOrderView = (order: OrderRecord): OrderView => ({ ...toOrderView(order), contactId: '', conversationId: null });
+
 const placed = (deps: OrderDeps, order: OrderRecord): PlacedOrder => ({
-  order: toOrderView(order),
+  order: toStoreOrderView(order),
   accessToken: deps.access.tokenFor(order.id),
 });
 
@@ -115,6 +119,13 @@ export const placeOrder = async (deps: OrderDeps, input: PlaceOrderInput): Promi
     email: input.contact.email,
   });
 
+  // Sin cuenta ni pago previo, el tope por teléfono limita que alguien agote el inventario con pedidos que no pagará.
+  if ((await deps.orders.countPendingByPhone(input.tenantId, contact.phone)) >= ORDER_LIMITS.maxPendingPerPhone) {
+    const raced = await findOrderByCheckout(deps, input.tenantId, input.checkoutId);
+    if (raced) return raced;
+    throw tooManyPendingOrders();
+  }
+
   // La compra se ata a la conversación abierta del contacto si la hay. Un fallo aquí nunca frena una venta.
   const conversationId = await deps.origin.originOf(input.tenantId, contact.id).catch(() => null);
 
@@ -129,15 +140,19 @@ export const placeOrder = async (deps: OrderDeps, input: PlaceOrderInput): Promi
     }
   }
 
+  /** El pedido todavía no existe: si algo falla desde aquí, el inventario descontado vuelve. */
+  const giveStockBack = async (): Promise<void> => {
+    if (stockLines.length > 0) await deps.stock.release(input.tenantId, stockLines);
+  };
   const now = deps.clock.now();
-  const order: OrderRecord = {
+  const draft: Omit<OrderRecord, 'orderNumber'> = {
     id: newId('ord'),
     tenantId: input.tenantId,
-    orderNumber: formatOrderNumber(await deps.orders.nextSequence(input.tenantId)),
     checkoutId: input.checkoutId,
     contactId: contact.id,
     conversationId,
-    contactName: contact.fullName,
+    // El nombre es el que escribió quien compra: el del contacto ya registrado con ese teléfono puede ser de otra persona.
+    contactName: input.contact.fullName.trim(),
     contactPhone: contact.phone,
     orderStatus: 'pending_confirmation',
     paymentStatus: input.paymentMethodKind === 'cash_on_delivery' ? 'pay_on_delivery' : 'pending',
@@ -164,16 +179,20 @@ export const placeOrder = async (deps: OrderDeps, input: PlaceOrderInput): Promi
     invoice: null,
   };
 
+  let order: OrderRecord;
+  let inserted: 'created' | 'exists';
   try {
-    if ((await deps.orders.insert(order)) === 'exists') {
-      if (stockLines.length > 0) await deps.stock.release(input.tenantId, stockLines);
-      const winner = await findOrderByCheckout(deps, input.tenantId, input.checkoutId);
-      if (!winner) throw notFound();
-      return winner;
-    }
+    order = { ...draft, orderNumber: formatOrderNumber(await deps.orders.nextSequence(input.tenantId)) };
+    inserted = await deps.orders.insert(order);
   } catch (error) {
-    if (stockLines.length > 0) await deps.stock.release(input.tenantId, stockLines);
+    await giveStockBack();
     throw error;
+  }
+  if (inserted === 'exists') {
+    await giveStockBack();
+    const winner = await findOrderByCheckout(deps, input.tenantId, input.checkoutId);
+    if (!winner) throw notFound();
+    return winner;
   }
   await announceOrder(deps, order, 'created');
   return placed(deps, order);
@@ -249,7 +268,8 @@ export const updateOrderStatus = async (
     carrier?: string | null | undefined;
   },
 ): Promise<OrderView> => {
-  await deps.gate.requireWritable(actor.tenantId);
+  // Cancelar lo ya vendido no depende del plan: es un derecho del comprador (retracto y reversión del pago).
+  if (input.orderStatus !== 'cancelled') await deps.gate.requireWritable(actor.tenantId);
   const order = await deps.orders.findById(actor.tenantId, id);
   if (!order) throw notFound();
 
@@ -277,14 +297,42 @@ export const updateOrderStatus = async (
     throw current ? orderConflict(current.orderStatus) : notFound();
   }
 
-  // Cancelar devuelve el inventario que se descontó al comprar, una sola vez.
-  if (input.orderStatus === 'cancelled' && updated.stockLines.length > 0 && (await deps.orders.markStockReleased(actor.tenantId, id))) {
-    await deps.stock.release(actor.tenantId, updated.stockLines);
-  }
-  if (input.orderStatus === 'cancelled') await deps.payments.onCancelled(actor.tenantId, id);
+  if (input.orderStatus === 'cancelled') await releaseCancelled(deps, updated);
   await refreshContactTotals(deps, actor.tenantId, updated.contactId);
   await announceOrder(deps, updated, 'status');
   return toOrderView(updated);
+};
+
+/** Cancelar devuelve el inventario que se descontó al comprar (una sola vez) y cierra los cobros pendientes. */
+const releaseCancelled = async (deps: OrderDeps, order: OrderRecord): Promise<void> => {
+  if (order.stockLines.length > 0 && (await deps.orders.markStockReleased(order.tenantId, order.id))) {
+    await deps.stock.release(order.tenantId, order.stockLines);
+  }
+  await deps.payments.onCancelled(order.tenantId, order.id);
+};
+
+/** Trabajo programado: cancela los pedidos sin confirmar cuyo pago no llegó en el plazo y devuelve su inventario. */
+export const cancelUnpaidOrders = async (deps: OrderDeps): Promise<{ cancelled: number }> => {
+  const now = deps.clock.now().getTime();
+  const before = (hours: number): Date => new Date(now - hours * 3_600_000);
+  const due = await deps.orders.listExpiredUnpaid(
+    {
+      hosted_redirect: before(UNPAID_ORDER_TTL_HOURS.hosted_redirect),
+      bank_transfer: before(UNPAID_ORDER_TTL_HOURS.bank_transfer),
+      cash_voucher: before(UNPAID_ORDER_TTL_HOURS.cash_voucher),
+    },
+    ORDER_LIMITS.cancelUnpaidBatch,
+  );
+  let cancelled = 0;
+  for (const { tenantId, id } of due) {
+    const order = await deps.orders.cancelUnpaid(tenantId, id, UNPAID_CANCEL_REASON);
+    if (!order) continue;
+    await releaseCancelled(deps, order);
+    await refreshContactTotals(deps, tenantId, order.contactId);
+    await announceOrder(deps, order, 'status');
+    cancelled += 1;
+  }
+  return { cancelled };
 };
 
 // ---------------------------------------------------------------------------
@@ -356,5 +404,5 @@ export const getStoreOrder = async (deps: OrderDeps, host: string, orderId: stri
   if (!deps.access.verifySession(orderId, session, deps.clock.now())) throw unauthenticated();
   const order = await deps.orders.findById(shop.tenantId, orderId);
   if (!order) throw notFound();
-  return toOrderView(order);
+  return toStoreOrderView(order);
 };

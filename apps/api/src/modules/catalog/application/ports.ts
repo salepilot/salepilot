@@ -24,12 +24,21 @@ export interface ProductPage {
 }
 
 /** Productos del negocio. Toda consulta lleva `tenantId` y los índices empiezan por él. */
+export interface StockPlan {
+  keep: readonly string[];
+  expect: ReadonlyArray<{ variantId: string; quantity: number }>;
+}
+
 export interface ProductStore {
   /** `slug_taken` o `sku_taken` (con el SKU en conflicto) si un índice único lo impide. */
   insert(record: ProductRecord): Promise<'created' | 'slug_taken' | { skuTaken: string | null }>;
   find(tenantId: string, id: string): Promise<ProductRecord | null>;
-  /** Reemplaza el contenido del producto. `false` si ya no existe. */
-  replace(record: ProductRecord): Promise<boolean | 'slug_taken' | { skuTaken: string | null }>;
+  /**
+   * Reemplaza el contenido del producto sin pisar el inventario: las variantes de `stock.keep` conservan la cantidad
+   * guardada (las ventas ocurridas mientras se editaba) y las de `stock.expect` solo cambian si la cantidad sigue siendo
+   * la esperada (`stock_changed` si no). Devuelve lo que quedó guardado.
+   */
+  replace(record: ProductRecord, stock: StockPlan): Promise<ProductRecord | 'missing' | 'stock_changed' | 'slug_taken' | { skuTaken: string | null }>;
   remove(tenantId: string, id: string): Promise<boolean>;
   /** Paginación por cursor (nunca `skip`): el costo no crece con la página. */
   list(tenantId: string, filters: ProductFilters, limit: number, cursor: ProductCursor | null): Promise<ProductPage>;

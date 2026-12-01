@@ -56,6 +56,7 @@ interface InvitationDoc {
   createdAt: Date;
   expiresAt: Date;
   lastSentAt: Date;
+  resends?: number;
   acceptedByUserId: string | null;
   acceptedAt: Date | null;
   /** Mongo borra la invitación en esta fecha (TTL). */
@@ -116,6 +117,7 @@ const toInvitation = (doc: InvitationDoc): InvitationRecord => ({
   createdAt: doc.createdAt,
   expiresAt: doc.expiresAt,
   lastSentAt: doc.lastSentAt,
+  resends: doc.resends ?? 0,
   acceptedByUserId: doc.acceptedByUserId,
 });
 
@@ -279,6 +281,7 @@ export const createMongoInvitationStore = (db: Db): InvitationStore => {
             lastSentAt: input.lastSentAt,
             purgeAt: purgeAtFor(input.expiresAt),
           },
+          $inc: { resends: 1 },
         },
         { returnDocument: 'after' },
       );

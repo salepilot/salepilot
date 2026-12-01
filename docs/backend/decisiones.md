@@ -653,3 +653,46 @@ Detalle en `docs/backend/sesiones/B17.md`. **Implementada, sin validar contra el
 - **Banco de pruebas.** `startHarness` expone `providers` (transportadoras, Alegra y Siigo simulados con reglas mágicas: `credencial-invalida`, «sin cobertura», «datos incompletos», «sin datos fiscales», caída, credenciales revocadas, demora y estado de la DIAN) y `webhooks` (receptor sin red, estado que responde y resolución de nombres controlable).
 - **Pruebas:** `integrations/http/integrations.test.ts` (47) y `integrations/domain/rules.test.ts` (50). API: 693 pruebas en verde.
 - **Pendientes que dependen de terceros:** manual de integración y cuenta real de Servientrega, Coordinadora e Interrapidísimo y sus direcciones; cuenta real de Alegra y de Siigo (y el `Partner-Id` de SalePilot como aliado); aplicaciones de SalePilot registradas en Shopify, WooCommerce, Meta (catálogo) y Google Merchant para el OAuth y la publicación del catálogo; seguimiento del estado del envío y webhooks de cada transportadora; y los demás pendientes de B16 (clave real de Gemini, cron de Railway incluido `bot-recover-unanswered`, validación de Meta, Google, passkeys y Wompi, plantillas de WhatsApp, `ENCRYPTION_MASTER_KEY`, `TRUST_PROXY`, dominio del panel y `VITE_API_BASE_URL`, Mercado Pago, dominios propios de las tiendas y `EventBus` compartido).
+
+## Sesión B18: correcciones de la auditoría, ventas (2026-12-01)
+
+- **Mensajes del bot (corrección).** Cada conversación lleva `inboundSeq`, `botSeenSeq` y `botPending`: el bot confirma hasta qué mensaje leyó, así que el que llega mientras responde se atiende en la vuelta siguiente y el trabajo de recuperación también lo ve.
+- **Efectos de un mensaje entrante (corrección).** La actualización de la conversación es atómica, nunca retrocede (fecha, vista previa y ventana de 24 h) y se aplica una sola vez por mensaje (`appliedMessageIds`, últimos 50): el reintento del proveedor completa lo que quedó a medias. El texto del cliente entra como literal en la actualización.
+- **Una conversación abierta por contacto y canal.** Índice único parcial sobre `isOpen`. Las conversaciones anteriores no llevan la marca y no se modifican. Si una queda cerrada por fuera de la API con la marca puesta, la siguiente inserción la libera.
+- **Inventario al editar (PROPUESTA 0.4.10, ajustable).** `CatalogProductVariantInput.baseQuantity`: si se omite o es igual a `quantity`, la edición no toca el inventario; si cambió y el inventario ya no es `baseQuantity`, 409 `version_conflict`. Motivo: guardar un título no puede deshacer ventas.
+- **Pedidos sin pago (PROPUESTA ajustable, `ORDER_LIMITS` y `UNPAID_ORDER_TTL_HOURS`).** Trabajo `orders-cancel-unpaid`: cancela los pedidos sin confirmar ni pagar (en línea 24 h; transferencia y recaudo 72 h) y devuelve el inventario. Contra entrega no vence. **Hay que programarlo en el cron.**
+- **Abuso del checkout (PROPUESTA ajustable).** 20 compras por conexión cada 10 minutos y 5 pedidos sin confirmar por teléfono y tienda (429 `too_many_pending_orders`). Pendiente: captcha al completar (requiere contrato y front).
+- **Pedido y reserva (corrección).** Un fallo al numerar o guardar el pedido, o a mitad de la reserva, devuelve las unidades. Pendiente: doble envío simultáneo con la última unidad (puede responder «agotado» al segundo) y devolución parcial si falla al cancelar.
+- **Conexión de canales (ciberseguridad, corrección).** La sesión de conexión queda ligada al navegador con una cookie `httpOnly` (`__Host-channel_connect` con HTTPS): quien comparta su enlace de autorización ya no puede quedarse con la cuenta de otra persona. Requiere el retorno en el mismo host que usa el panel.
+- **Compra sin cuenta (derecho, Ley 1581, corrección).** El pedido guarda el nombre escrito por quien compra; no se muestra ni se modifica el contacto ya registrado con ese teléfono (tampoco su correo) y la respuesta pública no lleva `contactId` ni `conversationId`.
+- **Supresión de datos (derecho, corrección).** Además de contacto y pedidos, se anonimizan conversaciones y devoluciones de llamada y se suprimen mensajes y adjuntos; el contacto se marca al final para poder repetir.
+- **Plan vencido (derecho comercial, PROPUESTA ajustable).** Cancelar pedidos y reembolsar no exigen plan vigente (retracto y reversión del pago). Confirmar, preparar y despachar sí. Pendiente: que el panel muestre esas acciones con el plan vencido y decidir si la tienda deja de recibir compras.
+- **Reembolsos (corrección).** El incidente solo pasa a «reembolso pedido» si la pasarela no lo rechazó, y tras un rechazo se puede pedir de nuevo (clave nueva por intento). Si falla aplicar o descartar, el reembolso vuelve a «en curso» para repetirlo. Pendiente: un corte entre guardar el reembolso y reservar su monto.
+- **Facturación (derecho y arquitectura, PROPUESTA ajustable).** El documento incluye el envío, debe sumar el total cobrado (si no, `invoice_rejected` sin llamar al proveedor) y lleva la fecha de Bogotá. `INVOICE_STAMPING_ENABLED=false` por omisión: se crean borradores (`pending`) hasta validar con una cuenta real la identificación del cliente y el impuesto por línea. Pendiente: evitar documentos repetidos en Alegra y guías repetidas tras un tiempo de espera.
+- **Acuse de recibo del pedido (derecho, Ley 1480 art. 50 lit. e).** Al completar la compra se envía por correo con productos, total con impuestos y envío, forma de pago, plazo y datos del vendedor, sin ningún texto escrito por quien compra. PROPUESTA (ajustable): 5 al día por destinatario y 200 por tienda (`RECEIPT_RATE_LIMITS`). Pendiente: reintento por la cola si el proveedor de correo falla y registrar el envío.
+
+## Sesión B19: correcciones de la auditoría, acceso y robustez (2026-12-01)
+
+- **Contraseña.** El intento se reserva antes de comprobarla (muchos a la vez no superan el tope), límite de 100 por conexión cada 15 minutos (PROPUESTA ajustable) y el mismo tope al cambiarla.
+- **Sesiones.** `switch-tenant` exige además la cookie de refresh vigente de la misma persona; cerrar sesión se autentica con la cookie (contrato 0.4.10); el access token lleva audiencia `salepilot-panel`; en producción las rutas de sesión solo aceptan el origen del panel.
+- **Despliegue.** `NODE_ENV` es obligatorio y `TRUST_PROXY` cuenta proxies (`true` = 1): la IP sale del último proxy de confianza.
+- **Datos y registro (Ley 1581).** El rol de solo lectura recibe teléfonos y correos enmascarados desde el servidor; el registro no guarda la consulta de la dirección ni la IP; cabeceras `nosniff`, `referrer-policy`, HSTS en producción y `no-store` con sesión.
+- **Otros.** Un evento tardío no degrada un cobro aprobado; el canal en tiempo real se renueva cada 15 minutos y se cierra al apagar; máximo 5 reenvíos por invitación (PROPUESTA ajustable).
+- **Envío mostrado.** Si el costo cambia entre verlo y confirmar, 409 `shipping_changed`; la segunda confirmación acepta el nuevo. Índices para bandeja, marcado de lectura e incidentes.
+- **Pendiente:** reautenticación para registrar passkeys o vincular Google; cupo de correo separado para recuperación; cupo de IA por contacto; límite global en rutas públicas; fijar la IP resuelta en webhooks; `additionalProperties: false` en ajustes; bucket privado separado para RUT y adjuntos; identificadores de eventos que sobrevivan a un reinicio.
+
+## Operaciones del contrato sin implementar (auditoría 2026-12-01)
+
+El contrato tiene 206 operaciones y el API registra 154. Las 52 restantes responden 404; el panel y la tienda ya las usan contra los datos simulados. **No se puede conectar el front completo a la API hasta implementarlas u ocultarlas con banderas.** Orden **PROPUESTA (ajustable)**, por lo que bloquea antes:
+
+| Orden | Grupo | Operaciones | Por qué en este orden |
+|---|---|---|---|
+| 1 | Métricas del panel (`getMetricsSummary`) | 1 | El panel principal las pide al entrar |
+| 2 | Onboarding (perfil y progreso) | 4 | Primer recorrido de un negocio nuevo |
+| 3 | Políticas de la tienda y extensiones | 6 | Las políticas son requisito legal para publicar |
+| 4 | Reservas: panel, tienda, servicios y lista de espera | 28 | Función completa; ocultarla hasta entonces |
+| 5 | Importaciones y exportaciones | 7 | Carga inicial del catálogo y salida de datos |
+| 6 | Asistente de la tienda | 3 | Ocultar `assistant.enabled` mientras no exista |
+| 7 | CRM (oportunidades) | 3 | Complementario |
+
+También pendiente: aplicar y medir el límite `messages_month`.

@@ -4,6 +4,8 @@ import type { EventBus, StoredEvent } from '../infrastructure/eventBus.js';
 
 /** PROPUESTA (ajustable): un latido cada 25 s mantiene viva la conexión detrás de proxies que cortan las inactivas. */
 export const HEARTBEAT_MS = 25_000;
+/** PROPUESTA (ajustable): la conexión se renueva cada 15 minutos; quien perdió el acceso deja de recibir avisos. */
+export const MAX_STREAM_MS = 15 * 60_000;
 
 const frame = (event: StoredEvent): string => `id: ${event.id}\nevent: ${event.type}\ndata: ${JSON.stringify(event.data)}\n\n`;
 
@@ -19,6 +21,12 @@ const lastEventId = (header: unknown): number => {
 export const createPanelEventsRoutes =
   (bus: EventBus, heartbeatMs: number = HEARTBEAT_MS): RouteModule =>
   (app, kit) => {
+    const streams = new Set<() => void>();
+    // Sin esto el cierre del servidor espera a conexiones que nunca terminan.
+    app.addHook('preClose', async () => {
+      for (const end of [...streams]) end();
+    });
+
     kit.define(app, 'listenPanelEvents', async (request, reply) => {
       if (!request.auth) throw unauthenticated();
       const { tenantId } = request.auth;
@@ -46,8 +54,16 @@ export const createPanelEventsRoutes =
       const beat = setInterval(() => raw.write(': latido\n\n'), heartbeatMs);
       const close = (): void => {
         clearInterval(beat);
+        clearTimeout(expiry);
         unsubscribe();
+        streams.delete(end);
       };
+      const end = (): void => {
+        close();
+        raw.end();
+      };
+      const expiry = setTimeout(end, MAX_STREAM_MS);
+      streams.add(end);
       raw.on('close', close);
       request.raw.on('close', close);
       return reply;

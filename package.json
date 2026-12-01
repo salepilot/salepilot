@@ -20,7 +20,7 @@
     "test:availability": "playwright test e2e/app-availability.spec.ts --project=chromium-desktop",
     "gen:api": "openapi-typescript api/openapi.yaml -o packages/contract/src/schema.d.ts",
     "lint:api": "redocly lint api/openapi.yaml",
-    "check:api": "npm run gen:api && (git rev-parse --is-inside-work-tree >/dev/null 2>&1 && git diff --exit-code packages/contract/src/schema.d.ts || exit 0)",
+    "check:api": "npm run gen:api && git diff --exit-code packages/contract/src/schema.d.ts",
     "audit": "npm audit",
     "lhci:collect": "lhci collect",
     "lhci:assert": "lhci assert"

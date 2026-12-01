@@ -1,6 +1,6 @@
 import { MongoServerError, type Collection, type Db, type UpdateFilter } from 'mongodb';
 import type { CheckoutStore } from '../application/ports.js';
-import type { CheckoutAddress, CheckoutChanges, CheckoutContact, CheckoutRecord, PaymentKind } from '../domain/types.js';
+import type { CheckoutAddress, CheckoutChanges, CheckoutContact, CheckoutRecord, PaymentKind, ShippingQuote } from '../domain/types.js';
 
 /**
  * Un documento por borrador. Guarda nombre, correo, teléfono y dirección SIN cifrado por campo (decisión B12b): dura 2 horas
@@ -18,6 +18,8 @@ interface CheckoutDoc {
   acceptTerms: boolean;
   acceptDataProcessing: boolean;
   policiesVersion: number | null;
+  /** Los borradores anteriores a este registro no lo llevan. */
+  shippingQuote?: ShippingQuote | null;
   /** Pedido que nació de este borrador (al completarlo). */
   orderId?: string;
   createdAt: Date;
@@ -44,6 +46,7 @@ const toRecord = (doc: CheckoutDoc): CheckoutRecord => ({
   contact: doc.contact,
   shippingAddress: doc.shippingAddress,
   deliveryOptionId: doc.deliveryOptionId,
+  shippingQuote: doc.shippingQuote ?? null,
   paymentMethodKind: doc.paymentMethodKind,
   acceptTerms: doc.acceptTerms,
   acceptDataProcessing: doc.acceptDataProcessing,
@@ -68,6 +71,7 @@ const setOf = (changes: CheckoutChanges, now: Date, expiresAt: Date): Record<str
   if (shippingAddress?.department !== undefined) set['shippingAddress.department'] = shippingAddress.department;
   if (shippingAddress?.notes !== undefined) set['shippingAddress.notes'] = shippingAddress.notes;
   if (changes.deliveryOptionId !== undefined) set['deliveryOptionId'] = changes.deliveryOptionId;
+  if (changes.shippingQuote !== undefined) set['shippingQuote'] = changes.shippingQuote;
   if (changes.paymentMethodKind !== undefined) set['paymentMethodKind'] = changes.paymentMethodKind;
   if (changes.acceptTerms !== undefined) set['acceptTerms'] = changes.acceptTerms;
   if (changes.acceptDataProcessing !== undefined) set['acceptDataProcessing'] = changes.acceptDataProcessing;
@@ -89,6 +93,7 @@ export const createMongoCheckoutStore = (db: Db): CheckoutStore => {
           contact: checkout.contact,
           shippingAddress: checkout.shippingAddress,
           deliveryOptionId: checkout.deliveryOptionId,
+          shippingQuote: checkout.shippingQuote,
           paymentMethodKind: checkout.paymentMethodKind,
           acceptTerms: checkout.acceptTerms,
           acceptDataProcessing: checkout.acceptDataProcessing,

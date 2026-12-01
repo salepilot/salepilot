@@ -33,6 +33,7 @@ export const createCatalogProductInputSchema = (options: { allowLocalImages?: bo
     priceCop: z.number().int().min(0),
     compareAtPriceCop: z.number().int().min(0).nullable(),
     quantity: z.number().int().min(0),
+    baseQuantity: z.number().int().min(0).optional(),
     options: z.array(z.string().max(100)).max(3),
   })).min(1),
   trackInventory: z.boolean(),

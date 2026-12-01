@@ -4,7 +4,7 @@ import { STORE_EVENTS } from '@/shared/analytics/events.constants';
 import { t } from '@/shared/i18n';
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { apiClient } from '../api/client';
+import { ApiError, apiClient } from '../api/client';
 import { mapProductSummary, mapProductDetail, mapCart } from './mappers';
 import { analytics } from '../analytics';
 
@@ -48,10 +48,16 @@ const readStoredCartId = (): string | null => {
   }
 };
 
-const clearStoredCartId = (): void => {
+/** Descarta ese carrito solo si sigue siendo el guardado: una lectura tardía no debe borrar el que lo reemplazó. */
+const clearStoredCartId = (goneId: string): void => {
+  if (readStoredCartId() !== goneId) return;
   localStorage.removeItem(CART_STORAGE_KEY);
   notifyCartId();
 };
+
+/** 404 de un carrito: no existe o venció. Una tienda no disponible también responde 404 y no descarta nada. */
+const isCartGone = (error: unknown): boolean =>
+  error instanceof ApiError && error.status === 404 && error.code !== 'store_unavailable' && error.code !== 'store_not_found';
 
 export const useProducts = (
   params?: { q?: string; category?: string; sort?: 'price_asc' | 'price_desc' | 'newest' | 'popular' },
@@ -174,16 +180,16 @@ export const useCart = () => {
     queryKey: commerceKeys.cart(cartId),
     queryFn: async () => {
       if (!cartId) return null;
-      const { data, error: apiErr, response } = await apiClient.GET('/store/carts/{id}', {
-        params: { path: { id: cartId } },
-      });
-      // Solo un 404 significa «ese carrito ya no existe»; un error de servidor no debe borrar el carrito de la persona.
-      if (response && response.status === 404) {
-        clearStoredCartId();
+      try {
+        const { data } = await apiClient.GET('/store/carts/{id}', { params: { path: { id: cartId } } });
+        if (!data) throw new Error(t('storefront.cart.loadError'));
+        return mapCart(data);
+      } catch (error) {
+        // Solo un 404 significa «ese carrito ya no existe»; un error de servidor no debe borrar el carrito de la persona.
+        if (!isCartGone(error)) throw error;
+        clearStoredCartId(cartId);
         return null;
       }
-      if (apiErr || !data) throw apiErr ?? new Error(t('storefront.cart.loadError'));
-      return mapCart(data);
     },
     enabled: !!cartId,
   });
@@ -219,6 +225,15 @@ export const useCart = () => {
     return id;
   };
 
+  const cartStillExists = async (id: string): Promise<boolean> => {
+    try {
+      await apiClient.GET('/store/carts/{id}', { params: { path: { id } } });
+      return true;
+    } catch (error) {
+      return !isCartGone(error);
+    }
+  };
+
   const addToCartMutation = useMutation({
     mutationFn: async ({
       productId,
@@ -238,14 +253,30 @@ export const useCart = () => {
       }
       if (!activeId) throw new Error(t('storefront.cart.createError'));
 
-      const { data, error: apiErr } = await apiClient.POST('/store/carts/{id}/items', {
-        params: { path: { id: activeId } },
-        body: { productId, variantId: variantId || null, quantity },
-      });
+      const postLine = async (id: string) => {
+        const { data: updated } = await apiClient.POST('/store/carts/{id}/items', {
+          params: { path: { id } },
+          body: { productId, variantId: variantId || null, quantity },
+        });
+        if (!updated) throw new Error(t('storefront.cart.createError'));
+        return updated;
+      };
 
-      if (apiErr) {
-        if (createdId) saveCartIdToStorage(createdId);
-        throw apiErr;
+      let data: Awaited<ReturnType<typeof postLine>>;
+      try {
+        data = await postLine(activeId);
+      } catch (error) {
+        // El carrito recién creado se conserva aunque falle la línea: así no quedan carritos huérfanos.
+        if (createdId) {
+          saveCartIdToStorage(createdId);
+          throw error;
+        }
+        // El carrito guardado venció: se descarta y la línea entra en uno nuevo.
+        if (!isCartGone(error) || (await cartStillExists(activeId))) throw error;
+        clearStoredCartId(activeId);
+        createdId = await createCartId();
+        if (!createdId) throw error;
+        data = await postLine(createdId);
       }
 
       // Track analytics
@@ -289,6 +320,8 @@ export const useCart = () => {
       }
       queryClient.invalidateQueries({ queryKey: commerceKeys.cartAll });
     },
+    // Si falló porque el carrito ya no existe, al releerlo se descarta.
+    onError: () => queryClient.invalidateQueries({ queryKey: commerceKeys.cartAll }),
   });
 
   const removeItemMutation = useMutation({

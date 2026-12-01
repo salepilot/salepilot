@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
-import { apiClient, getAccessToken, setAccessToken } from '@/shared/api/client';
+import { apiClient, attemptTokenRefresh, getAccessToken, setAccessToken } from '@/shared/api/client';
+import { apiEvents } from '@/shared/api/events';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRealtime } from '@/shared/realtime';
 import { isDevelopmentMode } from '@/shared/config/env';
@@ -9,7 +10,7 @@ import type { User } from '@/shared/entitlements';
 import { useTranslation } from '@/shared/i18n';
 import { resetDismissedBanners } from '@/shared/hooks';
 import { InactivityDialog } from '../components/InactivityDialog';
-import { ACTIVITY_MESSAGE, AUTH_CHANNEL, EMPTY_SWITCH_RESPONSE, INACTIVITY_REASON, LOGOUT_MESSAGE, MISSING_AUTH_PROVIDER, UNKNOWN_MEMBERSHIP } from './auth.session.constants';
+import { ACTIVITY_MESSAGE, AUTH_CHANNEL, EMPTY_SWITCH_RESPONSE, INACTIVITY_REASON, LOGOUT_MESSAGE, MISSING_AUTH_PROVIDER, SESSION_MESSAGE, UNKNOWN_MEMBERSHIP } from './auth.session.constants';
 import { parseMemberships, type Membership } from './membership';
 import { useInactivityGuard } from './useInactivityGuard';
 
@@ -38,6 +39,20 @@ type AuthContextType = {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+type RestoredSession = { user: User; memberships: Membership[] };
+
+/** Sesión vigente según la cookie de renovación: token nuevo y perfil. `null` si no hay sesión. */
+const readSession = async (): Promise<RestoredSession | null> => {
+  const token = await attemptTokenRefresh();
+  if (!token) return null;
+  const { data } = await apiClient.GET('/auth/me');
+  if (!data) return null;
+  return {
+    user: { id: data.id, email: data.email, fullName: data.fullName, role: data.role, tenantId: data.tenantId },
+    memberships: parseMemberships(data.memberships),
+  };
+};
+
 /** `restoreSession` = false en la tienda pública: no hay sesión del panel que restaurar ni pantalla de espera. */
 export const AuthProvider = ({
   children,
@@ -64,6 +79,14 @@ export const AuthProvider = ({
   const { client: realtimeClient } = useRealtime();
 
   const broadcastChannelRef = useRef<BroadcastChannel | null>(null);
+  const userRef = useRef<User | null>(null);
+  useEffect(() => {
+    userRef.current = user;
+  }, [user]);
+
+  const announceSession = useCallback((sessionUser: Pick<User, 'id' | 'tenantId'>) => {
+    broadcastChannelRef.current?.postMessage({ type: SESSION_MESSAGE, userId: sessionUser.id, tenantId: sessionUser.tenantId });
+  }, []);
 
   const performLogoutLocal = useCallback(async () => {
     setAccessToken(null);
@@ -100,45 +123,59 @@ export const AuthProvider = ({
     onActivity: announceActivity,
   });
 
-  // Session initialization / restore on startup via /auth/refresh & /auth/me
+  const adoptSession = useCallback((session: RestoredSession) => {
+    profileUserIdRef.current = session.user.id;
+    setUser(session.user);
+    setMemberships(session.memberships);
+  }, []);
+
+  // Al arrancar se restaura la sesión con la cookie de renovación y el perfil.
   useEffect(() => {
     if (!restoreSession) return;
     let isMounted = true;
-    (async () => {
-      try {
-        const refreshRes = await apiClient.POST('/auth/refresh');
-        if (refreshRes.data && 'accessToken' in refreshRes.data && refreshRes.data.accessToken) {
-          setAccessToken(refreshRes.data.accessToken);
-          const meRes = await apiClient.GET('/auth/me');
-          if (meRes.data && isMounted) {
-            // Transform API user to view model
-            const userData: User = {
-              id: meRes.data.id,
-              email: meRes.data.email,
-              fullName: meRes.data.fullName,
-              role: meRes.data.role,
-              tenantId: meRes.data.tenantId,
-            };
-            setUser(userData);
-            profileUserIdRef.current = meRes.data.id;
-            setMemberships(parseMemberships(meRes.data.memberships));
-          }
-        }
-      } catch {
-        // No active session or refresh failed
+    void readSession()
+      .then((session) => {
+        if (session && isMounted) adoptSession(session);
+      })
+      .catch(() => {
         setAccessToken(null);
         setUser(null);
-      } finally {
-        if (isMounted) {
-          setIsLoadingSession(false);
-        }
-      }
-    })();
+      })
+      .finally(() => {
+        if (isMounted) setIsLoadingSession(false);
+      });
 
     return () => {
       isMounted = false;
     };
-  }, [restoreSession]);
+  }, [restoreSession, adoptSession]);
+
+  // El servidor rechazó renovar: se cierra aquí y no queda nada del negocio en memoria.
+  useEffect(
+    () =>
+      apiEvents.on('session_expired', () => {
+        if (userRef.current) void performLogoutLocal();
+      }),
+    [performLogoutLocal],
+  );
+
+  // Otra pestaña cambió de persona o de negocio: se descarta lo de la anterior y se relee la sesión.
+  const followOtherTab = useCallback(async () => {
+    userRef.current = null;
+    setIsLoadingSession(true);
+    await performLogoutLocal();
+    try {
+      const session = await readSession();
+      if (session) {
+        adoptSession(session);
+        realtimeClient.connect();
+      }
+    } catch {
+      setAccessToken(null);
+    } finally {
+      setIsLoadingSession(false);
+    }
+  }, [adoptSession, performLogoutLocal, realtimeClient]);
 
   // BroadcastChannel for cross-tab logout synchronization
   useEffect(() => {
@@ -152,6 +189,11 @@ export const AuthProvider = ({
           setSessionEndedByInactivity(event.data.reason === INACTIVITY_REASON);
         } else if (event.data && event.data.type === ACTIVITY_MESSAGE) {
           registerRemoteActivity();
+        } else if (event.data && event.data.type === SESSION_MESSAGE) {
+          const current = userRef.current;
+          if (current && (event.data.userId !== current.id || event.data.tenantId !== current.tenantId)) {
+            void followOtherTab();
+          }
         }
       };
 
@@ -159,16 +201,7 @@ export const AuthProvider = ({
         channel.close();
       };
     }
-  }, [performLogoutLocal, registerRemoteActivity]);
-
-  // Multi-tenant cache clearing on tenantId change
-  const previousTenantIdRef = useRef<string | undefined>(user?.tenantId);
-  useEffect(() => {
-    if (user?.tenantId && previousTenantIdRef.current && user.tenantId !== previousTenantIdRef.current) {
-      queryClient.clear();
-    }
-    previousTenantIdRef.current = user?.tenantId;
-  }, [user?.tenantId, queryClient]);
+  }, [followOtherTab, performLogoutLocal, registerRemoteActivity]);
 
   // Tras iniciar sesión por contraseña, código o registro, la respuesta no trae los negocios: se piden a /auth/me.
   useEffect(() => {
@@ -224,14 +257,17 @@ export const AuthProvider = ({
     queryClient.clear();
     realtimeClient.disconnect();
     setUser({ ...user, tenantId: res.data.activeTenantId, role: target.role, companyName: target.name });
+    announceSession({ id: user.id, tenantId: res.data.activeTenantId });
     realtimeClient.connect();
   };
 
   const startSession = (accessToken: string, sessionUser: User, redirectTo?: string): void => {
     setPostAuthPath(redirectTo ?? null);
     setSessionEndedByInactivity(false);
+    queryClient.clear();
     setAccessToken(accessToken);
     setUser(sessionUser);
+    announceSession(sessionUser);
     realtimeClient.connect();
   };
 
@@ -255,7 +291,9 @@ export const AuthProvider = ({
           tenantId: apiUser.tenantId,
         };
         setSessionEndedByInactivity(false);
+        queryClient.clear();
         setUser(userData);
+        announceSession(userData);
         realtimeClient.connect();
         return true;
       }

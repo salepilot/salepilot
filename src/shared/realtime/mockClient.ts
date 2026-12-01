@@ -31,7 +31,7 @@ export class MockRealtimeClient implements RealtimeClient {
       this.intervalId = window.setInterval(() => {
         const events = [
           {
-            event: 'conversation:message',
+            event: 'message.created',
             data: {
               id: `msg_mock_${Date.now()}`,
               conversationId: 'conv_1001',
@@ -41,7 +41,7 @@ export class MockRealtimeClient implements RealtimeClient {
             },
           },
           {
-            event: 'order:created',
+            event: 'order.created',
             data: {
               id: `ord_mock_${Date.now()}`,
               code: `PED-${Math.floor(1000 + Math.random() * 9000)}`,
@@ -51,7 +51,7 @@ export class MockRealtimeClient implements RealtimeClient {
             },
           },
           {
-            event: 'order:status_changed',
+            event: 'order.status_changed',
             data: {
               orderId: 'ord_2001',
               orderNumber: 'PED-100001',
@@ -64,7 +64,7 @@ export class MockRealtimeClient implements RealtimeClient {
             },
           },
           {
-            event: 'booking:updated',
+            event: 'booking.updated',
             data: {
               bookingId: 'bk_seed_1',
               bookingNumber: 'RES-000001',
@@ -77,7 +77,7 @@ export class MockRealtimeClient implements RealtimeClient {
             },
           },
           {
-            event: 'waitlist:updated',
+            event: 'waitlist.updated',
             data: {
               waitlistId: 'wl_801',
               contactId: 'con_5001',

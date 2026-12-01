@@ -34,6 +34,12 @@ const toRecord = (doc: CallbackDoc): CallbackRecord => ({
 export const createMongoCallbackStore = (db: Db): CallbackStore => {
   const callbacks: Collection<CallbackDoc> = db.collection(CALLBACKS);
   return {
+    anonymize: async (tenantId, conversationIds) => {
+      await callbacks.updateMany(
+        { tenantId, conversationId: { $in: [...conversationIds] } },
+        { $set: { contactName: 'Contacto suprimido', contactPhone: '', notes: '' } },
+      );
+    },
     findPending: async (tenantId, conversationId) => {
       const doc = await callbacks.findOne({ tenantId, conversationId, status: 'pending' });
       return doc ? toRecord(doc) : null;

@@ -3,7 +3,6 @@ import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { v4 as uuidv4 } from 'uuid';
 import { useNavigate } from 'react-router-dom';
-import { ApiError } from '@/shared/api';
 import { AlertBanner, Button, Card, Checkbox, ErrorState, FormField, Icon, Input, SegmentedControl, Select, Skeleton, Textarea, type SegmentedOption } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { addDaysToKey, formatWhen, todayKey } from '@/shared/commerce/bookingTime';
@@ -31,6 +30,7 @@ import {
   useServiceQuote,
 } from '../../hooks/booking/useBookingApi';
 import { useGoToBooking } from '../../hooks/booking/useBookingNavigation';
+import { isDefinitiveRejection } from '../../hooks/booking/bookingRetry';
 
 const WEEK_DAYS = 7;
 
@@ -114,6 +114,7 @@ export const BookingPanel: React.FC<BookingPanelProps> = ({ productId, productSl
       return;
     }
     resetAttempt();
+    let created: Awaited<ReturnType<typeof createBooking.mutateAsync>> | undefined;
     const customer = { fullName: values.fullName, phone: normalizePhone(values.phone.trim()), email: values.email === '' ? null : values.email };
     try {
       if (isWaitlist) {
@@ -133,7 +134,7 @@ export const BookingPanel: React.FC<BookingPanelProps> = ({ productId, productSl
         navigate(storePath.waitlist(joined.entry.id));
         return;
       }
-      const created = await createBooking.mutateAsync({
+      created = await createBooking.mutateAsync({
         idempotencyKey,
         body: {
           productId,
@@ -150,8 +151,9 @@ export const BookingPanel: React.FC<BookingPanelProps> = ({ productId, productSl
       await openBookingSession.mutateAsync({ id: created.booking.id, token: created.bookingAccessToken });
       goToBooking(created.booking.id, created.paymentUrl);
     } catch (error) {
-      // Un rechazo definitivo del servidor no se reintenta con la misma clave; un fallo de red sí.
-      if (error instanceof ApiError) setIdempotencyKey(uuidv4());
+      // Solo un rechazo definitivo pide otra clave. Con un corte, un 5xx o la reserva ya creada se repite la misma: el
+      // servidor devuelve la existente en lugar de duplicarla.
+      if (!created && isDefinitiveRejection(error)) setIdempotencyKey(uuidv4());
       const view = bookingErrorView(error, t);
       if (view.refreshSlots) {
         setSelected(null);

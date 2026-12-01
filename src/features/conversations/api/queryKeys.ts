@@ -21,6 +21,9 @@ export interface ConversationListFilters {
   q?: string | undefined;
 }
 
+/** Mensajes sin enviar de un hilo. Fuera de la raíz `conversations`: los avisos del servidor no los borran. */
+export const failedMessagesKey = (conversationId: string) => ['failed-messages', conversationId] as const;
+
 export const conversationKeys = {
   all: ['conversations'] as const,
   lists: () => [...conversationKeys.all, 'list'] as const,

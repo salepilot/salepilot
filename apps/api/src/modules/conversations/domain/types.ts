@@ -56,6 +56,11 @@ export interface ConversationRecord {
   botUnanswered: number;
   /** Candado del bot: un solo turno a la vez por conversación; se vence solo si el proceso muere. */
   botLockedAt: Date | null;
+  /** Mensajes del cliente registrados y hasta cuál leyó el bot: así no se pierde el que llega mientras responde. */
+  inboundSeq: number;
+  botSeenSeq: number;
+  /** Hay algo del cliente que el bot todavía no leyó. */
+  botPending: boolean;
   createdAt: Date;
   updatedAt: Date;
 }

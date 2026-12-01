@@ -82,8 +82,10 @@ export interface BotEntitlements extends WriteGate {
 export interface BotConversationContext {
   status: 'bot_active' | 'waiting_agent' | 'agent_active' | 'closed';
   channel: string;
-  /** El último mensaje de la conversación es del cliente y espera respuesta. */
+  /** Hay algo que escribió el cliente y el bot todavía no leyó. */
   lastIsCustomer: boolean;
+  /** Hasta qué mensaje del cliente incluye este contexto; se confirma con `markSeen`. */
+  inboundSeq: number;
   /** Mensajes seguidos que el bot no pudo responder. */
   unanswered: number;
   /** Mensajes recientes en orden cronológico (cliente, bot y equipo; sin avisos del sistema). */
@@ -99,6 +101,8 @@ export interface BotConversations {
   claim(tenantId: string, conversationId: string): Promise<boolean>;
   release(tenantId: string, conversationId: string): Promise<void>;
   load(tenantId: string, conversationId: string): Promise<BotConversationContext | null>;
+  /** El bot ya atendió lo leído hasta `inboundSeq`; lo posterior sigue pendiente. */
+  markSeen(tenantId: string, conversationId: string, inboundSeq: number): Promise<void>;
   /** Envía la respuesta por el mismo canal con autor `bot`; la conversación sigue con el bot. */
   reply(tenantId: string, conversationId: string, reply: { text: string; sources: BotSource[]; confidence: number | null; unanswered: number }): Promise<void>;
   /**

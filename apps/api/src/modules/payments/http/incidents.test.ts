@@ -147,6 +147,24 @@ describe('incidentes de pago (API completa, Wompi simulado)', { timeout: 180_000
   });
 
   describe('reembolsar desde el incidente', () => {
+    it('si la pasarela lo rechaza el incidente sigue abierto y se puede volver a pedir', async () => {
+      const tenant = await connected();
+      await paidOnCancelled(tenant);
+      const id = String(itemsOf((await listIncidents(tenant)).body)[0]?.['id']);
+      const refund = () => h.api(tenant, 'owner', 'POST', `/payments/incidents/${id}/refund`);
+
+      h.sim.voidMode = 'reject';
+      expect((await refund()).body['code']).toBe('refund_rejected');
+      expect(itemsOf((await listIncidents(tenant)).body)[0]?.['status']).toBe('open');
+
+      h.sim.voidMode = 'accept';
+      const retried = await refund();
+      expect(retried.status).toBe(202);
+      expect(retried.body['status']).toBe('requested');
+      expect(h.sim.callsTo('/void')).toHaveLength(2);
+      expect(itemsOf((await listIncidents(tenant)).body)[0]?.['status']).toBe('refund_requested');
+    });
+
     it('paid_on_cancelled: pide la anulación de su transacción, es idempotente y se resuelve solo al confirmarse', async () => {
       const tenant = await connected();
       const { order, transactionId, reference, amountCents } = await paidOnCancelled(tenant);

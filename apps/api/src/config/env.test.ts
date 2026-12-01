@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ConfigError, loadConfig } from './env.js';
 
 const VALID = {
+  NODE_ENV: 'development',
   MONGODB_URI: 'mongodb://usuario:clave-secreta@localhost:27017',
   MONGODB_DB_NAME: 'salepilot_test',
   JWT_PRIVATE_KEY: 'llave-privada-de-prueba',
@@ -16,7 +17,7 @@ describe('loadConfig', () => {
     expect(config.HOST).toBe('0.0.0.0');
     expect(config.LOG_LEVEL).toBe('info');
     expect(config.MONGODB_MAX_POOL_SIZE).toBe(10);
-    expect(config.NODE_ENV).toBe('development');
+    expect(() => loadConfig({ ...VALID, NODE_ENV: undefined })).toThrow(/NODE_ENV/);
   });
 
   it('convierte a número los valores de texto del entorno', () => {

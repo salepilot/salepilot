@@ -64,6 +64,12 @@ export interface OrderStore {
    * el historial del pedido. `null` si ya no cumple.
    */
   setInvoice(tenantId: string, id: string, invoice: InvoiceRecord): Promise<OrderRecord | null>;
+  /** Pedidos sin confirmar de ese teléfono en el negocio. */
+  countPendingByPhone(tenantId: string, phone: string): Promise<number>;
+  /** Pedidos sin confirmar ni pagar creados antes del límite de su forma de pago (entre todos los negocios, para el trabajo). */
+  listExpiredUnpaid(before: Partial<Record<PaymentMethodKind, Date>>, limit: number): Promise<Array<{ tenantId: string; id: string }>>;
+  /** Cancela solo si sigue sin confirmar y sin pago; `null` si entretanto se pagó o alguien lo cambió. */
+  cancelUnpaid(tenantId: string, id: string, reason: string): Promise<OrderRecord | null>;
   /** Marca que el inventario del pedido ya se devolvió (una sola vez). `false` si ya estaba devuelto. */
   markStockReleased(tenantId: string, id: string): Promise<boolean>;
   /** Pedidos del contacto que cuentan para sus totales (5C): cantidad y suma. */

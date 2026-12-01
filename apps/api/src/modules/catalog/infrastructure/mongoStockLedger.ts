@@ -35,7 +35,15 @@ export const createMongoStockLedger = (db: Db): StockLedger => {
     reserve: async (tenantId, lines) => {
       const taken: StockLine[] = [];
       for (const line of lines) {
-        if (await take(tenantId, line)) {
+        let took: boolean;
+        try {
+          took = await take(tenantId, line);
+        } catch (error) {
+          // Un fallo a mitad de camino no deja unidades descontadas sin pedido.
+          for (const done of taken) await give(tenantId, done);
+          throw error;
+        }
+        if (took) {
           taken.push(line);
           continue;
         }

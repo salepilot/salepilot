@@ -6,6 +6,7 @@ import {
   unauthenticated,
   validationFailed,
 } from '../../../shared/errors.js';
+import { enforceRateLimit, type RateLimiter } from '../../../shared/rateLimit/rateLimiter.js';
 import type { AuthContext, OnboardingStatus, Role, UserRecord } from '../domain/types.js';
 import { LOGIN_POLICY } from '../domain/loginPolicy.js';
 import { checkNewPassword } from '../domain/passwordPolicy.js';
@@ -15,7 +16,27 @@ import { issueSession, requireMembership, type IssuedSession, type SessionDeps }
 export interface AuthDeps extends SessionDeps {
   hasher: PasswordHasher;
   loginAttempts: LoginAttemptStore;
+  limiter: RateLimiter;
 }
+
+/** PROPUESTA (ajustable): intentos de contraseña por conexión; frena probar una misma clave en muchas cuentas. */
+const LOGIN_IP_RATE_LIMIT = { scope: 'login-ip', limit: 100, windowSeconds: 900 } as const;
+
+/**
+ * Reserva el intento antes de comprobar la contraseña y responde 429 si ya no cabe: así muchas peticiones a la vez no
+ * superan el tope. Un intento rechazado no se acumula (no alarga el bloqueo).
+ */
+const reservePasswordAttempt = async (deps: AuthDeps, email: string): Promise<void> => {
+  const now = deps.clock.now();
+  const windowMs = LOGIN_POLICY.windowMinutes * 60_000;
+  const attemptId = await deps.loginAttempts.recordFailure(email, now);
+  const attempts = await deps.loginAttempts.failuresSince(email, new Date(now.getTime() - windowMs));
+  const oldest = attempts[0];
+  if (oldest && attempts.length > LOGIN_POLICY.maxFailures) {
+    await deps.loginAttempts.discard(attemptId);
+    throw authRateLimited((oldest.getTime() + windowMs - now.getTime()) / 1000);
+  }
+};
 
 export interface SessionUser {
   id: string;
@@ -51,27 +72,20 @@ export const toSessionUser = (user: UserRecord, role: Role, tenantId: string, co
 
 export const login = async (
   deps: AuthDeps,
-  input: { email: string; password: string },
+  input: { email: string; password: string; ip: string },
 ): Promise<IssuedSession & { user: SessionUser }> => {
   const email = input.email.trim().toLowerCase();
-  const now = deps.clock.now();
-  const windowMs = LOGIN_POLICY.windowMinutes * 60_000;
 
-  // Se consulta antes de verificar la contraseña: un correo bloqueado no gasta cómputo de argon2.
-  const failures = await deps.loginAttempts.failuresSince(email, new Date(now.getTime() - windowMs));
-  const oldest = failures[0];
-  if (oldest && failures.length >= LOGIN_POLICY.maxFailures) {
-    throw authRateLimited((oldest.getTime() + windowMs - now.getTime()) / 1000);
-  }
+  await enforceRateLimit(deps.limiter, LOGIN_IP_RATE_LIMIT, input.ip);
+  // Antes de verificar la contraseña: un correo bloqueado no gasta cómputo de argon2.
+  await reservePasswordAttempt(deps, email);
 
   const user = await deps.store.findUserByEmail(email);
   if (!user?.passwordHash) {
     await deps.hasher.verifyAgainstDummy(input.password);
-    await deps.loginAttempts.recordFailure(email, now);
     throw loginFailed();
   }
   if (!(await deps.hasher.verify(user.passwordHash, input.password))) {
-    await deps.loginAttempts.recordFailure(email, now);
     throw loginFailed();
   }
 
@@ -193,7 +207,19 @@ export const switchTenant = async (
     throw forbidden();
   }
 
-  await logout(deps, presentedToken);
+  // Además del access token hace falta la cookie vigente de la misma persona: un token copiado no puede abrir una
+  // sesión nueva de 30 días.
+  if (!presentedToken) throw unauthenticated();
+  const tokenHash = deps.refreshTokens.hash(presentedToken);
+  const now = deps.clock.now();
+  const consumed = await deps.store.consumeRefreshToken(tokenHash, now);
+  if (!consumed) {
+    const familyId = await deps.store.findRefreshTokenFamily(tokenHash);
+    if (familyId) await deps.store.revokeFamily(familyId, now);
+    throw unauthenticated();
+  }
+  await deps.store.revokeFamily(consumed.familyId, now);
+  if (consumed.userId !== user.id) throw unauthenticated();
   const session = await issueSession(deps, user, target);
   return { ...session, activeTenantId: target.tenantId };
 };
@@ -239,8 +265,10 @@ export const setPassword = async (
     throw unauthenticated();
   }
   requireValidNewPassword(input.newPassword);
+  await reservePasswordAttempt(deps, user.email);
   if (!user.passwordHash || !(await deps.hasher.verify(user.passwordHash, input.currentPassword))) {
     throw new AppError(401, ERROR_CODES.unauthenticated, 'La contraseña actual no es correcta.');
   }
+  await deps.loginAttempts.clear(user.email);
   await applyNewPassword(deps, user.id, input.newPassword, presentedToken);
 };

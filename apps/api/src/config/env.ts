@@ -39,7 +39,8 @@ export const parsePreviousKeys = (raw: string, currentId: string): Array<[string
 };
 
 const envSchema = z.object({
-  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  // Sin valor por omisión: arrancar en «development» sin querer apaga el captcha y escribe los códigos en el registro.
+  NODE_ENV: z.enum(['development', 'test', 'production']),
   HOST: z.string().min(1).default('0.0.0.0'),
   PORT: z.coerce.number().int().min(1).max(65535).default(8080),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
@@ -136,6 +137,11 @@ const envSchema = z.object({
   LLM_MAX_OUTPUT_TOKENS: z.coerce.number().int().min(128).max(4096).default(1024),
   // Integraciones del negocio (B17): facturación y transportadoras. Las credenciales son de cada negocio (cifradas en la base); aquí solo van
   // las direcciones del proveedor y el identificador de aliado de SalePilot. Implementadas, sin validar contra el proveedor.
+  /** Timbrado electrónico de facturas (Alegra y Siigo). Apagado por omisión: crea borradores hasta validar el mapeo fiscal. */
+  INVOICE_STAMPING_ENABLED: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
   ALEGRA_API_URL: z.string().url().default('https://api.alegra.com/api/v1'),
   SIIGO_API_URL: z.string().url().default('https://api.siigo.com'),
   // `Partner-Id` de Siigo: nombre de la aplicación integrada (3 a 100 caracteres alfanuméricos, sin espacios), único para todos los negocios.
@@ -158,11 +164,13 @@ const envSchema = z.object({
         .filter((origin) => origin.length > 0),
     )
     .refine((origins) => origins.every(isExactOrigin), 'Cada origen debe ser http(s)://host[:puerto], sin ruta ni comodines.'),
-  // `true` solo detrás de un proxy de confianza (Railway): la IP real sale de `X-Forwarded-For`.
+  // Proxies de confianza delante del API (Railway: 1). La IP real sale de `X-Forwarded-For`, contando desde el final: así
+  // quien llama no puede inventarse la suya. `true` equivale a 1; `false` o 0, ninguno.
   TRUST_PROXY: z
-    .enum(['true', 'false'])
+    .string()
+    .regex(/^(true|false|\d)$/)
     .default('false')
-    .transform((value) => value === 'true'),
+    .transform((value) => (value === 'true' ? 1 : value === 'false' || value === '0' ? false : Number(value))),
   // Dirección pública de este API (sin barra final): la ven las pasarelas en los webhooks por negocio.
   API_PUBLIC_URL: z.string().url().optional(),
   // Tiendas públicas: cada negocio vive en `<slug>.<STORE_PUBLIC_DOMAIN>`. En local, `<slug>.<STORE_LOCAL_DOMAIN>`

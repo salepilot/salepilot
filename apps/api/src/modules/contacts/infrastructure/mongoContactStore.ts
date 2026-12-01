@@ -123,10 +123,6 @@ export const createMongoContactStore = (db: Db): ContactStore => {
       return doc ? toRecord(doc) : null;
     },
 
-    fillEmail: async (tenantId, id, email) => {
-      await contacts.updateOne({ _id: id, tenantId, email: null }, { $set: { email } });
-    },
-
     setTotals: async (tenantId, id, totals) => {
       await contacts.updateOne({ _id: id, tenantId }, { $set: { totalOrdersCount: totals.count, totalSpentCop: totals.spentCop } });
     },

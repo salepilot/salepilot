@@ -2,6 +2,8 @@
 export const AUTH_CHANNEL = 'auth_sync';
 export const LOGOUT_MESSAGE = 'LOGOUT';
 export const ACTIVITY_MESSAGE = 'ACTIVITY';
+/** Otra pestaña abrió una sesión o cambió de negocio: la cookie de renovación ya es de esa sesión. */
+export const SESSION_MESSAGE = 'SESSION';
 export const INACTIVITY_REASON = 'inactivity';
 export const ACTIVITY_EVENTS = ['mousedown', 'keydown', 'scroll', 'touchstart'] as const;
 

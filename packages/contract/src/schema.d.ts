@@ -313,7 +313,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Cerrar sesión (invalida cookie y token) */
+        /**
+         * Cerrar sesión (invalida cookie y token)
+         * @description PROPUESTA 0.4.10 (ajustable). Se autentica con la cookie de refresh, no con el access token: así cierra la sesión
+         *     aunque este haya vencido. Sin cookie responde 401.
+         */
         post: operations["authLogout"];
         delete?: never;
         options?: never;
@@ -639,7 +643,7 @@ export interface paths {
         put?: never;
         /**
          * Suprimir los datos personales de un contacto (Ley 1581 de 2012) (PROPUESTA 0.2.0)
-         * @description Anonimiza el contacto: borra nombre, teléfono, correo, notas y etiquetas. Los pedidos y mensajes conservan solo lo exigido por ley. No se puede deshacer. Solo owner y admin.
+         * @description Anonimiza el contacto: nombre, teléfono, correo, notas y etiquetas, y la copia que guardan sus pedidos (que conservan montos y fechas). Cierra y anonimiza sus conversaciones y devoluciones de llamada y suprime sus mensajes y adjuntos. Repetir la solicitud completa lo que hubiera quedado pendiente. No se puede deshacer. Solo owner y admin.
          */
         post: operations["eraseContactData"];
         delete?: never;
@@ -1932,7 +1936,7 @@ export interface paths {
         put?: never;
         /**
          * Iniciar la conexión (o reconexión) de un canal con el proveedor
-         * @description El servidor crea la sesión y el parámetro state, y devuelve la URL de autorización del proveedor. El front solo redirige a esa URL: no recibe ni guarda tokens ni secretos. Al terminar, el servidor vuelve a /channels?connected={channelId} o /channels?error={code}, donde code es un valor de ChannelConnectErrorCode. Con reconnectChannelId se renueva la autorización de un canal que requiere atención, sin crear otro ni consumir cupo del plan.
+         * @description El servidor crea la sesión y el parámetro state, y devuelve la URL de autorización del proveedor. Además deja una cookie httpOnly de un solo uso (PROPUESTA 0.4.10): el retorno solo conecta la cuenta si vuelve el mismo navegador; si no, termina en `state_mismatch`. El front solo redirige a esa URL: no recibe ni guarda tokens ni secretos. Al terminar, el servidor vuelve a /channels?connected={channelId} o /channels?error={code}, donde code es un valor de ChannelConnectErrorCode. Con reconnectChannelId se renueva la autorización de un canal que requiere atención, sin crear otro ni consumir cupo del plan.
          */
         post: operations["createChannelConnectSession"];
         delete?: never;
@@ -3120,6 +3124,9 @@ export interface paths {
          *     nace `pending_confirmation`; con transferencia el pago queda `pending` y con contra entrega `pay_on_delivery`:
          *     el pago solo pasa a `paid` por la pasarela. `orderAccessToken` sirve para consultar el pedido sin cuenta
          *     (`/store/orders/{id}/access-sessions`). Descuenta el inventario de los productos que lo controlan.
+         *     PROPUESTA 0.4.10 (ajustable): un pedido sin confirmar y sin pago se cancela solo (en línea 24 h; transferencia y
+         *     recaudo 72 h) y devuelve el inventario. Hay límite por conexión (429 `rate_limit_exceeded`) y de pedidos sin
+         *     confirmar por teléfono (429 `too_many_pending_orders`).
          */
         post: operations["completeCheckout"];
         delete?: never;
@@ -3584,7 +3591,14 @@ export interface components {
             sku: string;
             priceCop: number;
             compareAtPriceCop: number | null;
+            /** @description Unidades disponibles. Al actualizar una variante existente solo cambia el inventario junto con `baseQuantity`. */
             quantity: number;
+            /**
+             * @description PROPUESTA 0.4.10 (ajustable). Cantidad que mostraba el formulario al abrir la variante. Si se omite o es igual a
+             *     `quantity`, el inventario no se toca (las ventas ocurridas entretanto se conservan). Si es distinta y el
+             *     inventario ya no es `baseQuantity`, responde 409 `version_conflict`.
+             */
+            baseQuantity?: number;
             options: string[];
         };
         /**
@@ -13261,7 +13275,8 @@ export interface operations {
             /**
              * @description Conflicto con el catálogo de hoy: `price_changed` (el precio de una línea cambió; al tocar la línea del carrito
              *     el comprador acepta el actual), `product_unavailable`, `insufficient_stock` / `out_of_stock` (con
-             *     `details.available`) o `policies_changed` (las políticas cambiaron; hay que volver a aceptarlas).
+             *     `details.available`), `shipping_changed` (el costo del envío mostrado cambió; repetir la llamada acepta el
+             *     nuevo) o `policies_changed` (las políticas cambiaron; hay que volver a aceptarlas).
              */
             409: {
                 headers: {
@@ -13273,6 +13288,15 @@ export interface operations {
             };
             /** @description Faltan datos del borrador o aceptaciones (code validation_failed, con details.fields) o no se alcanza la compra mínima (code minimum_order_not_met). */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Demasiados intentos desde la conexión (`rate_limit_exceeded`) o demasiados pedidos sin confirmar con ese teléfono (`too_many_pending_orders`). */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

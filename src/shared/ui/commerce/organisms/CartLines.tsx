@@ -28,6 +28,8 @@ interface CartLinesProps {
   lines: CartLineItem[];
   onQuantityChange: (lineId: string, quantity: number) => void;
   onRemove: (lineId: string, productId?: string) => void;
+  /** Hay un cambio guardándose: otro pulso con la cantidad anterior se perdería. */
+  isBusy?: boolean;
   removedItemUndo?: {
     line: CartLineItem;
     onUndo: () => void;
@@ -38,6 +40,7 @@ export const CartLines: React.FC<CartLinesProps> = ({
   lines,
   onQuantityChange,
   onRemove,
+  isBusy = false,
   removedItemUndo,
 }) => {
   const { t } = useTranslation();
@@ -120,6 +123,7 @@ export const CartLines: React.FC<CartLinesProps> = ({
                 min={1}
                 max={maxStock}
                 onChange={(q) => onQuantityChange(line.id, q)}
+                disabled={isBusy}
               />
 
               <div className="text-right min-w-[90px]">

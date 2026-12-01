@@ -4,6 +4,7 @@ export type OrderView = components['schemas']['Order'];
 export type OrderStatus = OrderView['orderStatus'];
 export type PaymentStatus = OrderView['paymentStatus'];
 export type PaymentMethodKind = OrderView['paymentMethodKind'];
+export const PAYMENT_METHOD_KINDS: readonly PaymentMethodKind[] = ['hosted_redirect', 'cash_on_delivery', 'bank_transfer', 'cash_voucher'];
 
 /** Guía creada con una transportadora conectada (B17). */
 export interface ShipmentRecord {

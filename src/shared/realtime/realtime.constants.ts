@@ -1,11 +1,18 @@
-/** Eventos del canal en tiempo real. */
+/**
+ * Eventos del canal en tiempo real, con los nombres del contrato (`GET /events` en `api/openapi.yaml`). Llegan como
+ * eventos SSE con nombre; los datos solo traen identificadores y el detalle se pide por la API.
+ */
 export const REALTIME_EVENTS = {
-  message: 'conversation:message',
-  orderCreated: 'order:created',
-  orderStatusChanged: 'order:status_changed',
-  bookingCreated: 'booking:created',
-  bookingUpdated: 'booking:updated',
-  waitlistUpdated: 'waitlist:updated',
+  message: 'message.created',
+  conversationUpdated: 'conversation.updated',
+  handoffRequested: 'handoff.requested',
+  orderCreated: 'order.created',
+  orderStatusChanged: 'order.status_changed',
+  paymentConfirmed: 'payment.confirmed',
+  bookingCreated: 'booking.created',
+  bookingUpdated: 'booking.updated',
+  waitlistUpdated: 'waitlist.updated',
+  subscriptionUpdated: 'subscription.updated',
 } as const;
 
 /** Raíces de las claves de caché que cada evento deja desactualizadas. */
@@ -17,6 +24,6 @@ export const REALTIME_QUERY_ROOTS = {
   dashboard: ['dashboard'],
 } as const;
 
-/** Parámetros de la conexión de eventos (SSE). */
-export const SSE_PARAMS = { token: 'token', lastEventId: 'lastEventId' } as const;
-export const DEFAULT_EVENT = 'message';
+export const SSE_PATH = '/events';
+/** Con esta cabecera el servidor reanuda desde el último evento recibido. */
+export const SSE_LAST_EVENT_HEADER = 'Last-Event-ID';

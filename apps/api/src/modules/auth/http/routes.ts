@@ -82,7 +82,7 @@ export const createAuthRoutes =
 
     kit.define(app, 'authLogin', async (request, reply) => {
       const { email, password } = request.body;
-      const session = await login(deps, { email, password });
+      const session = await login(deps, { email, password, ip: request.ip });
       setRefreshCookie(reply, session.refreshToken, session.refreshExpiresAt);
       const body: JsonResponse<'authLogin', 200> = { accessToken: session.accessToken, user: session.user };
       return body;
@@ -98,7 +98,9 @@ export const createAuthRoutes =
       return body;
     });
 
+    // Se autentica con la cookie: cerrar sesión debe funcionar aunque el access token ya haya vencido (inactividad).
     kit.define(app, 'authLogout', async (request, reply) => {
+      if (!request.cookies[REFRESH_COOKIE]) throw unauthenticated();
       await logout(deps, request.cookies[REFRESH_COOKIE]);
       reply.clearCookie(REFRESH_COOKIE, { path: REFRESH_COOKIE_PATH });
       const body: JsonResponse<'authLogout', 200> = { message: 'Sesión cerrada correctamente.' };

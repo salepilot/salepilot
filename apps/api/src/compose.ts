@@ -45,14 +45,15 @@ import { createChannelRoutes } from './modules/channels/http/routes.js';
 import { createMetaGraph } from './modules/channels/infrastructure/metaGraph.js';
 import { createMongoChannelStore, createMongoConnectSessionStore, ensureChannelIndexes } from './modules/channels/infrastructure/mongoChannelStore.js';
 import { createStoreRoutes } from './modules/store/http/routes.js';
-import { resolvePublishedStore } from './modules/store/application/publicUseCases.js';
+import { getStoreConfig, resolvePublishedStore } from './modules/store/application/publicUseCases.js';
+import { RECEIPT_RATE_LIMITS, composeOrderReceipt } from './modules/cart/domain/receipt.js';
 import type { CartDeps } from './modules/cart/application/cartUseCases.js';
 import { createCartRoutes } from './modules/cart/http/routes.js';
 import { createMongoCartStore, ensureCartIndexes } from './modules/cart/infrastructure/mongoCartStore.js';
 import { createMongoCheckoutStore, ensureCheckoutIndexes } from './modules/cart/infrastructure/mongoCheckoutStore.js';
 import type { ContactDeps } from './modules/contacts/application/useCases.js';
 import { findOrCreateContact } from './modules/contacts/application/useCases.js';
-import { applyDeliveryStatus, applyReadReceipt, originConversationOf, postSystemNotice, receiveInbound } from './modules/conversations/application/useCases.js';
+import { applyDeliveryStatus, applyReadReceipt, anonymizeContactConversations, originConversationOf, postSystemNotice, receiveInbound } from './modules/conversations/application/useCases.js';
 import { expireInboundMedia } from './modules/conversations/application/mediaRetention.js';
 import { BOT_RECOVER_AFTER_MINUTES, BOT_RECOVER_BATCH, MEDIA_FOLDER, MEDIA_RETENTION_DAYS } from './modules/conversations/domain/rules.js';
 import type { InboundExtrasDeps } from './modules/channels/application/inboundExtras.js';
@@ -64,7 +65,7 @@ import { createCatalogLookup } from './modules/bot/infrastructure/catalogLookup.
 import { createGeminiAdapter, createUnconfiguredLlm } from './infrastructure/llm/geminiAdapter.js';
 import type { LlmPort } from './shared/llm/llmPort.js';
 import { createMongoAiUsageStore, ensureAiUsageIndexes } from './modules/plans/infrastructure/mongoAiUsageStore.js';
-import { claimBotTurn, handoffByBot, loadBotContext, releaseBotTurn, replyAsBot } from './modules/conversations/application/handoff.js';
+import { claimBotTurn, handoffByBot, loadBotContext, markBotSeen, releaseBotTurn, replyAsBot } from './modules/conversations/application/handoff.js';
 import { createMongoCallbackStore, ensureCallbackIndexes } from './modules/conversations/infrastructure/mongoCallbackStore.js';
 import { createIntegrationRoutes } from './modules/integrations/http/routes.js';
 import type { FulfilmentDeps } from './modules/integrations/application/fulfilment.js';
@@ -80,7 +81,7 @@ import { createConversationRoutes } from './modules/conversations/http/routes.js
 import { createPanelEventsRoutes } from './modules/conversations/http/events.js';
 import { createContactRoutes } from './modules/contacts/http/routes.js';
 import { createMongoContactStore, ensureContactIndexes } from './modules/contacts/infrastructure/mongoContactStore.js';
-import { applyOrderRefund, applyPaymentOutcome, attachInvoice, attachShipment, findOrderByCheckout, findOrderRecord, getOrder, getPaymentReference, placeOrder, type OrderDeps } from './modules/orders/application/useCases.js';
+import { applyOrderRefund, applyPaymentOutcome, attachInvoice, attachShipment, cancelUnpaidOrders, findOrderByCheckout, findOrderRecord, getOrder, getPaymentReference, placeOrder, type OrderDeps } from './modules/orders/application/useCases.js';
 import { createOrderRoutes } from './modules/orders/http/routes.js';
 import { createOrderAccess } from './modules/orders/infrastructure/orderAccess.js';
 import { createMongoOrderStore, ensureOrderIndexes } from './modules/orders/infrastructure/mongoOrderStore.js';
@@ -323,6 +324,9 @@ export const composeApp = async (
     background,
   });
 
+  // Un solo limitador de frecuencia (cuenta con el HMAC de la IP, nunca la IP): acceso, carrito y webhook de pagos.
+  const limiter = createMongoRateLimiter({ db: mongo.db, clock, secret: config.CODE_HASH_SECRET });
+
   const authStore = createMongoAuthStore(mongo.db);
 
   const authRoutes = createAuthRoutes(
@@ -335,6 +339,7 @@ export const composeApp = async (
       policy: { refreshTtlDays: config.REFRESH_TOKEN_TTL_DAYS },
       codes,
       loginAttempts: createMongoLoginAttemptStore(mongo.db),
+      limiter,
       otherMailsSince: invitationMailsSince,
       signups: createMongoSignupStore(mongo.db),
       invitations: createInvitationGateway({ invitations, tokens: inviteTokens }),
@@ -432,9 +437,14 @@ export const composeApp = async (
   // guardar totales) y el catálogo (inventario); contactos usa pedidos solo para anonimizar su copia al suprimir.
   const contactStore = createMongoContactStore(mongo.db);
   const orderStore = createMongoOrderStore(mongo.db);
-  const contactDeps: ContactDeps = { contacts: contactStore, orders: orderStore, gate: guards, clock };
-  // Un solo limitador de frecuencia (cuenta con el HMAC de la IP, nunca la IP) para el carrito y el webhook de pagos.
-  const limiter = createMongoRateLimiter({ db: mongo.db, clock, secret: config.CODE_HASH_SECRET });
+  const contactDeps: ContactDeps = {
+    contacts: contactStore,
+    orders: orderStore,
+    // `conversationDeps` se declara más abajo: el cierre solo se ejecuta al suprimir un contacto, ya con todo armado.
+    conversations: { anonymizeContact: (tenantId, contactId) => anonymizeContactConversations(conversationDeps, tenantId, contactId) },
+    gate: guards,
+    clock,
+  };
   const orderDeps: OrderDeps = {
     orders: orderStore,
     // `paymentDeps` se declara más abajo: el cierre solo se ejecuta al cancelar un pedido, ya con todo armado.
@@ -523,6 +533,21 @@ export const composeApp = async (
       findByCheckout: (tenantId, checkoutId) => findOrderByCheckout(orderDeps, tenantId, checkoutId),
     },
     payments: { urlFor: (tenantId, order) => hostedPaymentUrl(paymentDeps, tenantId, order) },
+    receipts: {
+      orderPlaced: ({ host, tenantId, email, order, deliveryName, deliveryEta, paymentInstructions }) => {
+        const send = async (): Promise<void> => {
+          if (email === '') return;
+          if (!(await limiter.hit(RECEIPT_RATE_LIMITS.recipient, email.toLowerCase())).allowed) return;
+          if (!(await limiter.hit(RECEIPT_RATE_LIMITS.tenant, tenantId)).allowed) return;
+          const store = await getStoreConfig(storeDeps, host);
+          await mail.sendOrderReceipt({
+            to: email,
+            ...composeOrderReceipt({ order, seller: { businessName: store.businessName, ...store.legalData }, deliveryName, deliveryEta, paymentInstructions }),
+          });
+        };
+        background(send());
+      },
+    },
     clock,
   };
   // Guía y factura: el módulo de integraciones pide el pedido y guarda el resultado por este puerto; no importa los internos de pedidos.
@@ -533,6 +558,7 @@ export const composeApp = async (
       alegraUrl: config.ALEGRA_API_URL,
       siigoUrl: config.SIIGO_API_URL,
       siigoPartnerId: config.SIIGO_PARTNER_ID,
+      stampInvoices: config.INVOICE_STAMPING_ENABLED,
       carrierUrls: { servientrega: config.SERVIENTREGA_API_URL, coordinadora: config.COORDINADORA_API_URL, interrapidisimo: config.INTERRAPIDISIMO_API_URL },
       http: httpFor('Proveedor'),
     }),
@@ -604,6 +630,7 @@ export const composeApp = async (
       claim: (tenantId, id) => claimBotTurn(conversationDeps, tenantId, id),
       release: (tenantId, id) => releaseBotTurn(conversationDeps, tenantId, id),
       load: (tenantId, id) => loadBotContext(conversationDeps, tenantId, id),
+      markSeen: (tenantId, id, seq) => markBotSeen(conversationDeps, tenantId, id, seq),
       reply: (tenantId, id, reply) => replyAsBot(conversationDeps, tenantId, id, reply),
       handoff: (tenantId, id, handoff) => handoffByBot(conversationDeps, tenantId, id, handoff),
     },
@@ -718,7 +745,7 @@ export const composeApp = async (
     verifyToken: config.META_VERIFY_TOKEN,
     clock,
   };
-  const channelRoutes = createChannelRoutes(channelDeps, metaWebhookDeps, { panelBaseUrl: config.APP_BASE_URL.replace(/\/+$/, '') });
+  const channelRoutes = createChannelRoutes(channelDeps, metaWebhookDeps, { panelBaseUrl: config.APP_BASE_URL.replace(/\/+$/, ''), cookieSecure: config.COOKIE_SECURE });
   const panelEventsRoutes = createPanelEventsRoutes(eventBus);
 
   const app = buildServer({
@@ -757,6 +784,8 @@ export const composeApp = async (
   });
   // Cobros: Wompi no avisa cuando vence una dirección de cobro, así que el servidor la cierra; y revisa las llaves cada día.
   jobs.registry.scheduled('payments-expire-attempts', async () => ({ ...(await expireStaleAttempts(paymentDeps)) }));
+  // Pedidos: los que no se pagaron a tiempo se cancelan y devuelven el inventario que retenían.
+  jobs.registry.scheduled('orders-cancel-unpaid', async () => ({ ...(await cancelUnpaidOrders(orderDeps)) }));
   jobs.registry.scheduled('payments-verify-providers', async () => ({ ...(await verifyConnectedProviders(paymentDeps)) }));
   registerInternalRoutes(app, { secret: config.JOBS_SECRET, jobs });
   return app;

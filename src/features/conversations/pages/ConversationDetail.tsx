@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { useTranslation } from '@/shared/i18n';
 import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
-import { useRealtimeSync } from '@/shared/realtime/hooks';
 import { useFeature, useRBAC } from '@/shared/entitlements';
 import { ApiError, withRequestId } from '@/shared/api';
 import { Dialog, Button, ErrorState, LinkButton, useToast, Icon } from '@/shared/ui';
@@ -18,6 +17,7 @@ import {
   useCloseConversation,
   useConversationAssignees,
   useReleaseConversation,
+  useFailedMessages,
   useSendMessage,
   useTakeConversation,
 } from '../api/useConversationMutations';
@@ -34,7 +34,6 @@ export const ConversationDetail: React.FC = () => {
   const { user } = useRBAC();
   const { showSuccess, showError } = useToast();
 
-  useRealtimeSync();
 
   const { listQuery, conversations } = useConversationFilters();
   const canManageAssignment = user?.role ? can(user.role, 'team:manage') : false;
@@ -62,11 +61,13 @@ export const ConversationDetail: React.FC = () => {
 
   const conversation = detailQuery.data;
   const conversationId = conversation?.id;
-  const allMessages = useMemo(
+  const failedMessages = useFailedMessages(id ?? '');
+  const allMessages = useMemo(() => {
     // La primera página es la más reciente: se invierte el orden de páginas para leer de antiguo a nuevo.
-    () => [...(messagesQuery.data?.pages ?? [])].reverse().flatMap((page) => page.items),
-    [messagesQuery.data],
-  );
+    const loaded = [...(messagesQuery.data?.pages ?? [])].reverse().flatMap((page) => page.items);
+    const shown = new Set(loaded.map((message) => message.id));
+    return [...loaded, ...failedMessages.filter((message) => !shown.has(message.id))];
+  }, [messagesQuery.data, failedMessages]);
 
   // Anterior y siguiente recorren la lista con los mismos filtros que trae la dirección.
   const position = conversations.findIndex((item) => item.id === id);

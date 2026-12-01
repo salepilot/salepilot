@@ -48,7 +48,10 @@ import { HERO_VARIANT } from '@/shared/ui/commerce/templates/StoreHomeLayout';
 const DESCRIPTION_NAME = 'description';
 const DESCRIPTION_META = 'meta[name=description]';
 
-export const ProductDetailPage: React.FC = () => {
+/** La ruta reutiliza el componente entre productos: la clave reinicia la cantidad y los avisos al cambiar. */
+export const ProductDetailPage: React.FC = () => <ProductDetail key={useParams<{ slug: string }>().slug} />;
+
+const ProductDetail: React.FC = () => {
   const { t } = useTranslation();
   const appearance = useStoreAppearanceConfig();
   const template = useStoreProductTemplate();

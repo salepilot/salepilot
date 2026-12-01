@@ -1,5 +1,7 @@
-import { insufficientStock, notFound, outOfStock, policiesChanged, priceChanged, productUnavailable, validationFailed, type FieldError } from '../../../shared/errors.js';
+import { insufficientStock, notFound, outOfStock, policiesChanged, priceChanged, productUnavailable, shippingChanged, validationFailed, type FieldError } from '../../../shared/errors.js';
+import { enforceRateLimit } from '../../../shared/rateLimit/rateLimiter.js';
 import {
+  CHECKOUT_COMPLETE_RATE_LIMIT,
   enabledDeliveryOptions,
   enabledPaymentKinds,
   evaluateCart,
@@ -75,7 +77,7 @@ const throwFirstIssue = (evaluation: CartEvaluation): void => {
  * `Idempotency-Key`). El servidor decide todo: toma el catálogo de hoy, y si el precio, la disponibilidad o las políticas
  * cambiaron responde 409 para que la persona lo revise; nunca confía en un precio del cliente. El bot no confirma ventas.
  */
-export const completeCheckout = async (deps: CartDeps, host: string, id: string, idempotencyKey: string | undefined): Promise<CompletedCheckout> => {
+export const completeCheckout = async (deps: CartDeps, host: string, ip: string, id: string, idempotencyKey: string | undefined): Promise<CompletedCheckout> => {
   const shop = await deps.shops.resolve(host);
   if (!idempotencyKey || !IDEMPOTENCY_KEY.test(idempotencyKey)) {
     throw validationFailed([{ field: 'Idempotency-Key', error: 'Envía una clave de idempotencia de 8 a 200 caracteres.' }]);
@@ -83,6 +85,8 @@ export const completeCheckout = async (deps: CartDeps, host: string, id: string,
 
   const replay = await deps.orders.findByCheckout(shop.tenantId, id);
   if (replay) return respond(deps, shop, replay);
+  // Después de la repetición: reintentar la misma compra no gasta cupo.
+  await enforceRateLimit(deps.limiter, CHECKOUT_COMPLETE_RATE_LIMIT, ip);
 
   const now = deps.clock.now();
   const draft = await openDraft(deps, shop.tenantId, id, now);
@@ -102,6 +106,12 @@ export const completeCheckout = async (deps: CartDeps, host: string, id: string,
   const kind = enabledPaymentKinds(shop).find((candidate) => candidate === draft.paymentMethodKind);
   if (!option || !kind || draft.policiesVersion === null) throw notFound();
   const shippingCostCop = shippingCostOf(option, shop.purchaseRules, evaluation.totalCop);
+  const quote = draft.shippingQuote;
+  if (quote && (quote.deliveryOptionId !== option.id || quote.costCop !== shippingCostCop)) {
+    // Queda anotado el nuevo: la persona lo ve y, si confirma otra vez, ya es el aceptado.
+    await deps.checkouts.update(shop.tenantId, id, { shippingQuote: { deliveryOptionId: option.id, cartTotalCop: evaluation.totalCop, costCop: shippingCostCop } }, now, draft.expiresAt);
+    throw shippingChanged({ oldShippingCostCop: quote.costCop, newShippingCostCop: shippingCostCop });
+  }
 
   const placed = await deps.orders.place({
     tenantId: shop.tenantId,
@@ -135,5 +145,16 @@ export const completeCheckout = async (deps: CartDeps, host: string, id: string,
   const keep = new Date(now.getTime() + COMPLETED_CHECKOUT_RETENTION_DAYS * DAY_MS);
   await deps.checkouts.complete(shop.tenantId, draft.id, placed.order.id, now, keep);
   await deps.carts.saveLines(shop.tenantId, cart.id, cart.rev, [], now, cartExpiryFrom(now));
-  return respond(deps, shop, placed);
+  const response = await respond(deps, shop, placed);
+  // Acuse de recibo (Ley 1480, art. 50): en segundo plano; que el correo falle no afecta el pedido.
+  deps.receipts.orderPlaced({
+    host,
+    tenantId: shop.tenantId,
+    email: draft.contact.email ?? '',
+    order: placed.order,
+    deliveryName: option.name,
+    deliveryEta: option.estimatedDays,
+    paymentInstructions: response.paymentInstructions,
+  });
+  return response;
 };

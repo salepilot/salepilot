@@ -4,19 +4,36 @@ import path from 'path';
 import fs from 'node:fs';
 import { defineConfig, loadEnv } from 'vite';
 import { visualizer } from 'rollup-plugin-visualizer';
+import { resolveApiMocking } from './src/shared/config/mocking';
 import { buildSurfaceHosts, SURFACE_DOMAIN_DEFAULTS } from './src/shared/config/surface.defaults';
+
+/**
+ * Paquetes que toda superficie necesita al arrancar: van juntos y en caché larga. Se comparan por nombre exacto; lo
+ * demás lo reparte el empaquetador según quién lo importa, para que una ruta no arrastre las librerías de otra.
+ */
+const CORE_PACKAGES = new Set(['react', 'react-dom', 'scheduler', 'react-router', 'react-router-dom']);
+
+/** Nombre del paquete de un módulo de `node_modules` (`nombre` o `@ambito/nombre`). */
+const packageNameOf = (id: string): string | null => {
+  const inside = id.replace(/\\/g, '/').split('/node_modules/').slice(1).pop();
+  const [first, second] = inside?.split('/') ?? [];
+  if (!first) return null;
+  return first.startsWith('@') && second ? `${first}/${second}` : first;
+};
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
-  const isMocking = env.VITE_API_MOCKING
-    ? env.VITE_API_MOCKING === 'true'
-    : mode !== 'production';
+  const isMocking = resolveApiMocking(env.VITE_API_MOCKING, mode);
+  let outDir = path.resolve(__dirname, 'dist');
 
   return {
     plugins: [
       react(),
       tailwindcss(),
-      visualizer({ open: false, filename: 'dist/stats.html' }),
+      // El informe de tamaños es opcional (`BUNDLE_STATS=true`) y queda fuera de `dist`: lo que está ahí se publica.
+      ...(process.env.BUNDLE_STATS === 'true'
+        ? [visualizer({ open: false, filename: 'bundle-stats/stats.html' })]
+        : []),
       {
         // Hosts del panel y de marketing para el script de arranque del tema (index.html): solo ahí aplica el tema
         // guardado antes del primer pintado; la tienda es siempre clara. Mismos valores por defecto que `env.ts`.
@@ -33,7 +50,7 @@ export default defineConfig(({ mode }) => {
       {
         name: 'remove-msw-in-prod',
         transformIndexHtml(html: string) {
-          if (!isMocking || mode === 'production') {
+          if (!isMocking) {
             return html;
           }
 
@@ -51,9 +68,12 @@ export default defineConfig(({ mode }) => {
           }
           return null;
         },
+        configResolved(config) {
+          outDir = path.resolve(config.root, config.build.outDir);
+        },
         closeBundle() {
           if (!isMocking) {
-            const swPath = path.resolve(__dirname, 'dist/mockServiceWorker.js');
+            const swPath = path.join(outDir, 'mockServiceWorker.js');
             if (fs.existsSync(swPath)) {
               fs.unlinkSync(swPath);
             }
@@ -74,36 +94,8 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         output: {
           manualChunks(id) {
-            if (id.includes('node_modules')) {
-              if (id.includes('react') || id.includes('react-dom') || id.includes('react-router-dom')) {
-                return 'react-vendor';
-              }
-              if (id.includes('lucide-react')) {
-                return 'icons';
-              }
-              if (id.includes('motion')) {
-                return 'animation';
-              }
-              if (id.includes('@tanstack/react-query')) {
-                return 'query';
-              }
-              if (id.includes('recharts')) {
-                return 'charts';
-              }
-              if (id.includes('i18next') || id.includes('react-i18next')) {
-                return 'i18n';
-              }
-              if (id.includes('date-fns')) {
-                return 'utils';
-              }
-              if (id.includes('papaparse')) {
-                return 'csv';
-              }
-              if (id.includes('zod')) {
-                return 'validation';
-              }
-              return 'vendor';
-            }
+            const name = packageNameOf(id);
+            return name !== null && CORE_PACKAGES.has(name) ? 'react-vendor' : undefined;
           },
         },
       },
@@ -113,7 +105,9 @@ export default defineConfig(({ mode }) => {
     server: {
       host: '0.0.0.0',
       port: 3000,
-      allowedHosts: true,
+      // Solo nombres conocidos (además de localhost e IP, que Vite siempre admite): así una página ajena no puede leer el
+      // servidor de desarrollo cambiando su DNS. Un entorno en la nube añade el suyo con `DEV_ALLOWED_HOSTS` (separados por coma).
+      allowedHosts: ['.localhost', ...(process.env.DEV_ALLOWED_HOSTS?.split(',').filter(Boolean) ?? [])],
       // Datos reales en desarrollo: define VITE_DEV_PROXY_TARGET (staging, nunca producción). Con
       // VITE_API_MOCKING=false todo pasa al backend; con true, solo lo que MSW no maneja (modo híbrido).
       ...(env.VITE_DEV_PROXY_TARGET

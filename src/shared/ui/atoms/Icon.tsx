@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, i18next/no-literal-string */
 import React from 'react';
-import { Fingerprint, History, Trash2, icons, type LucideIcon, type LucideProps } from 'lucide-react';
+import type { LucideIcon, LucideProps } from 'lucide-react';
 import {
   ICON_BASE,
   ICON_DISPLAY_NAME,
@@ -8,21 +8,15 @@ import {
   ICON_SIZES,
   ICON_VARIANTS,
 } from './atoms.styles';
-
-/**
- * La versión instalada de lucide-react exporta estos iconos con nombre, pero no los incluye en el
- * mapa `icons`. Se registran aquí para que `name="Trash2"` siga siendo tipado y renderice.
- */
-const ICON_ALIASES = { Trash2, Fingerprint, History } as const;
+import { ICON_REGISTRY } from './icon.registry';
 
 export type IconSize = keyof typeof ICON_SIZES | number;
 export type IconVariant = keyof typeof ICON_VARIANTS;
-export type IconName = keyof typeof icons | keyof typeof ICON_ALIASES;
+export type IconName = keyof typeof ICON_REGISTRY;
 
 const resolveIcon = (name: IconName | undefined): LucideIcon | null => {
   if (!name) return null;
-  if (name in ICON_ALIASES) return ICON_ALIASES[name as keyof typeof ICON_ALIASES];
-  return (icons as Record<string, LucideIcon>)[name] ?? null;
+  return (ICON_REGISTRY as Record<string, LucideIcon>)[name] ?? null;
 };
 
 export interface IconProps extends Omit<React.SVGProps<SVGSVGElement>, 'size' | 'ref'> {

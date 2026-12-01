@@ -3,7 +3,6 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from '@/shared/i18n';
 import { PAGE_WIDTH_CLASSES, XL_MEDIA_QUERY } from '@/shared/ui/responsive.constants';
 import { QUERY_PARAM } from '@/app/hooks/useUrlFilters';
-import { useRealtimeSync } from '@/shared/realtime/hooks';
 import { useRBAC } from '@/shared/entitlements';
 import { can } from '@/shared/permissions';
 import { useGridDensity, useMediaQuery } from '@/shared/hooks';
@@ -29,7 +28,6 @@ export const Conversations: React.FC = () => {
   const { search } = useLocation();
   const navigate = useNavigate();
   const { user } = useRBAC();
-  useRealtimeSync();
 
   const { setParam, setMultipleParams, query, setQuery, statusFilter, view, sort, unreplied, layout, rememberLayout, listQuery, conversations, isWaitingForUser } =
     useConversationFilters();

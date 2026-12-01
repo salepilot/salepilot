@@ -15,7 +15,7 @@ describe('connectMongo (Mongo en memoria)', { timeout: 120_000 }, () => {
   });
 
   const configFor = () =>
-    loadConfig({ MONGODB_URI: server.getUri(),
+    loadConfig({ NODE_ENV: 'test', MONGODB_URI: server.getUri(),
       MONGODB_DB_NAME: 'salepilot_test',
       MONGODB_TIMEOUT_MS: '1000',
       JWT_PRIVATE_KEY: 'x',
@@ -38,6 +38,7 @@ describe('connectMongo (Mongo en memoria)', { timeout: 120_000 }, () => {
 
   it('falla con un error claro si el servidor no existe', async () => {
     const config = loadConfig({
+      NODE_ENV: 'test',
       MONGODB_URI: 'mongodb://127.0.0.1:1',
       MONGODB_DB_NAME: 'salepilot_test',
       MONGODB_TIMEOUT_MS: '500',

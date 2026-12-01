@@ -39,6 +39,7 @@ export const CartPage: React.FC = () => {
     error: cartError,
     refetch,
     updateQuantity,
+    isUpdatingQuantity,
     removeItem,
     addToCart,
   } = useCart();
@@ -305,6 +306,7 @@ export const CartPage: React.FC = () => {
             }))}
             onQuantityChange={handleQuantityChange}
             onRemove={handleRemoveItem}
+            isBusy={isUpdatingQuantity}
             removedItemUndo={
               removedUndoItem
                 ? {

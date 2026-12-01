@@ -39,10 +39,23 @@ export const releaseBotTurn = (deps: ConversationDeps, tenantId: string, id: str
 export interface BotContext {
   status: ConversationRecord['status'];
   channel: string;
+  /** Hay algo del cliente que el bot todavía no leyó. */
   lastIsCustomer: boolean;
+  /** Hasta qué mensaje del cliente incluye este contexto. */
+  inboundSeq: number;
   unanswered: number;
   history: Array<{ author: 'customer' | 'bot' | 'agent'; text: string }>;
 }
+
+/**
+ * Un mensaje que llegó mientras el bot respondía queda en el hilo antes de esa respuesta. Para atenderlo, los del cliente
+ * sin leer pasan al final: el modelo responde a lo último que ve del cliente.
+ */
+const unseenLast = (history: BotContext['history'], unseen: number): BotContext['history'] => {
+  if (unseen <= 0 || history.at(-1)?.author === 'customer') return history;
+  const moved = new Set(history.filter((item) => item.author === 'customer').slice(-unseen));
+  return [...history.filter((item) => !moved.has(item)), ...history.filter((item) => moved.has(item))];
+};
 
 /** La conversación como la ve el bot: sin avisos del sistema y sin mensajes de otro negocio (todo se acota por `tenantId`). */
 export const loadBotContext = async (deps: ConversationDeps, tenantId: string, id: string): Promise<BotContext | null> => {
@@ -54,8 +67,17 @@ export const loadBotContext = async (deps: ConversationDeps, tenantId: string, i
     if (message.author === 'system' || message.content === '') continue;
     history.push({ author: message.author, text: message.content });
   }
-  return { status: conversation.status, channel: conversation.channel, lastIsCustomer: conversation.lastMessageDirection === 'inbound', unanswered: conversation.botUnanswered, history };
+  return {
+    status: conversation.status,
+    channel: conversation.channel,
+    lastIsCustomer: conversation.botPending,
+    inboundSeq: conversation.inboundSeq,
+    unanswered: conversation.botUnanswered,
+    history: conversation.botPending ? unseenLast(history, conversation.inboundSeq - conversation.botSeenSeq) : history,
+  };
 };
+
+export const markBotSeen = (deps: ConversationDeps, tenantId: string, id: string, seq: number): Promise<void> => deps.store.markBotSeen(tenantId, id, seq);
 
 /** Guarda y envía un mensaje del bot por el mismo remitente que las personas. Si el canal falla queda `failed`: el mensaje no se pierde. */
 const deliverBotMessage = async (

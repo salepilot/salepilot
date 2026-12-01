@@ -1,5 +1,6 @@
 /* eslint-disable i18next/no-literal-string, @typescript-eslint/no-explicit-any */
 import createClient, { type Middleware } from 'openapi-fetch';
+import { z } from 'zod';
 import type { paths } from '@salepilot/contract';
 import { apiEvents } from './events';
 import { isDevelopmentMode } from '@/shared/config/env';
@@ -9,9 +10,12 @@ export const CSRF_HEADER_NAME = 'X-Requested-With';
 export const CSRF_HEADER_VALUE = 'salepilot';
 
 let accessTokenInMemory: string | null = null;
+/** Sube cada vez que la sesión se descarta; una renovación que empezó antes no la revive. */
+let sessionEpoch = 0;
 
 export const getAccessToken = (): string | null => accessTokenInMemory;
 export const setAccessToken = (token: string | null): void => {
+  if (token === null) sessionEpoch += 1;
   accessTokenInMemory = token;
 };
 
@@ -103,102 +107,115 @@ export async function fallbackMockFetch(
   return null;
 }
 
+/** `fetch` de la aplicación: el real y, solo en desarrollo y sin Service Worker, los mocks en memoria. */
+const apiFetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+  // El `Request` del fallback se clona ANTES del fetch real: si Vite responde HTML, el primer
+  // fetch ya consumió el cuerpo y el mock recibiría un POST vacío (login incluido).
+  const fallbackInput = input instanceof Request ? input.clone() : input;
+
+  // Un fallo de red (`fetch` rechaza) se propaga tal cual: no se esconde con los mocks.
+  const response = await globalThis.fetch(input, init);
+  const contentType = response.headers.get('content-type');
+  const isHtmlResponse = Boolean(contentType && contentType.includes('text/html'));
+  const isJsonResponse = Boolean(contentType && contentType.includes('json'));
+  // Solo el 404 del servidor de desarrollo (sin cuerpo JSON) se resuelve con los mocks: un 404 JSON es la respuesta real de la API.
+  const isDevServer404 = response.status === 404 && !isJsonResponse;
+
+  if (isHtmlResponse || isDevServer404) {
+    const mockResponse = await fallbackMockFetch(fallbackInput, init);
+    if (mockResponse) {
+      return mockResponse;
+    }
+
+    if (isHtmlResponse) {
+      const text = await response.clone().text();
+      throw new ApiError(
+        response.status || 502,
+        'html_response_error',
+        'El servidor devolvió una página HTML en lugar de JSON (verifica que MSW esté activo o que la ruta API sea correcta).',
+        `req_${Math.random().toString(36).substring(2, 9)}`,
+        { previewHtml: text.substring(0, 100) }
+      );
+    }
+  }
+  return response;
+};
+
 export const apiClient = createClient<paths>({
   baseUrl: getBaseUrl(),
-  fetch: async (...args) => {
-    // El `Request` del fallback se clona ANTES del fetch real: si Vite responde HTML, el primer
-    // fetch ya consumió el cuerpo y el mock recibiría un POST vacío (login incluido).
-    const [input, init] = args as unknown as [RequestInfo | URL, RequestInit?];
-    const fallbackInput = input instanceof Request ? input.clone() : input;
-
-    // Un fallo de red (`fetch` rechaza) se propaga tal cual: no se esconde con los mocks.
-    const response = await globalThis.fetch(...args);
-    const contentType = response.headers.get('content-type');
-    const isHtmlResponse = Boolean(contentType && contentType.includes('text/html'));
-    const isJsonResponse = Boolean(contentType && contentType.includes('json'));
-    // Solo el 404 del servidor de desarrollo (sin cuerpo JSON) se resuelve con los mocks: un 404 JSON es la respuesta real de la API.
-    const isDevServer404 = response.status === 404 && !isJsonResponse;
-
-    if (isHtmlResponse || isDevServer404) {
-      const mockResponse = await fallbackMockFetch(fallbackInput, init);
-      if (mockResponse) {
-        return mockResponse;
-      }
-
-      if (isHtmlResponse) {
-        const text = await response.clone().text();
-        throw new ApiError(
-          response.status || 502,
-          'html_response_error',
-          'El servidor devolvió una página HTML en lugar de JSON (verifica que MSW esté activo o que la ruta API sea correcta).',
-          `req_${Math.random().toString(36).substring(2, 9)}`,
-          { previewHtml: text.substring(0, 100) }
-        );
-      }
-    }
-    return response;
-  },
+  fetch: (request) => apiFetch(request),
 });
+
+/** Nombre del candado entre pestañas: el refresh token rota y presentar dos veces el mismo cierra la sesión. */
+const REFRESH_LOCK = 'salepilot.auth.refresh';
+const refreshResponseSchema = z.object({ accessToken: z.string().min(1) });
+
+const requestRefresh = async (): Promise<string | null> => {
+  const epoch = sessionEpoch;
+  try {
+    const response = await apiFetch(`${getBaseUrl()}/auth/refresh`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        [CSRF_HEADER_NAME]: CSRF_HEADER_VALUE,
+      },
+      credentials: 'include',
+    });
+    // La sesión se cerró mientras se esperaba: la respuesta ya no se adopta.
+    if (epoch !== sessionEpoch) return null;
+
+    // Solo un rechazo del servidor termina la sesión. Un 5xx, un límite o un corte de red son temporales.
+    if (response.status === 401 || response.status === 403) {
+      setAccessToken(null);
+      apiEvents.emit('unauthorized', { message: 'La sesión ha expirado.' });
+      apiEvents.emit('session_expired', {});
+      return null;
+    }
+    if (!response.ok) return null;
+
+    const parsed = refreshResponseSchema.safeParse(await response.json());
+    if (!parsed.success || epoch !== sessionEpoch) return null;
+    setAccessToken(parsed.data.accessToken);
+    return parsed.data.accessToken;
+  } catch {
+    return null;
+  }
+};
 
 let refreshPromise: Promise<string | null> | null = null;
 
-export async function attemptTokenRefresh(): Promise<string | null> {
+/** Renueva el access token: una sola petición por pestaña y, entre pestañas, una detrás de otra. */
+export function attemptTokenRefresh(): Promise<string | null> {
   if (refreshPromise) {
     return refreshPromise;
   }
 
-  refreshPromise = (async () => {
-    try {
-      let response = await fetch(`${getBaseUrl()}/auth/refresh`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          [CSRF_HEADER_NAME]: CSRF_HEADER_VALUE,
-        },
-        credentials: 'include',
-      });
-
-      const contentType = response.headers.get('content-type');
-      if (contentType && contentType.includes('text/html')) {
-        const mockResponse = await fallbackMockFetch(`${getBaseUrl()}/auth/refresh`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            [CSRF_HEADER_NAME]: CSRF_HEADER_VALUE,
-          },
-          credentials: 'include',
-        });
-        if (mockResponse) {
-          response = mockResponse;
-        }
-      }
-
-      if (!response.ok) {
-        setAccessToken(null);
-        apiEvents.emit('unauthorized', { message: 'La sesión ha expirado.' });
-        return null;
-      }
-
-      const data = (await response.json()) as { accessToken?: string };
-      if (data?.accessToken && typeof data.accessToken === 'string') {
-        setAccessToken(data.accessToken);
-        return data.accessToken;
-      }
-
-      setAccessToken(null);
-      apiEvents.emit('unauthorized', { message: 'Token de acceso no recibido.' });
-      return null;
-    } catch {
-      setAccessToken(null);
-      apiEvents.emit('unauthorized', { message: 'Error al renovar la sesión.' });
-      return null;
-    } finally {
-      refreshPromise = null;
-    }
-  })();
-
+  const locks = typeof navigator === 'undefined' ? undefined : navigator.locks;
+  const run = async (): Promise<string | null> => (locks ? await locks.request(REFRESH_LOCK, requestRefresh) : await requestRefresh());
+  refreshPromise = run().finally(() => {
+    refreshPromise = null;
+  });
   return refreshPromise;
 }
+
+/**
+ * Copia de cada petición hecha antes de enviarla: el `fetch` consume el cuerpo y una petición ya usada no se puede
+ * repetir. `WeakMap`: la copia se libera junto con la petición original.
+ */
+const retryCopies = new WeakMap<Request, Request>();
+
+/** Tras un 401 renueva el token y repite la petición una sola vez; devuelve la respuesta que deba procesarse. */
+const retryWithFreshToken = async (response: Response, request: Request): Promise<Response> => {
+  const copy = retryCopies.get(request);
+  if (response.status !== 401 || !copy) return response;
+  retryCopies.delete(request);
+  const token = await attemptTokenRefresh();
+  if (!token) return response;
+  copy.headers.set('Authorization', `Bearer ${token}`);
+  return apiFetch(copy);
+};
+
+const MAINTENANCE_CODES: ReadonlySet<string> = new Set(['maintenance', 'unknown_error', 'html_response_error']);
 
 const apiMiddleware: Middleware = {
   onRequest({ request, schemaPath }) {
@@ -212,21 +229,14 @@ const apiMiddleware: Middleware = {
       return new Request(request, { credentials: 'include' });
     }
 
+    retryCopies.set(request, request.clone());
     return request;
   },
 
-  async onResponse({ response, request, schemaPath }) {
-    if (response.status === 401 && !schemaPath.startsWith('/auth/')) {
-      // Intentar un único refresh de token
-      const newToken = await attemptTokenRefresh();
-      if (newToken) {
-        const retryRequest = new Request(request);
-        retryRequest.headers.set('Authorization', `Bearer ${newToken}`);
-        const retryResponse = await fetch(retryRequest);
-        if (retryResponse.ok) {
-          return retryResponse;
-        }
-      }
+  async onResponse({ response: firstResponse, request, schemaPath }) {
+    const response = await retryWithFreshToken(firstResponse, request);
+    if (response.ok && response !== firstResponse) {
+      return response;
     }
 
     if (!response.ok) {
@@ -276,9 +286,9 @@ const apiMiddleware: Middleware = {
         apiEvents.emit('server_error', { status: response.status, message, requestId });
       }
 
-      // El 503 es el estado de mantenimiento o servicio no disponible: la app lo trata como una
-      // pantalla completa, no como un error de una consulta.
-      if (response.status === 503) {
+      // Pantalla completa de mantenimiento solo si el 503 es de mantenimiento o no viene de la API (un proxy o el
+      // alojamiento). Un 503 de una función (correo, pagos) se muestra donde se pidió, sin perder lo escrito.
+      if (response.status === 503 && MAINTENANCE_CODES.has(code)) {
         const retryAfterHeader = response.headers.get('Retry-After');
         const retryAfterSeconds = retryAfterHeader ? parseInt(retryAfterHeader, 10) || undefined : undefined;
         apiEvents.emit('maintenance', {

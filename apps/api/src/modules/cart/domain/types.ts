@@ -67,13 +67,22 @@ export interface CheckoutRecord {
   acceptDataProcessing: boolean;
   /** Versión de las políticas que la persona tenía delante al aceptar; se valida al completar (B12c). */
   policiesVersion: number | null;
+  /** Envío que se le mostró (para qué opción y qué subtotal): completar no cobra otro sin avisar. */
+  shippingQuote: ShippingQuote | null;
   createdAt: Date;
   updatedAt: Date;
   expiresAt: Date;
 }
 
+export interface ShippingQuote {
+  deliveryOptionId: string;
+  cartTotalCop: number;
+  costCop: number;
+}
+
 /** Cambios que llegan en un PATCH del borrador: solo lo que viene se actualiza. */
 export interface CheckoutChanges {
+  shippingQuote?: ShippingQuote;
   contact?: CheckoutContact;
   shippingAddress?: CheckoutAddress;
   deliveryOptionId?: string;

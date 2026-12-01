@@ -37,14 +37,15 @@ const divert = (deps: BotDeps, tenantId: string, conversationId: string, reason:
   deps.conversations.handoff(tenantId, conversationId, { reason, deferred: false, callbackOffered: false, text: null, notice: reason === 'bot_paused' ? 'bot_paused' : null });
 
 /** Un turno: lee la conversación, decide y aplica. Cualquier fallo (modelo, cupo, plan o un error propio) traspasa a una persona. */
-const answerOnce = async (deps: BotDeps, tenantId: string, conversationId: string): Promise<boolean> => {
+const answerOnce = async (deps: BotDeps, tenantId: string, conversationId: string): Promise<void> => {
   const context = await deps.conversations.load(tenantId, conversationId);
-  if (!context || context.status !== 'bot_active' || !context.lastIsCustomer) return false;
+  if (!context || context.status !== 'bot_active' || !context.lastIsCustomer) return;
 
   const mode = await botMode(deps, tenantId);
   if (mode !== 'active') {
     await divert(deps, tenantId, conversationId, mode === 'paused' ? 'bot_paused' : 'ai_unavailable');
-    return false;
+    await deps.conversations.markSeen(tenantId, conversationId, context.inboundSeq);
+    return;
   }
   try {
     const config = await publishedConfig(deps, tenantId);
@@ -59,12 +60,11 @@ const answerOnce = async (deps: BotDeps, tenantId: string, conversationId: strin
       unansweredBefore: context.unanswered,
     });
     await apply(deps, tenantId, conversationId, decision);
-    return decision.kind !== 'handoff';
   } catch {
     // El mensaje del cliente ya está guardado: si el modelo, el cupo o el plan fallan, una persona lo atiende.
     await divert(deps, tenantId, conversationId, 'ai_unavailable');
-    return false;
   }
+  await deps.conversations.markSeen(tenantId, conversationId, context.inboundSeq);
 };
 
 /**
@@ -74,13 +74,11 @@ const answerOnce = async (deps: BotDeps, tenantId: string, conversationId: strin
 export const runBotForConversation = async (deps: BotDeps, tenantId: string, conversationId: string): Promise<void> => {
   for (let round = 0; round < MAX_ROUNDS; round += 1) {
     if (!(await deps.conversations.claim(tenantId, conversationId))) return;
-    let answered = false;
     try {
-      answered = await answerOnce(deps, tenantId, conversationId);
+      await answerOnce(deps, tenantId, conversationId);
     } finally {
       await deps.conversations.release(tenantId, conversationId);
     }
-    if (!answered) return;
     // Si el cliente escribió otra vez durante el turno (y su aviso se perdió por el candado), se vuelve a mirar.
     const next = await deps.conversations.load(tenantId, conversationId);
     if (!next || next.status !== 'bot_active' || !next.lastIsCustomer) return;

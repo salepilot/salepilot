@@ -30,8 +30,10 @@ export const ERROR_CODES = {
   insufficientStock: 'insufficient_stock',
   minimumOrderNotMet: 'minimum_order_not_met',
   priceChanged: 'price_changed',
+  shippingChanged: 'shipping_changed',
   productUnavailable: 'product_unavailable',
   policiesChanged: 'policies_changed',
+  tooManyPendingOrders: 'too_many_pending_orders',
   invalidTransition: 'invalid_transition',
   orderConflict: 'order_conflict',
   conversationConflict: 'conversation_conflict',
@@ -186,6 +188,8 @@ export const storeNotReady = (missing: readonly string[]): AppError =>
   new AppError(422, ERROR_CODES.storeNotReady, 'La tienda aún no cumple los requisitos para publicarse.', { missing });
 
 /** 409: la configuración cambió desde que se leyó (otra persona la guardó); hay que volver a cargarla. */
+export const stockChanged = (): AppError =>
+  new AppError(409, ERROR_CODES.versionConflict, 'El inventario cambió mientras editabas. Vuelve a cargar el producto e inténtalo de nuevo.');
 export const versionConflict = (): AppError =>
   new AppError(409, ERROR_CODES.versionConflict, 'La configuración cambió mientras la editabas. Vuelve a cargarla e inténtalo de nuevo.');
 
@@ -201,6 +205,10 @@ export const outOfStock = (): AppError =>
 export const insufficientStock = (available: number): AppError =>
   new AppError(409, ERROR_CODES.insufficientStock, `Solo quedan ${available} unidades disponibles de este producto.`, { available });
 
+/** 429 del checkout: ese teléfono ya tiene demasiados pedidos sin confirmar en la tienda. */
+export const tooManyPendingOrders = (): AppError =>
+  new AppError(429, ERROR_CODES.tooManyPendingOrders, 'Ya tienes varios pedidos pendientes en esta tienda. Escríbele al negocio antes de hacer otro.');
+
 /** 422 del checkout: el subtotal con impuestos no alcanza la compra mínima que definió el negocio. */
 export const minimumOrderNotMet = (minimumOrderCop: number, subtotalCop: number): AppError =>
   new AppError(
@@ -213,6 +221,10 @@ export const minimumOrderNotMet = (minimumOrderCop: number, subtotalCop: number)
 /** 409 al completar: el precio de una línea cambió desde que el comprador la vio. */
 export const priceChanged = (details: { productId: string; oldPriceCop: number; newPriceCop: number }): AppError =>
   new AppError(409, ERROR_CODES.priceChanged, 'El precio de un producto de tu carrito cambió. Revisa tu carrito antes de continuar.', details);
+
+/** 409 al completar: el negocio cambió el costo del envío que se había mostrado. */
+export const shippingChanged = (details: { oldShippingCostCop: number; newShippingCostCop: number }): AppError =>
+  new AppError(409, ERROR_CODES.shippingChanged, 'El costo del envío cambió. Revisa el total antes de confirmar.', details);
 
 /** 409 al completar: un producto del carrito ya no se puede vender. */
 export const productUnavailable = (productId: string): AppError =>

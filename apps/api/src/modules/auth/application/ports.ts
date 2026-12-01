@@ -49,7 +49,10 @@ export interface MembershipCheck {
 export interface LoginAttemptStore {
   /** Momentos de los fallos desde `since`, del más antiguo al más reciente. */
   failuresSince(email: string, since: Date): Promise<Date[]>;
-  recordFailure(email: string, at: Date): Promise<void>;
+  /** Anota un intento y devuelve su id. */
+  recordFailure(email: string, at: Date): Promise<string>;
+  /** Retira un intento que no llegó a comprobarse. */
+  discard(attemptId: string): Promise<void>;
   /** Un acceso correcto borra los fallos del correo. */
   clear(email: string): Promise<void>;
 }

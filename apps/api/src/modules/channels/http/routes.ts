@@ -3,7 +3,7 @@ import type { JsonResponse, RouteModule } from '../../../http/contract/routeKit.
 import { AppError, ERROR_CODES, unauthenticated } from '../../../shared/errors.js';
 import { answerChallenge, handleMetaEvent, type MetaWebhookDeps } from '../application/metaWebhook.js';
 import { completeConnect, createConnectSession, deleteChannel, listChannels, updateChannel, type ChannelDeps } from '../application/useCases.js';
-import { WEBHOOK_BODY_LIMIT_BYTES } from '../domain/rules.js';
+import { CONNECT_SESSION_TTL_MINUTES, WEBHOOK_BODY_LIMIT_BYTES } from '../domain/rules.js';
 
 const idParams = z.object({ id: z.string().min(1).max(200) });
 const listQuery = z.object({ cursor: z.string().max(500).optional(), limit: z.coerce.number().int().min(1).max(100).optional() });
@@ -14,7 +14,11 @@ const challengeQuery = z.object({
   'hub.challenge': z.string().max(500).optional(),
 });
 
+/** Con HTTPS lleva el prefijo `__Host-` (exige `Secure`, `Path=/` y sin `Domain`); en local sobre http no puede. */
+const connectCookieName = (secure: boolean): string => (secure ? '__Host-channel_connect' : 'channel_connect');
+
 export interface ChannelRoutesOptions {
+  cookieSecure: boolean;
   /** Dirección del panel (sin barra final): el retorno de Meta vuelve a `/channels`. */
   panelBaseUrl: string;
 }
@@ -37,7 +41,16 @@ export const createChannelRoutes =
     });
 
     kit.define(app, 'createChannelConnectSession', async (request, reply) => {
-      const body: JsonResponse<'createChannelConnectSession', 201> = await createConnectSession(deps, actorOf(request.auth), request.body);
+      const { authorizationUrl, binding } = await createConnectSession(deps, actorOf(request.auth), request.body);
+      // `Lax`: debe viajar cuando Meta devuelve el navegador con una navegación normal.
+      reply.setCookie(connectCookieName(options.cookieSecure), binding, {
+        httpOnly: true,
+        secure: options.cookieSecure,
+        sameSite: 'lax',
+        path: '/',
+        maxAge: CONNECT_SESSION_TTL_MINUTES * 60,
+      });
+      const body: JsonResponse<'createChannelConnectSession', 201> = { authorizationUrl };
       return reply.code(201).send(body);
     });
 
@@ -46,13 +59,15 @@ export const createChannelRoutes =
       const query = callbackQuery.parse(request.query);
       let location: string;
       try {
-        const outcome = await completeConnect(deps, { code: query.code, state: query.state, providerError: query.error });
+        const binding = request.cookies[connectCookieName(options.cookieSecure)];
+        const outcome = await completeConnect(deps, { code: query.code, state: query.state, providerError: query.error, binding });
         location = outcome.kind === 'connected' ? `connected=${encodeURIComponent(outcome.channelId)}` : `error=${outcome.code}`;
       } catch {
         request.log.warn('El retorno de un canal no se pudo completar.');
         location = 'error=provider_unavailable';
       }
       reply.header('cache-control', 'no-store');
+      reply.clearCookie(connectCookieName(options.cookieSecure), { path: '/', secure: options.cookieSecure });
       return reply.redirect(`${options.panelBaseUrl}/channels?${location}`, 302);
     });
 

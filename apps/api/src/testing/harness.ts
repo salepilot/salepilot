@@ -248,8 +248,10 @@ export interface HarnessOptions {
 }
 
 export interface SentMail {
-  kind: 'login' | 'signup' | 'reset' | 'invitation';
+  kind: 'login' | 'signup' | 'reset' | 'invitation' | 'order-receipt';
   to: string;
+  subject?: string;
+  text?: string;
   code?: string;
   resetUrl?: string;
   acceptUrl?: string;
@@ -406,6 +408,7 @@ export const startHarness = async (options: HarnessOptions = {}): Promise<Harnes
     ...(options.llm === false ? {} : { GEMINI_API_KEY: llmSim.apiKey }),
     GEMINI_BASE_URL: llmSim.url,
     ALEGRA_API_URL: `${providerSim.url}/alegra`,
+    INVOICE_STAMPING_ENABLED: 'true',
     SIIGO_API_URL: `${providerSim.url}/siigo`,
     SIIGO_PARTNER_ID: providerSim.partnerId,
     SERVIENTREGA_API_URL: `${providerSim.url}/servientrega`,
@@ -471,6 +474,7 @@ export const startHarness = async (options: HarnessOptions = {}): Promise<Harnes
       sendSignupCode: async ({ to, code }) => void mails.push({ kind: 'signup', to, code }),
       sendPasswordReset: async ({ to, code, resetUrl }) => void mails.push({ kind: 'reset', to, code, resetUrl }),
       sendTeamInvitation: async ({ to, acceptUrl, role }) => void mails.push({ kind: 'invitation', to, acceptUrl, role }),
+      sendOrderReceipt: async ({ to, subject, text }) => void mails.push({ kind: 'order-receipt', to, subject, text }),
     },
   });
   await app.ready();
@@ -524,7 +528,9 @@ export const startHarness = async (options: HarnessOptions = {}): Promise<Harnes
       const authorizationUrl = typeof session.body['authorizationUrl'] === 'string' ? session.body['authorizationUrl'] : '';
       const state = authorizationUrl === '' ? '' : (new URL(authorizationUrl).searchParams.get('state') ?? '');
       const code = metaSim.grant({ ...input.grant, type: input.type });
-      const callback = await harness.call('GET', `/channels/connect/callback?code=${encodeURIComponent(code)}&state=${encodeURIComponent(state)}`);
+      // Como el navegador: vuelve con la cookie que dejó la creación de la sesión.
+      const cookie = String(session.headers['set-cookie'] ?? '').split(';')[0] ?? '';
+      const callback = await harness.call('GET', `/channels/connect/callback?code=${encodeURIComponent(code)}&state=${encodeURIComponent(state)}`, undefined, { cookie });
       const location = callback.headers['location'] ?? '';
       const query = location === '' ? new URLSearchParams() : new URL(location).searchParams;
       return { session, callback, location, channelId: query.get('connected'), error: query.get('error'), state, code };

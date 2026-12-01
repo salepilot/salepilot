@@ -59,6 +59,10 @@ describe('Panel y tienda comparten los mismos datos (mock)', () => {
     expect(panel.length).toBe(before + 1);
     expect(panel[0]?.orderNumber).toBe(order.orderNumber);
     expect(panel[0]?.items[0]).toMatchObject({ id: 'prod_1001', quantity: 2 });
+    // Como en la API: la tienda solo muestra el pedido tras canjear el token que devolvió la compra.
+    expect((await call('GET', `/store/orders/${order.id}`)).status).toBe(401);
+    const { orderAccessToken } = done.body as { orderAccessToken: string };
+    expect((await call('POST', `/store/orders/${order.id}/access-sessions`, { orderAccessToken })).status).toBe(200);
     expect((await call('GET', `/store/orders/${order.id}`)).status).toBe(200);
     expect((await call('GET', `/orders/${order.id}`)).status).toBe(200);
   });

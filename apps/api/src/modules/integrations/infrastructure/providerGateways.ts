@@ -11,7 +11,25 @@ export interface ProviderGatewayOptions {
   /** Dirección del adaptador de cada transportadora; sin dirección, esa transportadora no está disponible. */
   carrierUrls: Readonly<Partial<Record<CarrierProvider, string>>>;
   http: HttpClient;
+  /**
+   * Enviar la factura a la autoridad tributaria (timbrado). Apagado crea un borrador en el proveedor: el mapeo fiscal
+   * (identificación del cliente e impuestos por línea) se valida con una cuenta real antes de encenderlo.
+   */
+  stampInvoices: boolean;
 }
+
+/** Fecha del documento en la zona del negocio: en UTC, una venta de la noche quedaría fechada al día siguiente. */
+const invoiceDate = (at: Date): string => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(at);
+
+/** Lo que se factura: los productos y, si lo hubo, el envío. Debe sumar lo que se cobró. */
+const invoiceLines = (request: InvoiceRequest): Array<{ name: string; quantity: number; priceCop: number }> => [
+  ...request.items.map((item) => ({ name: item.name, quantity: item.quantity, priceCop: item.unitPriceCop })),
+  ...(request.shippingCostCop > 0 ? [{ name: 'Envío', quantity: 1, priceCop: request.shippingCostCop }] : []),
+];
+
+const addsUp = (request: InvoiceRequest): boolean => invoiceLines(request).reduce((sum, line) => sum + line.priceCop * line.quantity, 0) === request.totalCop;
+
+const TOTAL_MISMATCH_REASON = 'Los valores del pedido no suman su total. Revisa el pedido antes de facturarlo.';
 
 const trimSlash = (url: string): string => url.replace(/\/+$/, '');
 const basic = (user: string, password: string): string => `Basic ${Buffer.from(`${user}:${password}`, 'utf8').toString('base64')}`;
@@ -125,7 +143,8 @@ const createAlegraGateway = (options: ProviderGatewayOptions) => {
       return response.ok ? 'valid' : 'rejected';
     },
     issue: async (secrets: ProviderSecrets, request: InvoiceRequest): Promise<InvoiceResult> => {
-      const date = request.issuedAt.toISOString().slice(0, 10);
+      if (!addsUp(request)) return { kind: 'rejected', reason: TOTAL_MISMATCH_REASON };
+      const date = invoiceDate(request.issuedAt);
       const response = await options.http.request({
         method: 'POST',
         url: `${base}/invoices`,
@@ -135,8 +154,8 @@ const createAlegraGateway = (options: ProviderGatewayOptions) => {
           dueDate: date,
           observations: `Pedido ${request.reference}`,
           client: { name: request.buyer.name, phonePrimary: request.buyer.phone, address: { address: request.buyer.address.line, city: request.buyer.address.city, department: request.buyer.address.department } },
-          items: request.items.map((item) => ({ name: item.name, price: item.unitPriceCop, quantity: item.quantity })),
-          stamp: { generateStamp: true },
+          items: invoiceLines(request).map((line) => ({ name: line.name, price: line.priceCop, quantity: line.quantity })),
+          stamp: { generateStamp: options.stampInvoices },
         }),
       });
       failIfProviderDown('Alegra', response);
@@ -144,7 +163,8 @@ const createAlegraGateway = (options: ProviderGatewayOptions) => {
       if (!response.ok) return { kind: 'rejected', reason: INVOICE_REASONS[codeOf(response)] ?? INVOICE_REASON_DEFAULT };
       const data = parse('Alegra', alegraInvoiceResponse, response);
       const number = data.numberTemplate?.fullNumber ?? null;
-      return { kind: number === null ? 'pending' : 'issued', number, documentUrl: httpsOrNull(data.pdf) };
+      // Sin timbrado es un borrador, tenga o no número.
+      return { kind: number !== null && options.stampInvoices ? 'issued' : 'pending', number, documentUrl: httpsOrNull(data.pdf) };
     },
   };
 };
@@ -188,6 +208,7 @@ const createSiigoGateway = (options: ProviderGatewayOptions) => {
   return {
     verify: async (secrets: ProviderSecrets): Promise<'valid' | 'rejected'> => ((await token(secrets)) === null ? 'rejected' : 'valid'),
     issue: async (secrets: ProviderSecrets, request: InvoiceRequest): Promise<InvoiceResult> => {
+      if (!addsUp(request)) return { kind: 'rejected', reason: TOTAL_MISMATCH_REASON };
       const bearer = await token(secrets);
       if (bearer === null) return { kind: 'auth_failed' };
       const response = await options.http.request({
@@ -195,12 +216,12 @@ const createSiigoGateway = (options: ProviderGatewayOptions) => {
         url: `${base}/v1/invoices`,
         headers: { authorization: bearer, 'partner-id': partnerId(), 'idempotency-key': request.idempotencyKey, 'content-type': 'application/json' },
         body: JSON.stringify({
-          date: request.issuedAt.toISOString().slice(0, 10),
+          date: invoiceDate(request.issuedAt),
           customer: { name: request.buyer.name, phone: request.buyer.phone, address: request.buyer.address },
-          items: request.items.map((item) => ({ description: item.name, quantity: item.quantity, price: item.unitPriceCop })),
+          items: invoiceLines(request).map((line) => ({ description: line.name, quantity: line.quantity, price: line.priceCop })),
           observations: `Pedido ${request.reference}`,
           // Idempotente por intento: un reintento por corte de red no duplica el documento.
-          stamp: { send: true },
+          stamp: { send: options.stampInvoices },
         }),
         idempotent: true,
       });
@@ -210,7 +231,7 @@ const createSiigoGateway = (options: ProviderGatewayOptions) => {
       const data = parse('Siigo', siigoInvoiceResponse, response);
       const status = (data.stamp?.status ?? '').toLowerCase();
       if (status === 'rejected') return { kind: 'rejected', reason: INVOICE_REASON_DEFAULT };
-      return { kind: status === 'accepted' ? 'issued' : 'pending', number: data.name ?? null, documentUrl: httpsOrNull(data.public_url) };
+      return { kind: status === 'accepted' && options.stampInvoices ? 'issued' : 'pending', number: data.name ?? null, documentUrl: httpsOrNull(data.public_url) };
     },
   };
 };

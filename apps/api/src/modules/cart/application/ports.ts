@@ -93,3 +93,16 @@ export interface OrderPlacer {
   place(order: OrderToPlace): Promise<{ order: PlacedOrderView; accessToken: string }>;
   findByCheckout(tenantId: string, checkoutId: string): Promise<{ order: PlacedOrderView; accessToken: string } | null>;
 }
+
+/** Acuse de recibo del pedido a quien compró (lo envía `compose.ts` en segundo plano; un fallo nunca afecta el pedido). */
+export interface OrderReceipts {
+  orderPlaced(input: {
+    host: string;
+    tenantId: string;
+    email: string;
+    order: PlacedOrderView;
+    deliveryName: string;
+    deliveryEta: string;
+    paymentInstructions: string | null;
+  }): void;
+}

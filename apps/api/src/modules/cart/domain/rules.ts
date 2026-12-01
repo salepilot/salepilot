@@ -33,6 +33,9 @@ export const CART_LIMITS = {
  */
 export const CART_CREATE_RATE_LIMIT: RateLimitRule = { scope: 'store-create', limit: 60, windowSeconds: 3600 };
 
+/** PROPUESTA (ajustable): completar compras se limita por IP; deja margen a quienes compartan conexión. */
+export const CHECKOUT_COMPLETE_RATE_LIMIT: RateLimitRule = { scope: 'store-complete', limit: 20, windowSeconds: 600 };
+
 /** PROPUESTA (ajustable): largos máximos de los datos del comprador. */
 export const CHECKOUT_LIMITS = {
   fullNameMin: 2,

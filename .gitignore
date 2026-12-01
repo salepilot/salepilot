@@ -18,5 +18,8 @@ playwright-report/
 # Salida de Vitest
 .vitest/
 
+# Informe opcional de tamaños del bundle (BUNDLE_STATS=true)
+bundle-stats/
+
 # Archivos subidos en desarrollo (adaptador local)
 apps/api/.data/
