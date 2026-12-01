@@ -72,9 +72,12 @@ export interface OrderRecord {
   /** Líneas con inventario controlado: lo que se descontó y se devuelve si el pedido se cancela. */
   stockLines: Array<{ productId: string; variantId: string; quantity: number }>;
   stockReleased: boolean;
-  termsAcceptedAt: Date;
-  dataProcessingAcceptedAt: Date;
-  policiesVersion: number;
+  /** `null` en los pedidos históricos importados: no hay una aceptación que probar y no se inventa. */
+  termsAcceptedAt: Date | null;
+  dataProcessingAcceptedAt: Date | null;
+  policiesVersion: number | null;
+  /** Pedido histórico traído por importación: no reserva inventario, no se cobra ni vence por falta de pago. */
+  imported?: boolean;
   createdAt: Date;
   paidAt: Date | null;
   /** Referencia del cobro en la pasarela que pagó el pedido; solo existe si se pagó en línea (B13). */

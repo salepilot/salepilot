@@ -19,6 +19,8 @@ export interface ContactStore {
   insert(contact: ContactRecord): Promise<'created' | 'exists'>;
   findById(tenantId: string, id: string): Promise<ContactRecord | null>;
   findByPhone(tenantId: string, phone: string): Promise<ContactRecord | null>;
+  /** Cuáles de estos teléfonos ya son de un contacto (para validar una importación sin consultar uno por uno). */
+  existingPhones(tenantId: string, phones: readonly string[]): Promise<string[]>;
   list(tenantId: string, query: { text?: string; limit: number; cursor?: string }): Promise<ContactPage>;
   update(tenantId: string, id: string, changes: { tags?: string[]; notes?: string | null }): Promise<ContactRecord | null>;
   /** Escribe los totales derivados (recalculados por quien los calcula, nunca incrementados). */

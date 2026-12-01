@@ -177,8 +177,3 @@ export const getCheckoutPaymentMethods = async (deps: CartDeps, host: string, id
   };
 };
 
-/** Aún no se pueden activar extensiones: la lista va vacía (pero una tienda no publicada sigue siendo 404). */
-export const listPublicStoreExtensions = async (deps: CartDeps, host: string): Promise<{ items: [] }> => {
-  await deps.shops.resolve(host);
-  return { items: [] };
-};

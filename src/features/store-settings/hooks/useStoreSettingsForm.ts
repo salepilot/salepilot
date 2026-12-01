@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type BaseSyntheticEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useForm, useWatch, type FieldErrors } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslation } from '@/shared/i18n';
@@ -42,12 +42,15 @@ export const useStoreSettingsForm = (settings: StoreSettings, onInvalidTab: (tab
   const form = useForm<StoreSettingsFormValues>({ resolver: zodResolver(schema), defaultValues: toFormValues(settings) });
   const { reset, resetField, setValue, getValues, control, handleSubmit } = form;
   const lastServerVersion = useRef(settings.version);
+  // Versión de las políticas con la que se llenó el formulario (cambia al recargarlo o al publicar un documento aquí).
+  const formPoliciesVersion = useRef(settings.policiesVersion);
 
   // Tras guardar (o recargar) el formulario parte de lo que dice el servidor. Las políticas guardadas
   // por documento cambian `policiesVersion`, no `version`: ese guardado no debe borrar lo escrito aquí.
   useEffect(() => {
     if (lastServerVersion.current === settings.version) return;
     lastServerVersion.current = settings.version;
+    formPoliciesVersion.current = settings.policiesVersion;
     reset(toFormValues(settings));
   }, [settings, reset]);
 
@@ -80,7 +83,9 @@ export const useStoreSettingsForm = (settings: StoreSettings, onInvalidTab: (tab
     if (!(await form.trigger(key))) return;
     const content = getValues(key);
     try {
-      await savePolicyMutation.mutateAsync({ key, content, policiesVersion: settings.policiesVersion });
+      const published = await savePolicyMutation.mutateAsync({ key, content, policiesVersion: settings.policiesVersion });
+      // Solo avanza si el resto del formulario ya partía de la versión que se acaba de reemplazar.
+      if (formPoliciesVersion.current === settings.policiesVersion) formPoliciesVersion.current = published.policiesVersion;
       resetField(key, { defaultValue: content });
       setSaved(false);
     } catch {
@@ -113,7 +118,7 @@ export const useStoreSettingsForm = (settings: StoreSettings, onInvalidTab: (tab
     try {
       const rut = rutFile ? await uploadRut.mutateAsync(rutFile) : null;
       const withRut = rut ? { ...values, rutFileName: rut.rutFileName, rutFileUrl: rut.rutFileUrl } : values;
-      await save.mutateAsync(toUpdate(withRut, settings.version));
+      await save.mutateAsync(toUpdate(withRut, settings.version, formPoliciesVersion.current));
       setRutFile(null);
       setSaved(true);
     } catch {
@@ -128,9 +133,11 @@ export const useStoreSettingsForm = (settings: StoreSettings, onInvalidTab: (tab
     if (tab) onInvalidTab(tab);
   };
 
-  const submit = handleSubmit(onSubmit, onInvalid);
+  // Se arma al enviar: `onSubmit` lee la versión de las políticas, que no se consulta durante el render.
+  const submit = (event?: BaseSyntheticEvent) => handleSubmit(onSubmit, onInvalid)(event);
 
   const discard = useCallback(() => {
+    formPoliciesVersion.current = settings.policiesVersion;
     reset(toFormValues(settings));
     setRutFile(null);
     setRutInvalid(null);

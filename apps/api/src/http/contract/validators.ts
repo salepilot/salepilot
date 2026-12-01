@@ -41,7 +41,7 @@ const collectExtensionKeywords = (node: unknown, found: Set<string>): void => {
   }
 };
 
-const createAjv = (doc: ContractDocument, coerceTypes: boolean): Ajv2020 => {
+const createAjv = (doc: ContractDocument, coerceTypes: boolean | 'array'): Ajv2020 => {
   const extensions = new Set<string>();
   collectExtensionKeywords(doc.components.schemas, extensions);
 
@@ -88,7 +88,8 @@ export interface ContractValidators {
  */
 export const createContractValidators = (doc: ContractDocument): ContractValidators => {
   const strictBody = createAjv(doc, false);
-  const coercing = createAjv(doc, true);
+  // `array`: en la consulta, un parámetro de lista que llega una sola vez (`?status=confirmed`) es una lista de uno.
+  const coercing = createAjv(doc, 'array');
 
   for (const name of Object.keys(doc.components.schemas)) {
     const reference = { $ref: `${CONTRACT_ID}#/$defs/${name}` };

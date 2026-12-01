@@ -732,6 +732,8 @@ Detalle en `docs/backend/sesiones/B17.md`. **Implementada, sin validar contra el
 
 ## Operaciones del contrato sin implementar (auditoría 2026-12-01)
 
+**Cerrada el 2026-12-01 en la sesión B20** (ver al final). Se conserva como registro.
+
 El contrato tiene 206 operaciones y el API registra 154. Las 52 restantes responden 404; el panel y la tienda ya las usan contra los datos simulados. **No se puede conectar el front completo a la API hasta implementarlas u ocultarlas con banderas.** Orden **PROPUESTA (ajustable)**, por lo que bloquea antes:
 
 | Orden | Grupo | Operaciones | Por qué en este orden |
@@ -745,3 +747,54 @@ El contrato tiene 206 operaciones y el API registra 154. Las 52 restantes respon
 | 7 | CRM (oportunidades) | 3 | Complementario |
 
 También pendiente: aplicar y medir el límite `messages_month`.
+
+## Sesión B20: las 52 operaciones que faltaban (2026-12-01)
+
+Cierra la lista «Operaciones del contrato sin implementar»: el API registra 206 de esas operaciones. Las 18 de `/cp/*` de las fases 6 en adelante del Control Plane siguen fuera. Todo lo marcado como límite o valor es **PROPUESTA (ajustable)**.
+
+### Métricas y onboarding
+- **Métricas.** Se agregan en la base al consultarlas, por día de America/Bogota. Venta cerrada: pagada, contra entrega o parcialmente reembolsada (descontando lo devuelto), sin cancelar ni devolver. Los mensajes caducan a los 90 días: el tiempo de respuesta de un periodo anterior de 90 días queda incompleto.
+- **Onboarding.** Cuatro pasos se deducen de los datos (canal, catálogo, equipo, conversación) y no se pueden desmarcar; los otros dos los marca la persona. El estado de `GET /auth/me` pasa a `in_progress` al guardar el perfil y a `completed` con todos los pasos.
+
+### Políticas y extensiones
+- Cada publicación deja una copia inmutable que se conserva (prueba qué aceptó cada comprador). Publicar un documento no sube la versión general. Vaciar un documento de una tienda publicada la devuelve a borrador.
+- **Contrato (aditivo).** `PUT /store-settings` admite `policiesVersion`: un formulario anterior no puede devolver el texto viejo de un documento ya publicado (409).
+- **Extensiones.** El registro de SalePilot nace vacío: no hay ninguna revisada. Agregar una exige revisar su dominio y la CSP.
+- **Corrección.** Guardar los ajustes sin `rutFileUrl` (campo opcional) ya no responde 422.
+
+### Reservas
+- Un candado por negocio (con vencimiento) serializa los cambios de la agenda: dos personas no toman el mismo cupo.
+- **El cobro en línea de reservas no existe todavía.** Activar `online` o `deposit` responde 422 `payment_not_configured`; ninguna reserva queda en `pending_payment` (arquitectura y ciberseguridad: la pasarela solo cobra pedidos y no habría quién confirme el pago).
+- Agenda inicial: lunes a viernes 9–12 y 14–18, sábado 9–13; antelación 2 horas, ventana 60 días, confirmación automática, cancelar y reprogramar hasta 24 horas antes, lista de espera apagada.
+- Plan: crear y configurar exige `bookings` y los cupos `bookings_month` y `booking.professionals`; leer y cancelar no. La tienda no revela el estado del plan.
+- Abuso: 10 reservas y 10 entradas en lista por IP cada 10 minutos; 5 reservas abiertas y 5 entradas activas por teléfono.
+- Derecho comercial: correo de acuse con servicio, fecha, valor con impuestos, plazo de cancelación y datos del vendedor, sin texto escrito por quien reserva. Avisos solo por correo.
+- La supresión de un contacto (Ley 1581) retira sus datos de reservas y lista de espera.
+
+### Importaciones y exportaciones
+- La validación es en seco; aplicar corre en segundo plano y es repetible. Archivo hasta 5 MB; filas según el plan.
+- El contenido (filas por aplicar, CSV y reporte) vive en la base y se borra a las 24 horas. La descarga usa una dirección firmada de 15 minutos en `/downloads/transfers`; el CSV exportado se borra tras la primera descarga completa. Exportación hasta 50.000 filas.
+- El catálogo importado solo crea productos (los existentes se omiten) y sin impuesto: entra en borrador.
+- Pedidos históricos: sin inventario, cobros, avisos ni vencimiento por falta de pago; sin fechas de aceptación (no se inventa una prueba de consentimiento). Los números `PED-n` están reservados.
+- Queda registrado quién exportó y quién declaró la autorización de datos.
+
+### Asesor de la tienda
+- Usa el mismo bot, catálogo, cupo y guardas de los demás canales; responde en la misma petición. Las conversaciones entran a la bandeja como «Visitante de la tienda», sin contacto ni teléfono.
+- Continuar una conversación exige la cookie `httpOnly` que se entrega al abrirla; el flujo en vivo usa `X-Conversation-Token`.
+- Límites: 30 mensajes por IP cada 10 minutos, 15 por conversación por minuto, 10 conversaciones nuevas por IP por hora y 1.000 por negocio al día; 1.000 caracteres por mensaje.
+
+### Pipeline (CRM)
+- La oportunidad se calcula al leerla con la conversación, sus pedidos y sus cobros; solo se guarda la marca de «perdida». Reemplaza la idea de crearla al nacer la conversación (menos datos duplicados). La intención sale de palabras clave.
+- Una página filtrada revisa como máximo 300 conversaciones y entrega cursor para seguir.
+
+### Antes de desplegar
+- Programar en el cron `bookings-expire-offers` (cada 5 minutos) y `data-transfer-resume` (cada 10 minutos).
+- Definir `API_PUBLIC_URL`: las descargas se arman con ella.
+- Los correos de reservas comparten el cupo de Resend.
+
+### Pendiente
+- Cobro en línea y depósito de reservas; avisos de reservas por WhatsApp.
+- Contexto de producto y carrito en el asesor; el front aún no consume su flujo en vivo ni conserva la conversación tras recargar sin la cookie.
+- Registro de extensiones revisadas.
+
+Detalle y verificación en `docs/backend/sesiones/B20.md`.

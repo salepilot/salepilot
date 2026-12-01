@@ -101,7 +101,7 @@ export const toFormValues = (settings: StoreSettings): StoreSettingsFormValues =
   legalReviewedDate: settings.legalReviewedDate ?? '',
 });
 
-export const toUpdate = (values: StoreSettingsFormValues, version: number): StoreSettingsUpdate => {
+export const toUpdate = (values: StoreSettingsFormValues, version: number, policiesVersion?: number): StoreSettingsUpdate => {
   const legalData: StoreSettingsUpdate['legalData'] = {
     companyName: values.companyName,
     nit: values.nit,
@@ -114,6 +114,8 @@ export const toUpdate = (values: StoreSettingsFormValues, version: number): Stor
   };
   return {
     version,
+    // Con ella, el servidor rechaza devolver el texto anterior de un documento que otra persona ya publicó.
+    ...(policiesVersion !== undefined ? { policiesVersion } : {}),
     legalData,
     policies: {
       terms: values.terms,

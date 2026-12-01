@@ -8,6 +8,8 @@ export interface ContactDeps {
   contacts: ContactStore;
   orders: OrderAnonymizer;
   conversations: ConversationAnonymizer;
+  /** Reservas y lista de espera guardan copias de los datos del contacto. */
+  bookings: OrderAnonymizer;
   gate: WriteGate;
   clock: Clock;
 }
@@ -61,6 +63,19 @@ const newRecord = (tenantId: string, input: FindOrCreateInput, now: Date): Conta
   erasedAt: null,
 });
 
+/**
+ * Contacto de una importación ya validada. `false` si el teléfono ya existía: repetir la importación no duplica ni cambia
+ * nada. Quién declaró la autorización queda en el trabajo de importación.
+ */
+export const importContact = async (
+  deps: Pick<ContactDeps, 'contacts' | 'clock'>,
+  tenantId: string,
+  input: FindOrCreateInput & { tags: string[]; notes: string | null },
+): Promise<boolean> => {
+  const record = { ...newRecord(tenantId, input, deps.clock.now()), tags: input.tags, notes: input.notes };
+  return (await deps.contacts.insert(record)) === 'created';
+};
+
 export const createContact = async (
   deps: ContactDeps,
   tenantId: string,
@@ -105,6 +120,7 @@ export const eraseContactData = async (deps: ContactDeps, tenantId: string, id: 
   // El contacto se marca al final: si algo falla a mitad de camino, repetir la solicitud completa lo que faltó.
   await deps.orders.anonymizeContact(tenantId, id);
   await deps.conversations.anonymizeContact(tenantId, id);
+  await deps.bookings.anonymizeContact(tenantId, id);
   if (!(await deps.contacts.erase(tenantId, id, deps.clock.now()))) throw notFound();
 };
 

@@ -10044,6 +10044,11 @@ components:
       type: object
       required: [version, legalData, policies, pqrChannelUrl, termsUrl, privacyUrl, assistantEnabled, legalReviewedDate]
       properties:
+        policiesVersion:
+          type: integer
+          description: |
+            Opcional (2026-12-01). Versión de las políticas con la que se llenó el formulario. Si llega y el guardado
+            cambia un documento que otra persona ya publicó, el servidor responde 409 `version_conflict`.
         appearance:
           $ref: '#/components/schemas/StoreAppearance'
         version:

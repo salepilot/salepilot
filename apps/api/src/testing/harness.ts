@@ -171,6 +171,8 @@ export interface Harness {
   setBotResponder(available: boolean): void;
   /** El turno del bot corre cuando la prueba lo pide: espera a que terminen los turnos pendientes (respuesta o traspaso). */
   flushBot(): Promise<void>;
+  /** Importaciones y exportaciones corren cuando la prueba lo pide. */
+  flushTransfers(): Promise<void>;
   /** Fija los tokens de IA gastados este mes por el negocio (para probar el cupo `ai_tokens`). */
   setAiUsage(tenantId: string, tokens: number): Promise<void>;
   /** Conecta un canal de punta a punta como lo haría el navegador: crea la sesión, autoriza en Meta y vuelve al callback. */
@@ -266,7 +268,7 @@ export interface HarnessOptions {
 }
 
 export interface SentMail {
-  kind: 'login' | 'signup' | 'reset' | 'invitation' | 'order-receipt';
+  kind: 'login' | 'signup' | 'reset' | 'invitation' | 'order-receipt' | 'store-notice';
   to: string;
   subject?: string;
   text?: string;
@@ -464,6 +466,7 @@ export const startHarness = async (options: HarnessOptions = {}): Promise<Harnes
 
   let botResponderOn = false;
   const botQueue: Array<() => Promise<void>> = [];
+  const transferQueue: Array<() => Promise<void>> = [];
   const events = createEventBus();
   const mails: SentMail[] = [];
   const pending: Array<Promise<void>> = [];
@@ -484,6 +487,9 @@ export const startHarness = async (options: HarnessOptions = {}): Promise<Harnes
     botScheduler: (run) => {
       botQueue.push(run);
     },
+    transferScheduler: (run) => {
+      transferQueue.push(run);
+    },
     background: (task) => {
       pending.push(task.catch(() => undefined));
     },
@@ -493,6 +499,7 @@ export const startHarness = async (options: HarnessOptions = {}): Promise<Harnes
       sendPasswordReset: async ({ to, code, resetUrl }) => void mails.push({ kind: 'reset', to, code, resetUrl }),
       sendTeamInvitation: async ({ to, acceptUrl, role }) => void mails.push({ kind: 'invitation', to, acceptUrl, role }),
       sendOrderReceipt: async ({ to, subject, text }) => void mails.push({ kind: 'order-receipt', to, subject, text }),
+      sendStoreNotice: async ({ to, subject, text }) => void mails.push({ kind: 'store-notice', to, subject, text }),
     },
   });
   await app.ready();
@@ -526,6 +533,11 @@ export const startHarness = async (options: HarnessOptions = {}): Promise<Harnes
     flushBot: async () => {
       while (botQueue.length > 0) {
         await Promise.all(botQueue.splice(0).map((run) => run()));
+      }
+    },
+    flushTransfers: async () => {
+      while (transferQueue.length > 0) {
+        await Promise.all(transferQueue.splice(0).map((run) => run()));
       }
     },
     setAiUsage: async (tenantId, tokens) => {

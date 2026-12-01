@@ -33,6 +33,8 @@ export interface ProductStore {
   /** `slug_taken` o `sku_taken` (con el SKU en conflicto) si un índice único lo impide. */
   insert(record: ProductRecord): Promise<'created' | 'slug_taken' | { skuTaken: string | null }>;
   find(tenantId: string, id: string): Promise<ProductRecord | null>;
+  /** Cuáles de estos slugs o ids ya son de un producto (para validar una importación). */
+  findExisting(tenantId: string, query: { slugs: readonly string[]; ids: readonly string[] }): Promise<Array<{ id: string; slug: string }>>;
   /**
    * Reemplaza el contenido del producto sin pisar el inventario: las variantes de `stock.keep` conservan la cantidad
    * guardada (las ventas ocurridas mientras se editaba) y las de `stock.expect` solo cambian si la cantidad sigue siendo

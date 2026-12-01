@@ -14,6 +14,8 @@ import {
   uploadAppearanceImage,
   uploadRut,
 } from '../application/appearanceUseCases.js';
+import { listExtensions, listPublicExtensions, setExtension } from '../application/extensionUseCases.js';
+import { listPolicyVersions, restorePolicyVersion, updatePolicy, updatePolicyLinks } from '../application/policyUseCases.js';
 import {
   getStoreConfig,
   getStoreProductById,
@@ -48,6 +50,10 @@ const suggestionsQuery = z.object({ q: z.string() });
 const versionParams = z.object({ versionId: z.string().min(1).max(200) });
 const IMAGE_KINDS = ['logo', 'hero', 'story', 'partner', 'banner'] as const;
 const imageKind = z.enum(IMAGE_KINDS);
+const policyParams = z.object({
+  key: z.enum(['terms', 'privacy', 'shipping', 'returns', 'warranty', 'rightOfWithdrawal', 'paymentReversal', 'pqr']),
+});
+const extensionParams = z.object({ extensionId: z.string().min(1).max(200) });
 
 const isTooLarge = (error: unknown): boolean =>
   typeof error === 'object' && error !== null && Reflect.get(error, 'code') === 'FST_REQ_FILE_TOO_LARGE';
@@ -91,7 +97,8 @@ export const createStoreRoutes =
           avatarUrl: input.assistantAvatarUrl ?? null,
         },
         legalReviewedDate: input.legalReviewedDate,
-      });
+        ...(input.policiesVersion !== undefined ? { policiesVersion: input.policiesVersion } : {}),
+      }, request.auth.userId);
       return body;
     });
 
@@ -229,7 +236,46 @@ export const createStoreRoutes =
       return body;
     });
 
+    // ---- Políticas y extensiones ----
+    kit.define(app, 'updateStorePolicy', async (request) => {
+      const { key } = policyParams.parse(request.params);
+      const body: JsonResponse<'updateStorePolicy', 200> = await updatePolicy(deps, actorOf(request.auth), key, request.body);
+      return body;
+    });
+
+    kit.define(app, 'updateStorePolicyLinks', async (request) => {
+      const body: JsonResponse<'updateStorePolicyLinks', 200> = await updatePolicyLinks(deps, actorOf(request.auth).tenantId, request.body);
+      return body;
+    });
+
+    kit.define(app, 'listStorePolicyVersions', async (request) => {
+      const body: JsonResponse<'listStorePolicyVersions', 200> = await listPolicyVersions(deps, actorOf(request.auth).tenantId);
+      return body;
+    });
+
+    kit.define(app, 'restoreStorePolicyVersion', async (request) => {
+      const { versionId } = versionParams.parse(request.params);
+      const body: JsonResponse<'restoreStorePolicyVersion', 200> = await restorePolicyVersion(deps, actorOf(request.auth), versionId, request.body);
+      return body;
+    });
+
+    kit.define(app, 'listStoreExtensions', async (request) => {
+      const body: JsonResponse<'listStoreExtensions', 200> = await listExtensions(deps, actorOf(request.auth).tenantId);
+      return body;
+    });
+
+    kit.define(app, 'updateStoreExtension', async (request) => {
+      const { extensionId } = extensionParams.parse(request.params);
+      const body: JsonResponse<'updateStoreExtension', 200> = await setExtension(deps, actorOf(request.auth).tenantId, extensionId, request.body.enabled);
+      return body;
+    });
+
     // ---- Tienda pública ----
+    kit.define(app, 'listPublicStoreExtensions', async (request) => {
+      const body: JsonResponse<'listPublicStoreExtensions', 200> = await listPublicExtensions(deps, request.host);
+      return body;
+    });
+
     kit.define(app, 'getStoreConfig', async (request) => {
       const body: JsonResponse<'getStoreConfig', 200> = await getStoreConfig(deps, request.host);
       return body;
