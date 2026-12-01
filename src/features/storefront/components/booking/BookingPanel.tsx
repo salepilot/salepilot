@@ -207,7 +207,7 @@ export const BookingPanel: React.FC<BookingPanelProps> = ({ productId, productSl
           </div>
         )}
 
-        <fieldset className="space-y-2">
+        <fieldset className="min-w-0 space-y-2">
           <legend className="mb-2 text-sm font-semibold text-[var(--color-text)]">{t('storefront.booking.stepDate')}</legend>
           {availability.error ? (
             <ErrorState title={t('storefront.booking.slotsError')} error={availability.error} onRetry={() => void availability.refetch()} />
@@ -265,9 +265,10 @@ export const BookingPanel: React.FC<BookingPanelProps> = ({ productId, productSl
         </fieldset>
 
         {info.allowsRecurrence && !isWaitlist && (
-          <fieldset className="space-y-3">
+          <fieldset className="min-w-0 space-y-3">
             <legend className="mb-2 text-sm font-semibold text-[var(--color-text)]">{t('storefront.booking.repeat')}</legend>
             <SegmentedControl
+              fill
               label={t('storefront.booking.repeat')}
               options={repeatOptions}
               value={repeat}

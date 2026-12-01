@@ -8,7 +8,7 @@ import { useDraftAutosave, useDraftHistory } from '@/shared/hooks';
 import { useSession } from '@/shared/session';
 import { useFeature } from '@/shared/entitlements';
 import { panelPath } from '@/shared/navigation';
-import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
+import { useRouteFocusAndTitle } from '@/shared/hooks/useRouteFocusAndTitle';
 import {
   Badge,
   Button,

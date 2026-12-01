@@ -28,7 +28,8 @@ export const PolicyHistorySection: React.FC<PolicyHistorySectionProps> = ({ curr
   const { t } = useTranslation();
   const { openId, toggle } = useSingleOpen<'history'>(null);
   const isOpen = openId === 'history';
-  const { data: versions = [], isLoading, error } = usePolicyVersions(isOpen);
+  const { data, isLoading, error } = usePolicyVersions(isOpen);
+  const versions = data ?? [];
   const restore = useRestorePolicyVersion();
 
   const restoreVersion = (versionId: string) => {
@@ -40,10 +41,13 @@ export const PolicyHistorySection: React.FC<PolicyHistorySectionProps> = ({ curr
     <SettingsDisclosure
       headingLevel={2}
       title={t('storeSettings.form.policyHistoryTitle')}
+      // Cerrada, la lista aún no se pidió: no se afirma «0 versiones» (el contador solo sale con datos reales).
       summary={
         isLoading
           ? t('storeSettings.form.policyHistoryLoading')
-          : t('storeSettings.form.policyHistorySummary', { count: versions.length })
+          : data
+            ? t(versions.length === 1 ? 'storeSettings.form.policyHistorySummary_one' : 'storeSettings.form.policyHistorySummary_other', { count: versions.length })
+            : undefined
       }
       isOpen={isOpen}
       onToggle={() => toggle('history')}

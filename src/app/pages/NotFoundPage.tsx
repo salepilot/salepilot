@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { panelPath, useBackNavigation } from '@/shared/navigation';
 import { Button, Card, Icon, LinkButton } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
-import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
+import { useRouteFocusAndTitle } from '@/shared/hooks/useRouteFocusAndTitle';
 
 export const NotFoundPage = () => {
   const { t } = useTranslation();

@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/mocks/db';
+import { enableOnlineBookingPayments } from './onlineBookingFixtures';
 import { Bookings, BookingDetail, BookingNew } from '@/features/bookings';
 import { dateKeyOf, startOfWeekKey } from '@/shared/commerce/bookingTime';
 import { BookingEventNotice, WaitlistEventNotice } from '@/features/conversations/components/BookingEventNotice';
@@ -103,6 +104,7 @@ describe('Panel: detalle de la reserva', () => {
   });
 
   it('muestra cliente, cita, cobro y origen', async () => {
+    enableOnlineBookingPayments();
     renderAgenda(`/bookings/${SEED_ID}`);
     expect(await screen.findByRole('heading', { level: 1, name: /reserva res-000001/i }, SLOW)).toBeInTheDocument();
     expect(screen.getByText('Taller de manualidades para niños')).toBeInTheDocument();

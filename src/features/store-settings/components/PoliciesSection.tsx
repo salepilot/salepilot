@@ -59,7 +59,7 @@ const PolicyRow: React.FC<PolicyRowProps> = ({ document, status, publicHref, onO
         <button
           type="button"
           onClick={onOpen}
-          className="min-w-0 flex-1 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+          className="min-h-11 min-w-0 flex-1 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
         >
           <span className="block text-sm font-bold text-[var(--color-text)]">{t(document.labelKey)}</span>
           <span className="mt-0.5 block text-xs text-[var(--color-text-muted)]">{t(document.descriptionKey)}</span>
@@ -172,7 +172,7 @@ export const PoliciesSection: React.FC<PoliciesSectionProps> = ({ state, setting
               <button
                 type="button"
                 onClick={() => open(POLICY_LINKS_ID)}
-                className="min-w-0 flex-1 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                className="min-h-11 min-w-0 flex-1 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
               >
                 <span className="block text-sm font-bold text-[var(--color-text)]">
                   {t('storeSettings.policies.linksEntryTitle')}

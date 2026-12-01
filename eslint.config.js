@@ -40,6 +40,10 @@ export default typescriptEslint.config(
     },
     rules: {
       ...reactHooks.configs.recommended.rules,
+      // Accesibilidad estática (WCAG 2.2 AA): el conjunto recomendado de jsx-a11y en todo el código de src.
+      ...jsxA11y.flatConfigs.recommended.rules,
+      // `list-style: none` quita la semántica de lista en Safari/VoiceOver: en esas listas el rol explícito es intencional.
+      'jsx-a11y/no-redundant-roles': ['error', { ul: ['list'], ol: ['list'] }],
       // Point 3: Feature boundaries
       'boundaries/element-types': [
         'error',
@@ -50,9 +54,10 @@ export default typescriptEslint.config(
             {
               from: 'feature',
               disallow: [
-                ['feature', { featureName: '!${file.featureName}' }]
+                ['feature', { featureName: '!${file.featureName}' }],
+                'app',
               ],
-              message: 'Cross-feature imports are not allowed. Use shared/ instead.',
+              message: 'Una feature no importa de otra feature ni de app. Usa shared/.',
             },
             {
               from: 'shared',
@@ -99,7 +104,7 @@ export default typescriptEslint.config(
   },
   {
     // Archivos que solo contienen identificadores (rutas, claves de caché, constantes), nunca texto visible.
-    files: ['src/app/router/paths.ts', 'src/**/queryKeys.ts', 'src/**/*.constants.ts', 'src/**/*.styles.ts'],
+    files: ['src/app/router/paths.ts', 'src/shared/config/securityHeaders.ts', 'src/**/queryKeys.ts', 'src/**/*.constants.ts', 'src/**/*.styles.ts'],
     rules: {
       'i18next/no-literal-string': 'off',
     },

@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 import { HelpPage } from '@/app/pages/Help';
 import { ForbiddenPage } from '@/app/pages/ForbiddenPage';
 import { NotFoundPage } from '@/app/pages/NotFoundPage';
-import { ErrorBoundary } from '@/app/errors/ErrorBoundary';
+import { ErrorBoundary } from '@/shared/errors/ErrorBoundary';
 import { TagListField } from '@/features/bot/components/TagListField';
 import { db } from '@/mocks/db';
 import { renderBotEditor, seedBotConfig, stubViewport } from './botEditorHarness';

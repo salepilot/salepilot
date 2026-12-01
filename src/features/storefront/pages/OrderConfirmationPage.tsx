@@ -7,7 +7,7 @@ import { OrderSummary } from '@/shared/ui/commerce/organisms/OrderSummary';
 import { ErrorState, Skeleton, TextLink } from '@/shared/ui';
 import { api, ApiError, type components } from '@/shared/api';
 import { useStoreConfig } from '@/shared/commerce';
-import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
+import { useRouteFocusAndTitle } from '@/shared/hooks/useRouteFocusAndTitle';
 import { useTranslation } from '@/shared/i18n';
 import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
 import { orderKeys } from '../hooks/queryKeys';

@@ -17,6 +17,7 @@ const RESOLVING_TAB: Partial<Record<ReadinessKey, string>> = {
   legal_review: STORE_TABS.legal,
   policies: STORE_TABS.policies,
   payment_method: STORE_TABS.payments,
+  delivery_method: STORE_TABS.purchase,
 };
 
 export const getReadinessHref = (key: ReadinessKey): string | undefined => {

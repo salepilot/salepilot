@@ -169,10 +169,8 @@ const requestRefresh = async (): Promise<string | null> => {
   try {
     const response = await apiFetch(`${getBaseUrl()}/auth/refresh`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        [CSRF_HEADER_NAME]: CSRF_HEADER_VALUE,
-      },
+      // Sin cuerpo no hay `Content-Type`: el API rechaza con 400 un JSON vacío y la sesión nunca se renovaría.
+      headers: { [CSRF_HEADER_NAME]: CSRF_HEADER_VALUE },
       credentials: 'include',
     });
     // La sesión se cerró mientras se esperaba: la respuesta ya no se adopta.

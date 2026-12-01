@@ -99,7 +99,7 @@ export const StoreHeader: React.FC<StoreHeaderProps> = ({
             {shippingPolicyHref && (
               <Link
                 to={shippingPolicyHref}
-                className="shrink-0 rounded-sm font-semibold underline underline-offset-2 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-color-contrast)]"
+                className="inline-flex min-h-11 shrink-0 items-center rounded-sm font-semibold underline underline-offset-2 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-color-contrast)]"
               >
                 {t('storefront.header.shippingPolicyLink')}
               </Link>
@@ -114,7 +114,7 @@ export const StoreHeader: React.FC<StoreHeaderProps> = ({
           <button
             type="button"
             onClick={onHome}
-            className="order-1 flex min-w-0 shrink-0 items-center gap-3 rounded-lg p-1 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-color)]"
+            className="order-1 flex min-h-11 min-w-0 shrink-0 items-center gap-3 rounded-lg p-1 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-color)]"
           >
             <StoreLogo businessName={businessName} fallbackLabel={logoFallbackLabel} image={logo} />
           </button>

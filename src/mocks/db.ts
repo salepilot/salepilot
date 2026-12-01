@@ -42,8 +42,11 @@ export interface StoreExtensionRecord {
   enabled: boolean;
 }
 
-/** Dos extensiones de ejemplo; los dominios son de muestra y no existen. */
-const createStoreExtensions = (): StoreExtensionRecord[] => [
+/**
+ * Dos extensiones de ejemplo para las pruebas; los dominios son de muestra y no existen. El registro de SalePilot nace
+ * vacío (ninguna está revisada), así que la base simulada no las trae: la lista empieza sin extensiones, como el API.
+ */
+export const createSampleStoreExtensions = (): StoreExtensionRecord[] => [
   {
     id: 'ext_loyalty',
     name: 'Programa de puntos',
@@ -62,6 +65,12 @@ const createStoreExtensions = (): StoreExtensionRecord[] => [
     height: 320,
     enabled: false,
   },
+];
+
+/** Entrega de la tienda de ejemplo: dos opciones activas con costo y plazo escritos por el negocio. */
+const createDeliveryOptions = (): components['schemas']['StoreDeliveryOption'][] => [
+  { id: 'del_standard', name: 'Envío nacional por transportadora', costCop: 12000, estimatedDays: '3 a 5 días hábiles', isEnabled: true },
+  { id: 'del_express', name: 'Envío express (solo Medellín)', costCop: 18000, estimatedDays: 'Mismo día si pagas antes de las 2:00 p. m.', isEnabled: true },
 ];
 
 export interface StoreAppearanceSnapshot {
@@ -116,11 +125,13 @@ class MockDatabase {
   storeAppearanceVersions: StoreAppearanceSnapshot[] = [];
   /** Reglas de compra que define el propietario (sin valor por defecto: null = sin regla). */
   /** Extensiones instaladas por SalePilot en la tienda (el propietario solo las activa o apaga). */
-  storeExtensions: StoreExtensionRecord[] = createStoreExtensions();
+  storeExtensions: StoreExtensionRecord[] = [];
   /** Recorrido de ayuda del editor de apariencia: preferencia de la persona (el servidor es la fuente). */
   appearanceTourCompleted = false;
   botTourCompleted = false;
   storePurchaseRules: components['schemas']['StorePurchaseRules'] = { freeShippingFromCop: null, minimumOrderCop: null };
+  /** Opciones de entrega que define el negocio (`/store-settings/delivery-options`); la tienda ofrece las activas. */
+  storeDeliveryOptions: components['schemas']['StoreDeliveryOption'][] = createDeliveryOptions();
   /** Biblioteca de medios de la tienda (imágenes ya subidas). */
   storeMedia = [...storeMediaFixture];
   storePayments: StorePaymentsState = createStorePaymentsFixture();
@@ -172,7 +183,8 @@ class MockDatabase {
     this.storePolicyVersions = createStorePolicyVersionsFixture(this.storeSettings.policies);
     this.storeAppearanceVersions = [];
     this.storePurchaseRules = { freeShippingFromCop: null, minimumOrderCop: null };
-    this.storeExtensions = createStoreExtensions();
+    this.storeDeliveryOptions = createDeliveryOptions();
+    this.storeExtensions = [];
     this.appearanceTourCompleted = false;
     this.botTourCompleted = false;
     this.storeMedia = [...storeMediaFixture];

@@ -7,5 +7,10 @@ export const ASSISTANT_STREAM = {
   requestedWith: 'salepilot',
   defaultErrorCode: 'assistant_error',
   conversationHeader: 'x-conversation-id',
+  /** Valor opaco que prueba la sesión de la conversación; se guarda solo en memoria (la cookie `httpOnly` va aparte). */
+  conversationTokenHeader: 'x-conversation-token',
+  eventsMethod: 'GET',
+  eventsAccept: 'text/event-stream',
+  eventsPath: (conversationId: string): string => `/store/assistant/conversations/${encodeURIComponent(conversationId)}/events`,
   requestIdHeader: 'x-request-id',
 } as const;

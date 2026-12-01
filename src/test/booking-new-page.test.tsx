@@ -6,6 +6,7 @@ import { Route, Routes, useLocation } from 'react-router-dom';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
 import { db } from '@/mocks/db';
+import { enableOnlineBookingPayments } from './onlineBookingFixtures';
 import { apiClient } from '@/shared/api';
 import { BookingNew } from '@/features/bookings';
 import { TestDataRouter } from './TestDataRouter';
@@ -119,8 +120,11 @@ describe('Agenda: crear una reserva a mano', { timeout: 40_000 }, () => {
     });
 
     it('shows duration, payment mode and total, and warns that payment stays pending for online payment', async () => {
+      enableOnlineBookingPayments();
+      const response = await apiClient.GET('/bookings/services', { params: { query: { isEnabled: true } } });
+      const online = (response.data?.items ?? []).find((service) => service.paymentMode === 'online');
       renderNew();
-      await choose(serviceWhere((service) => service.paymentMode === 'online'));
+      await choose(online as unknown as ServiceView);
 
       expect(await screen.findByText(/total estimado/i)).toBeInTheDocument();
       expect(screen.getByText(/duración/i)).toBeInTheDocument();

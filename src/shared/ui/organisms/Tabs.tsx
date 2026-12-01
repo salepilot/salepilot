@@ -154,6 +154,7 @@ export const Tabs: React.FC<TabsProps> = ({
 
   return (
     <div className={`w-full ${className}`}>
+      {/* eslint-disable-next-line jsx-a11y/interactive-supports-focus -- el foco lo llevan las pestañas (tabindex móvil); la lista solo recibe las flechas que suben de ellas */}
       <div
         role="tablist"
         aria-label={ariaLabel ?? t('ui.tabs')}

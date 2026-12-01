@@ -84,6 +84,7 @@ const CollapsedStatus: React.FC<CollapsedStatusProps> = ({ icon, fullText, dot, 
         </Tooltip>
       ) : (
         <Tooltip content={fullText} position="right">
+          {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- el menú está contraído: recibir el foco muestra el texto completo en el tooltip (WCAG 1.4.13) */}
           <div role="status" tabIndex={0} className={COLLAPSED_CLASS}>
             {content}
           </div>

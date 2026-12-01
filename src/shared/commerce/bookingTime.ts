@@ -51,7 +51,9 @@ export const minutesOfDay = (iso: string): number => {
 /** Etiqueta localizada de una hora del día (0 a 23), sin conversión por zona horaria. */
 export const formatHour = (hour: number): string => HOUR_FORMAT.format(new Date(Date.UTC(2000, 0, 1, hour)));
 /** «martes, 3 de noviembre, 3:00 p. m.» */
-export const formatWhen = (iso: string): string => LONG_FORMAT.format(new Date(iso));
+/** Solo la primera letra en mayúscula: `capitalize` de CSS escribía «De» y «A. M.» en cada palabra. */
+const sentenceCase = (text: string): string => `${text.charAt(0).toLocaleUpperCase(LOCALE)}${text.slice(1)}`;
+export const formatWhen = (iso: string): string => sentenceCase(LONG_FORMAT.format(new Date(iso)));
 export const formatDayLong = (key: string): string => DAY_LONG_FORMAT.format(atNoon(key));
 export const formatWeekday = (key: string): string => DAY_SHORT_FORMAT.format(atNoon(key));
 export const formatDayNumber = (key: string): string => DAY_NUMBER_FORMAT.format(atNoon(key));

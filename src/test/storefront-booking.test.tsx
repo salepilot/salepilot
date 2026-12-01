@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { components } from '@/shared/api';
 import { db } from '@/mocks/db';
+import { enableOnlineBookingPayments } from './onlineBookingFixtures';
 import { ProductDetailPage } from '@/features/storefront/pages/ProductDetailPage';
 import { BookingPage } from '@/features/storefront/pages/BookingPage';
 import { WaitlistPage } from '@/features/storefront/pages/WaitlistPage';
@@ -262,6 +263,7 @@ describe('Tienda: página de la reserva', () => {
   });
 
   it('con pago pendiente se consulta sola hasta que el servidor confirma el pago', async () => {
+    enableOnlineBookingPayments();
     db.bookings.autoPayAfterMs = null;
     const { booking, token } = await seedBooking('taller-manualidades-ninos');
     expect(booking.status).toBe('pending_payment');

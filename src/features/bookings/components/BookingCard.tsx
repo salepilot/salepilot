@@ -38,7 +38,7 @@ export const BookingCard: React.FC<BookingCardProps> = ({ booking, onSelect }) =
         <BookingStatusBadge status={booking.status} />
       </div>
 
-      <p className="flex items-center gap-2 text-sm capitalize text-[var(--color-text)]">
+      <p className="flex items-center gap-2 text-sm text-[var(--color-text)]">
         <Icon name="CalendarClock" size={16} className="shrink-0 text-[var(--color-primary)]" />
         <span>{formatWhen(booking.startsAt)}</span>
       </p>

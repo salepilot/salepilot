@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import type { CatalogCategory, CatalogCollection, CatalogProduct, CatalogProductInput } from '@/shared/api';
 import { createCatalogProductInputSchema } from '@/shared/commerce';
 import { isMockingEnabled } from '@/shared/config/env';
-import { ApiError, withRequestId } from '@/shared/api';
+import { ApiError, serverErrorKey, withRequestId } from '@/shared/api';
 import { CATALOG_PRODUCT_STATUS } from '../api/catalog.constants';
 import {
   emptyVariant,
@@ -87,8 +87,8 @@ export const CatalogProductForm = ({
 
   const describeSaveError = (error: unknown): string => {
     if (error instanceof ApiError && error.code === 'invalid_file') return withRequestId(t('catalog.imageInvalid'), error, t('catalog.requestId'));
-    if (error instanceof ApiError) return withRequestId(error.message, error, t('catalog.requestId'));
-    return t('catalog.saveFailed');
+    const key = serverErrorKey(error);
+    return withRequestId(key ? t(key) : t('catalog.saveFailed'), error, t('catalog.requestId'));
   };
 
   const submit = handleSubmit(async (values) => {

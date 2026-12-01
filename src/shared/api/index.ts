@@ -8,4 +8,5 @@ export * from './queryClient';
 export * from './QueryProvider';
 export * from './errors';
 export * from './assistantStream';
+export * from './serverErrors';
 export * from './idempotency';

@@ -15,7 +15,7 @@ import { BusinessSwitcher, useAuth } from '@/features/auth';
 import { SetupGuideMenuLink } from '@/features/onboarding';
 import { useApp } from '@/app/providers/AppContext';
 import { useMaintenance } from '@/app/providers';
-import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
+import { useRouteFocusAndTitle } from '@/shared/hooks/useRouteFocusAndTitle';
 import { formatDateTime } from '@/shared/i18n/formatters';
 import { RealtimeStatusBanner, useRealtime } from '@/shared/realtime';
 import { InternalPageSkeleton } from '@/app/components/PageSkeletons';

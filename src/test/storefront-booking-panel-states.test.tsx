@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { delay, http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import { server } from '@/mocks/server';
+import { enableOnlineBookingPayments } from './onlineBookingFixtures';
 import { ProductDetailPage } from '@/features/storefront/pages/ProductDetailPage';
 
 const SLOW = { timeout: 12000 };
@@ -90,6 +91,7 @@ describe('Panel de reserva de la tienda: opciones, errores y avisos', { timeout:
   });
 
   it('el botón de enviar dice si se paga todo o solo el depósito', async () => {
+    enableOnlineBookingPayments();
     const online = renderAt('/p/taller-manualidades-ninos');
     expect(await screen.findByRole('button', { name: /^reservar y pagar$/i }, SLOW)).toBeInTheDocument();
     online.unmount();

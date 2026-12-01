@@ -17,7 +17,7 @@ import {
 import { panelPath } from '@/shared/navigation';
 import { safeExternalUrl } from '@/shared/commerce/policies';
 import { useTranslation } from '@/shared/i18n';
-import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
+import { useRouteFocusAndTitle } from '@/shared/hooks/useRouteFocusAndTitle';
 import { usePublishAppearance, useStoreSettings, type StoreSettings } from '../api/useStoreSettings';
 import { AppearancePreview } from '../components/appearance/AppearancePreview';
 import {

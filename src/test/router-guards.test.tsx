@@ -6,7 +6,7 @@ import { isValidElement, Suspense, useState, type ReactNode } from 'react';
 import { fireEvent, render, screen, cleanup, waitFor } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, matchRoutes, Navigate } from 'react-router-dom';
 import { GuestOnly, RequireAuth, RequireRole } from '@/app/router';
-import { ErrorBoundary } from '@/app/errors';
+import { ErrorBoundary } from '@/shared/errors';
 import { panelRoutes, PanelEntryRoute, PanelNotFound, RegisterRoute } from '@/app/App';
 import { AppLayout, AuthLayout } from '@/app/layouts';
 import * as authModule from '@/features/auth';

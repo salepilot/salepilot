@@ -3,7 +3,7 @@ import { storePath, useBackNavigation } from '@/shared/navigation';
 import { useParams } from 'react-router-dom';
 import { useCategories } from '@/shared/commerce';
 import { Button, Icon } from '@/shared/ui';
-import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
+import { useRouteFocusAndTitle } from '@/shared/hooks/useRouteFocusAndTitle';
 import { ResultStates } from '@/shared/ui/commerce/organisms/ResultStates';
 import { Breadcrumbs } from '@/shared/ui/commerce/molecules/Breadcrumbs';
 import { CatalogListingLayout } from '@/shared/ui/commerce/templates/CatalogListingLayout';

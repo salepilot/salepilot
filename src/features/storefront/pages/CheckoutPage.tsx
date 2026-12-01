@@ -10,7 +10,7 @@ import { useCart, useStoreConfig } from '@/shared/commerce';
 import { ApiError } from '@/shared/api';
 import { CONSUMER_AUTHORITY_URL, policyPath, safeExternalUrl } from '@/shared/commerce/policies';
 import { useTranslation } from '@/shared/i18n';
-import { useRouteFocusAndTitle } from '@/app/hooks/useRouteFocusAndTitle';
+import { useRouteFocusAndTitle } from '@/shared/hooks/useRouteFocusAndTitle';
 import { formatCurrencyCOP } from '@/shared/i18n/formatters';
 import type { TranslationKey } from '@/shared/i18n/types';
 import { useCheckout } from '../hooks/useCheckout';

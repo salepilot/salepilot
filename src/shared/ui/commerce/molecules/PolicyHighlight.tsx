@@ -4,7 +4,7 @@ import { Card } from '../../atoms/Card';
 import { Icon } from '../../atoms/Icon';
 
 const POLICY_LINK_CLASS =
-  'inline-flex items-center gap-1 rounded-sm text-xs font-semibold text-[var(--color-primary)] no-underline hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]';
+  'inline-flex min-h-11 items-center gap-1 rounded-sm text-xs font-semibold text-[var(--color-primary)] no-underline hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]';
 
 interface PolicyHighlightProps {
   icon: React.ReactNode;

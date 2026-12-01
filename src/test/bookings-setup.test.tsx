@@ -4,6 +4,7 @@ import { Route, Routes } from 'react-router-dom';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/mocks/db';
+import { enableOnlineBookingPayments } from './onlineBookingFixtures';
 import { server } from '@/mocks/server';
 import { Bookings } from '@/features/bookings';
 import { validateClosures, validateWeeklyHours } from '@/features/bookings/model/agendaForms';
@@ -191,19 +192,26 @@ describe('Agenda: servicios reservables', () => {
     expect(await within(dialog).findByText(/no puede superar las personas que se atienden a la vez/i)).toBeInTheDocument();
   });
 
-  it('el cobro por depósito pide el porcentaje y no admite repetir la cita', async () => {
+  it('el cobro en línea y el depósito no se pueden elegir y el aviso lo explica', async () => {
     renderTab('services');
     fireEvent.click(await screen.findByRole('button', { name: new RegExp(`configurar ${SERVICE_NAME}`, 'i') }, SLOW));
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).queryByLabelText(/porcentaje del depósito/i)).not.toBeInTheDocument();
-    fireEvent.change(within(dialog).getByLabelText(/^cobro/i), { target: { value: 'deposit' } });
-    expect(await within(dialog).findByLabelText(/porcentaje del depósito/i)).toBeInTheDocument();
-    expect(within(dialog).getByRole('switch', { name: /permitir repetir la cita/i })).toBeDisabled();
+    expect(within(dialog).getByText(/cobro en línea no disponible/i)).toBeInTheDocument();
+    expect(within(dialog).getByRole('option', { name: /pago en línea.*próximamente/i })).toBeDisabled();
+    expect(within(dialog).getByRole('option', { name: /depósito.*próximamente/i })).toBeDisabled();
+    expect(within(dialog).getByRole('option', { name: /pago en el lugar/i })).toBeEnabled();
+  });
 
-    // El 30 % que se ve por defecto es el que se guarda, sin obligar a tocar el selector.
+  it('un servicio activo que quedó con cobro en línea no se guarda activo y se corrige', async () => {
+    enableOnlineBookingPayments();
+    renderTab('services');
+    fireEvent.click(await screen.findByRole('button', { name: new RegExp(`configurar ${SERVICE_NAME}`, 'i') }, SLOW));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('button', { name: /guardar cambios/i })).toBeDisabled();
+    expect(within(dialog).getByText(/elige «sin cobro» o «pago en el lugar»/i)).toBeInTheDocument();
+    fireEvent.change(within(dialog).getByLabelText(/^cobro/i), { target: { value: 'on_site' } });
     fireEvent.click(within(dialog).getByRole('button', { name: /guardar cambios/i }));
     expect(await screen.findByText(/servicio guardado/i, undefined, SLOW)).toBeInTheDocument();
-    expect(Object.values(db.bookings.services).find((config) => config.paymentMode === 'deposit' && config.depositPercent === 30)).toBeDefined();
   });
 
   it('sin permiso solo se consulta', async () => {

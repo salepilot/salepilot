@@ -132,7 +132,7 @@ export const BookingDetail: React.FC = () => {
             <dl className={`${RESPONSIVE_GRID.form} text-sm`}>
               <Row label={t('bookingsDetail.service')}>{booking.serviceName}</Row>
               <Row label={t('bookingsDetail.when')}>
-                <span className="capitalize">{formatWhen(booking.startsAt)}</span>
+                <span>{formatWhen(booking.startsAt)}</span>
               </Row>
               <Row label={t('bookingsDetail.people')}>{booking.participants}</Row>
               {booking.professionalName && <Row label={t('bookingsDetail.professional')}>{booking.professionalName}</Row>}

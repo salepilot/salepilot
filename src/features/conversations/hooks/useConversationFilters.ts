@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useUrlFilters } from '@/app/hooks/useUrlFilters';
+import { useUrlFilters } from '@/shared/hooks/useUrlFilters';
 import { useRBAC } from '@/shared/entitlements';
 import { useListViewMode } from '@/shared/hooks';
 import { useConversationsList } from '../api/useConversations';

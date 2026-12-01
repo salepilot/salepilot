@@ -26,10 +26,8 @@ const LOW_STOCK_LIMIT = 10;
 
 const IVA_RATE = 1.19;
 
-const DELIVERY_OPTIONS = [
-  { id: 'del_standard', name: 'Envío nacional por transportadora', costCop: 12000, estimatedDays: '3 a 5 días hábiles' },
-  { id: 'del_express', name: 'Envío express (solo Medellín)', costCop: 18000, estimatedDays: 'Mismo día si pagas antes de las 2:00 p. m.' },
-];
+/** La tienda ofrece solo las opciones que el negocio dejó activas en «Mi tienda → Compra y experiencia». */
+const deliveryOptions = () => db.storeDeliveryOptions.filter((option) => option.isEnabled);
 
 const COD_DEFAULT_INSTRUCTIONS = 'Pagas en efectivo cuando recibes el pedido.';
 
@@ -237,11 +235,34 @@ const minimumOrderError = (cart: Cart | undefined) => {
 
 const checkoutTotal = (checkout: CheckoutDraft): number => {
   const cart = db.carts.get(checkout.cartId);
-  const option = DELIVERY_OPTIONS.find((o) => o.id === checkout.deliveryOptionId);
+  const option = deliveryOptions().find((o) => o.id === checkout.deliveryOptionId);
   return (cart?.totalCop ?? 0) + deliveryCost(option, cart);
 };
 
 const sseEvent = (block: AssistantBlock): string => `data: ${JSON.stringify(block)}\n\n`;
+
+/** Token del flujo en vivo de una conversación del asesor (el API lo firma; aquí es determinista). */
+export const assistantTokenOf = (conversationId: string): string => `ctok_${conversationId}`;
+
+const assistantListeners = new Map<string, Set<(block: AssistantBlock) => void>>();
+
+const subscribeAssistantEvents = (conversationId: string, listener: (block: AssistantBlock) => void): (() => void) => {
+  const listeners = assistantListeners.get(conversationId) ?? new Set();
+  listeners.add(listener);
+  assistantListeners.set(conversationId, listeners);
+  return () => listeners.delete(listener);
+};
+
+/** Entrega un bloque a quien escucha la conversación (la respuesta del equipo; también lo usan las pruebas). */
+export const emitAssistantEvent = (conversationId: string, block: AssistantBlock): void => {
+  for (const listener of assistantListeners.get(conversationId) ?? []) listener(block);
+};
+
+/** Tras pedir una persona, en desarrollo alguien del equipo responde a los pocos segundos. */
+const AGENT_REPLY_DELAY_MS = 4_000;
+const scheduleAssistantAgentReply = (conversationId: string): void => {
+  setTimeout(() => emitAssistantEvent(conversationId, { type: 'AssistantTextBlock', text: 'Hola, soy una persona del equipo. ¿En qué te ayudo?' }), AGENT_REPLY_DELAY_MS);
+};
 
 interface AssistantReplyContext {
   productId?: string | null;
@@ -365,7 +386,7 @@ const assistantReply = (text: string, context?: AssistantReplyContext): Assistan
     const delivery = contextProduct ? toDetail(contextProduct).estimatedDelivery : null;
     const threshold = db.storePurchaseRules.freeShippingFromCop;
     const freeShipping = threshold !== null ? ` El envío es gratis desde ${formatCop(threshold)}.` : '';
-    const shippingCosts = DELIVERY_OPTIONS.map(
+    const shippingCosts = deliveryOptions().map(
       (option) => `${option.name}: ${formatCop(option.costCop)} (${option.estimatedDays})`,
     ).join('; ');
 
@@ -745,7 +766,7 @@ export const storeHandlers = [
   http.get('/api/v1/store/checkouts/:id/delivery-options', ({ params }) => {
     const cart = db.carts.get(db.checkouts.get(String(params.id))?.cartId ?? '');
     return HttpResponse.json({
-      items: DELIVERY_OPTIONS.map((option) => ({ ...option, costCop: deliveryCost(option, cart) })),
+      items: deliveryOptions().map((option) => ({ ...option, costCop: deliveryCost(option, cart) })),
       nextCursor: null,
     });
   }),
@@ -803,7 +824,7 @@ export const storeHandlers = [
       );
     }
 
-    const option = DELIVERY_OPTIONS.find((o) => o.id === checkout.deliveryOptionId);
+    const option = deliveryOptions().find((o) => o.id === checkout.deliveryOptionId);
     const kind = paymentMethods().find((m) => m.kind === checkout.paymentMethodKind)?.kind;
     if (!option || !kind || !checkout.contact?.fullName || !checkout.shippingAddress?.addressLine) {
       return HttpResponse.json(
@@ -906,12 +927,49 @@ export const storeHandlers = [
         controller.close();
       },
     });
+    const conversationId = body.conversationId ?? `conv_store_${Date.now()}`;
     return new HttpResponse(stream, {
       headers: {
         'Content-Type': 'text/event-stream',
-        'X-Conversation-Id': body.conversationId ?? `conv_store_${Date.now()}`,
+        'X-Conversation-Id': conversationId,
+        'X-Conversation-Token': assistantTokenOf(conversationId),
       },
     });
+  }),
+
+  // POST /store/assistant/handoff: pide una persona del equipo (el mock responde como el API).
+  http.post('/api/v1/store/assistant/handoff', async ({ request }) => {
+    const parsed = z.object({ conversationId: z.string().min(1), reason: z.string().nullable().optional() }).safeParse(await request.json().catch(() => null));
+    if (!parsed.success) return HttpResponse.json({ code: 'validation_failed', message: 'Indica la conversación.', requestId: 'req_assistant_handoff' }, { status: 422 });
+    scheduleAssistantAgentReply(parsed.data.conversationId);
+    return HttpResponse.json({ status: 'waiting_agent' });
+  }),
+
+  // GET /store/assistant/conversations/{id}/events: flujo en vivo con la respuesta del equipo.
+  http.get('/api/v1/store/assistant/conversations/:id/events', ({ params, request }) => {
+    const id = String(params.id);
+    const token = new URL(request.url).searchParams.get('conversationToken');
+    if (token !== assistantTokenOf(id)) return notFound('Esta tienda no está disponible.');
+    const encoder = new TextEncoder();
+    let unsubscribe = (): void => undefined;
+    const stream = new ReadableStream({
+      start(controller) {
+        controller.enqueue(encoder.encode(': conectado\n\n'));
+        unsubscribe = subscribeAssistantEvents(id, (block) => controller.enqueue(encoder.encode(sseEvent(block))));
+        request.signal.addEventListener('abort', () => {
+          unsubscribe();
+          try {
+            controller.close();
+          } catch {
+            // El flujo ya estaba cerrado.
+          }
+        });
+      },
+      cancel() {
+        unsubscribe();
+      },
+    });
+    return new HttpResponse(stream, { headers: { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store' } });
   }),
 
   // GET /store/orders/{id}

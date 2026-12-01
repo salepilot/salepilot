@@ -75,8 +75,7 @@ export const computeReadiness = (): StoreSettings['readiness'] => {
     legal_data: [legalData.companyName, legalData.nit, legalData.address, legalData.phone, legalData.supportEmail].every(isFilled),
     legal_review: legalReviewedDate !== null,
     policies: Object.values(policies).every(isFilled),
-    // El mock siempre ofrece envío nacional (ver storeHandlers.ts).
-    delivery_method: true,
+    delivery_method: db.storeDeliveryOptions.some((option) => option.isEnabled),
     // Basta una pasarela conectada o un método manual activo.
     payment_method:
       db.storePayments.providers.some((provider) => provider.status === 'connected') ||
@@ -345,6 +344,32 @@ export const storeSettingsHandlers = [
     const next = { ...current, enabled: body.enabled };
     db.storeExtensions = db.storeExtensions.map((item, position) => (position === index ? next : item));
     return HttpResponse.json({ id: next.id, name: next.name, description: next.description, slot: next.slot, enabled: next.enabled });
+  }),
+
+  http.get('/api/v1/store-settings/delivery-options', () => HttpResponse.json({ items: db.storeDeliveryOptions })),
+
+  // Reemplaza la lista completa (hasta 5). Sin `id` la opción es nueva; el servidor valida y es quien aplica el envío gratis.
+  http.put('/api/v1/store-settings/delivery-options', async ({ request }) => {
+    const body = (await request.json().catch(() => null)) as { items?: Array<Partial<Schemas['StoreDeliveryOption']>> } | null;
+    const items = body?.items;
+    if (!Array.isArray(items) || items.length > 5) return validationError(['items']);
+    const invalid = items.flatMap((item, index) => {
+      const fields: string[] = [];
+      if (typeof item.name !== 'string' || item.name.trim().length < 1 || item.name.length > 80) fields.push(`items.${index}.name`);
+      if (typeof item.costCop !== 'number' || !Number.isInteger(item.costCop) || item.costCop < 0 || item.costCop > PURCHASE_RULE_MAX_COP) fields.push(`items.${index}.costCop`);
+      if (typeof item.estimatedDays !== 'string' || item.estimatedDays.trim().length < 1 || item.estimatedDays.length > 60) fields.push(`items.${index}.estimatedDays`);
+      if (typeof item.isEnabled !== 'boolean') fields.push(`items.${index}.isEnabled`);
+      return fields;
+    });
+    if (invalid.length > 0) return validationError(invalid);
+    db.storeDeliveryOptions = items.map((item, index) => ({
+      id: item.id ?? `del_${Date.now()}_${index}`,
+      name: String(item.name).trim(),
+      costCop: Number(item.costCop),
+      estimatedDays: String(item.estimatedDays).trim(),
+      isEnabled: item.isEnabled === true,
+    }));
+    return HttpResponse.json({ items: db.storeDeliveryOptions });
   }),
 
   http.get('/api/v1/store-settings/purchase-rules', () => HttpResponse.json(db.storePurchaseRules)),

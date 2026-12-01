@@ -121,7 +121,7 @@ export const WaitlistPage: React.FC = () => {
 
       <Card className="p-4 sm:p-5">
         <p className="text-base font-semibold text-[var(--color-text)]">{entry.serviceName}</p>
-        <p className="text-sm capitalize text-[var(--color-text-muted)]">{formatWhen(entry.startsAt)}</p>
+        <p className="text-sm text-[var(--color-text-muted)]">{formatWhen(entry.startsAt)}</p>
         {entry.professionalName && <p className="text-sm text-[var(--color-text-muted)]">{entry.professionalName}</p>}
       </Card>
 

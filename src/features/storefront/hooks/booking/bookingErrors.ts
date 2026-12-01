@@ -28,6 +28,8 @@ export const bookingErrorView = (error: unknown, t: Translate): BookingErrorView
       return { message: t('storefront.booking.errWindow'), refreshSlots: true };
     case 'slot_available':
       return { message: t('storefront.booking.errSlotAvailable'), refreshSlots: true };
+    case 'too_many_pending_bookings':
+      return { message: t('storefront.booking.errTooManyOpen'), refreshSlots: false };
     case 'waitlist_disabled':
       return { message: t('storefront.booking.errWaitlistOff'), refreshSlots: true };
     default:

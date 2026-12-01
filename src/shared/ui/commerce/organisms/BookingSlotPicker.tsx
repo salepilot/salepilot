@@ -91,7 +91,7 @@ export const BookingSlotPicker: React.FC<BookingSlotPickerProps> = ({
         />
       </div>
 
-      <div className="grid grid-cols-7 gap-1" role="group" aria-label={rangeLabel}>
+      <div className="grid auto-cols-[minmax(2.75rem,1fr)] grid-flow-col gap-1 overflow-x-auto" role="group" aria-label={rangeLabel}>
         {days.map((day) => {
           const count = byDay.get(day)?.length ?? 0;
           const isSelected = day === selectedDay;
@@ -126,7 +126,7 @@ export const BookingSlotPicker: React.FC<BookingSlotPickerProps> = ({
         <p className="rounded-xl bg-[var(--color-surface-subtle)] p-3 text-sm text-[var(--color-text-muted)]">{t('storefront.booking.noSlotsWeek')}</p>
       ) : (
         <div className="space-y-2">
-          <h4 className="text-sm font-semibold capitalize text-[var(--color-text)]">{t('storefront.booking.slotsFor', { day: formatDayLong(selectedDay) })}</h4>
+          <h4 className="text-sm font-semibold text-[var(--color-text)]">{t('storefront.booking.slotsFor', { day: formatDayLong(selectedDay) })}</h4>
           {daySlots.length === 0 ? (
             <p className="text-sm text-[var(--color-text-muted)]">{t('storefront.booking.noSlotsDay')}</p>
           ) : (

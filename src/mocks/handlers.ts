@@ -3,14 +3,14 @@ import { db } from './db';
 import { buildMetricsSummary, parseRange } from './metrics';
 import { MOCK_TENANT_ID, MOCK_TENANT_NAME } from './fixtures/jugueteria/constants';
 import { billingInvoicesFixture } from './fixtures/billing';
-import { validateContactsCsv, validateOrdersCsv, type ImportValidation } from './importValidation';
+import { validateCatalogCsv, validateContactsCsv, validateOrdersCsv } from './importValidation';
 import { getDevState, getServerTime } from './devState';
 import { scenarioMiddleware } from './scenarios';
 import { storeAvailabilityMiddleware } from './storeAvailability';
 import { storeHandlers } from './storeHandlers';
 import { panelBookingHandlers } from './bookings/panelBookingHandlers';
 import { storeBookingHandlers } from './bookings/storeBookingHandlers';
-import { catalogHandlers } from './catalogHandlers';
+import { catalogHandlers, importCatalogProducts } from './catalogHandlers';
 import { storePaymentsHandlers, storeSettingsHandlers } from './storeSettingsHandlers';
 import { ordersHandlers } from './ordersHandlers';
 import { paymentRefundsHandlers } from './paymentRefundsHandlers';
@@ -27,13 +27,6 @@ const TRANSFER_ENTITIES = ['catalog_products', 'orders', 'contacts'] as const;
 
 /** Cambios pendientes de cada importación validada; se aplican solo al confirmar. */
 const pendingImports = new Map<string, () => number>();
-
-/** El catálogo conserva una validación simple: cada fila necesita al menos dos columnas. */
-const validateCatalogCsv = (text: string): ImportValidation => {
-  const rows = text.split(/\r?\n/).filter((line) => line.trim() !== '').slice(1);
-  const errors = rows.flatMap((line, index) => (line.split(',').length < 2 ? [{ row: index + 2, message: 'Faltan columnas.' }] : []));
-  return { totalRows: rows.length, validRows: rows.length - errors.length, skippedRows: 0, errors, warnings: [], apply: () => rows.length - errors.length };
-};
 
 /** Lee los campos de un multipart/form-data como texto (el archivo CSV llega como texto en su campo). */
 const readMultipartFields = async (request: Request): Promise<Record<string, string>> => {
@@ -246,7 +239,7 @@ export const handlers = [
       status: 'ready' as const,
       rowCount: 120,
       createdAt: new Date().toISOString(),
-      downloadUrl: `https://files.salepilot.co/exports/${id}.csv?sig=mock`,
+      downloadUrl: `/downloads/transfers/${id}/csv?token=mock`,
       expiresAt: new Date(Date.now() + 24 * 3600000).toISOString(),
     };
     db.exportJobs = [job, ...db.exportJobs];
@@ -286,7 +279,7 @@ export const handlers = [
         ? validateContactsCsv(form.file)
         : entity === 'orders'
           ? validateOrdersCsv(form.file)
-          : validateCatalogCsv(form.file);
+          : validateCatalogCsv(form.file, importCatalogProducts);
     const id = `imp_${db.importJobs.length + 1}`;
     pendingImports.set(id, validation.apply);
     const job = {
@@ -301,7 +294,7 @@ export const handlers = [
       appliedRows: null,
       errors: validation.errors.slice(0, 50),
       warnings: validation.warnings.slice(0, 50),
-      errorReportUrl: validation.errors.length > 0 ? `https://files.salepilot.co/imports/${id}-errores.csv?sig=mock` : null,
+      errorReportUrl: validation.errors.length > 0 ? `/downloads/transfers/${id}/errors?token=mock` : null,
     };
     db.importJobs = [job, ...db.importJobs];
     return HttpResponse.json(job, { status: 202 });

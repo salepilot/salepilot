@@ -270,8 +270,10 @@ const ImageEditorBody: React.FC<ImageEditorBodyProps> = ({ preset, source, name,
         {ready && (
           <div className={RESPONSIVE_GRID.form}>
             <div className="space-y-2">
+              {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- lienzo de recorte: se mueve con flechas y arrastre; la pista de uso la anuncia aria-describedby */}
               <div
                 role="group"
+                // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- el lienzo de recorte se opera con teclado: necesita foco
                 tabIndex={0}
                 aria-label={t('ui.imageEditor.canvasLabel', { name })}
                 aria-describedby={hintId}

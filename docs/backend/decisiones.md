@@ -794,7 +794,7 @@ Cierra la lista «Operaciones del contrato sin implementar»: el API registra 20
 
 ### Pendiente
 - Cobro en línea y depósito de reservas; avisos de reservas por WhatsApp.
-- Contexto de producto y carrito en el asesor; el front aún no consume su flujo en vivo ni conserva la conversación tras recargar sin la cookie.
+- Contexto de producto y carrito en el asesor: el front ya los envía en `context`, pero el API todavía no los usa para responder. El front ya consume el flujo en vivo (ver `docs/decisiones.md`, «Asesor de la tienda»); tras recargar, el token del flujo se recupera con el siguiente mensaje.
 - Registro de extensiones revisadas.
 
 Detalle y verificación en `docs/backend/sesiones/B20.md`.

@@ -1,5 +1,6 @@
 // Mock del servidor: encabezados del CSV y mensajes de validación (la regla de textos literales ya está desactivada para src/mocks).
 import type { components } from '@/shared/api';
+import { createCatalogProductInputSchema } from '@/shared/commerce';
 import { db } from './db';
 
 type Contact = components['schemas']['Contact'];
@@ -294,6 +295,9 @@ export const validateOrdersCsv = (text: string): ImportValidation => {
       carrier: first.carrier || null,
       createdAt: new Date(first.created_at ?? '').toISOString(),
       paidAt: first.paid_at ? new Date(first.paid_at).toISOString() : null,
+      // No se inventa una prueba de consentimiento: el pedido histórico no trae fechas de aceptación (igual que el API).
+      termsAcceptedAt: null,
+      dataProcessingAcceptedAt: null,
     });
   }
 
@@ -311,4 +315,84 @@ export const validateOrdersCsv = (text: string): ImportValidation => {
       return validRows;
     },
   };
+};
+
+type CatalogInput = components['schemas']['CatalogProductInput'];
+
+const CATALOG_REQUIRED = ['title', 'slug', 'price_cop'] as const;
+const CATALOG_STATUSES = ['draft', 'active', 'archived'] as const;
+const pipeList = (value: string): string[] => value.split('|').map((item) => item.trim()).filter(Boolean);
+
+/**
+ * Catálogo: una fila por variante, las filas con el mismo `slug` son un producto. Solo crea: un producto que ya existe
+ * (por slug o `product_id`) se omite con un aviso y nunca se modifica. Se crea sin impuesto, así que uno `active`
+ * no pasa la validación (el IVA se define a mano), igual que en el API.
+ */
+export const validateCatalogCsv = (text: string, create: (products: readonly CatalogInput[]) => number): ImportValidation => {
+  const table = toTable(text);
+  const missing = missingColumns(table, CATALOG_REQUIRED);
+  if (missing.length > 0) return emptyResult(table.rows.length, [{ row: 1, message: `Falta la columna ${missing.join(', ')}.` }]);
+
+  const groups = new Map<string, Table['rows']>();
+  const errors: ImportRowIssue[] = [];
+  const warnings: ImportRowIssue[] = [];
+  for (const row of table.rows) {
+    const slug = row.values.slug ?? '';
+    if (slug === '') errors.push({ row: row.number, message: 'Falta el slug del producto.' });
+    else groups.set(slug, [...(groups.get(slug) ?? []), row]);
+  }
+
+  const knownSlugs = new Set(db.products.map((product) => product.slug));
+  const knownIds = new Set(db.products.map((product) => product.id));
+  const toCreate: CatalogInput[] = [];
+  let validRows = 0;
+  let skippedRows = 0;
+  for (const [slug, rows] of groups) {
+    const first = rows[0];
+    if (!first) continue;
+    const value = (column: string): string => first.values[column] ?? '';
+    if (knownSlugs.has(slug) || (value('product_id') !== '' && knownIds.has(value('product_id')))) {
+      skippedRows += rows.length;
+      warnings.push({ row: first.number, message: `El producto ${slug} ya existe; se omite (la importación no modifica productos).` });
+      continue;
+    }
+    const problems = rows.flatMap((row) => (INTEGER.test(row.values.price_cop ?? '') ? [] : [{ row: row.number, message: 'El precio debe ser un entero en pesos, sin decimales.' }]));
+    const status = CATALOG_STATUSES.find((candidate) => candidate === (value('status') || 'draft'));
+    if (!status) problems.push({ row: first.number, message: 'El estado debe ser draft, active o archived.' });
+    if (problems.length > 0 || !status) {
+      errors.push(...problems);
+      continue;
+    }
+    const input: CatalogInput = {
+      title: value('title'),
+      slug,
+      descriptionHtml: value('description_html'),
+      status,
+      categoryId: value('category_id') || null,
+      collectionIds: pipeList(value('collection_ids')),
+      tags: pipeList(value('tags')),
+      images: pipeList(value('image_urls')).map((url) => ({ url, altText: value('title') })),
+      seoTitle: value('seo_title'),
+      seoDescription: value('seo_description'),
+      optionNames: pipeList(value('option_names')),
+      trackInventory: !['false', '0', 'no'].includes(value('track_inventory').toLowerCase()),
+      variants: rows.map((row) => ({
+        title: row.values.variant_title || value('title'),
+        sku: row.values.sku ?? '',
+        priceCop: Number(row.values.price_cop),
+        compareAtPriceCop: row.values.compare_at_price_cop ? Number(row.values.compare_at_price_cop) : null,
+        quantity: Number(row.values.quantity || 0),
+        options: pipeList(row.values.option_values ?? ''),
+      })),
+      tax: null,
+    };
+    const parsed = createCatalogProductInputSchema().safeParse(input);
+    if (!parsed.success) {
+      errors.push({ row: first.number, message: 'Revisa los datos del producto: un producto activo necesita el IVA definido a mano, así que impórtalo como borrador.' });
+      continue;
+    }
+    validRows += rows.length;
+    toCreate.push(input);
+  }
+  return { totalRows: table.rows.length, validRows, skippedRows, errors, warnings, apply: () => create(toCreate) };
 };

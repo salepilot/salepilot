@@ -239,7 +239,7 @@ export const BookingPage: React.FC = () => {
         <dl className="space-y-3">
           <DetailRow label={t('storefront.bookingPage.service')}>{booking.serviceName}</DetailRow>
           <DetailRow label={t('storefront.bookingPage.when')}>
-            <span className="capitalize">{formatWhen(booking.startsAt)}</span>
+            <span>{formatWhen(booking.startsAt)}</span>
           </DetailRow>
           <DetailRow label={t('storefront.bookingPage.people')}>{booking.participants}</DetailRow>
           {booking.professionalName && <DetailRow label={t('storefront.bookingPage.professional')}>{booking.professionalName}</DetailRow>}
@@ -263,12 +263,12 @@ export const BookingPage: React.FC = () => {
           {booking.notes && <DetailRow label={t('storefront.bookingPage.notes')}>{booking.notes}</DetailRow>}
           {booking.cancelDeadline && (
             <DetailRow label={t('storefront.bookingPage.cancelUntil')}>
-              <span className="capitalize">{formatWhen(booking.cancelDeadline)}</span>
+              <span>{formatWhen(booking.cancelDeadline)}</span>
             </DetailRow>
           )}
           {booking.rescheduleDeadline && (
             <DetailRow label={t('storefront.bookingPage.rescheduleUntil')}>
-              <span className="capitalize">{formatWhen(booking.rescheduleDeadline)}</span>
+              <span>{formatWhen(booking.rescheduleDeadline)}</span>
             </DetailRow>
           )}
         </dl>

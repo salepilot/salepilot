@@ -3,10 +3,11 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { AlertBanner, Badge, Button, Card, Checkbox, Dialog, EmptyState, ErrorState, FormField, Icon, IconButton, Input, Select, Skeleton, Switch } from '@/shared/ui';
+import { ONLINE_BOOKING_PAYMENTS_AVAILABLE } from '@/shared/commerce';
 import { useTranslation } from '@/shared/i18n';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { useProfessionals } from '../../api/useAgendaData';
-import { useAllServices, useSaveService, useStorePaymentStatus, type BookableServiceRow } from '../../api/useAgendaSetup';
+import { useAllServices, useSaveService, type BookableServiceRow } from '../../api/useAgendaSetup';
 import { DEFAULT_DEPOSIT_PERCENT, DEPOSIT_PERCENTS, ONLINE_PAYMENT_MODES, PAYMENT_MODES, SERVICE_FIELDS, SERVICE_RANGES } from '../../model/setup.constants';
 import { SetupSaveError } from './SetupSaveError';
 
@@ -45,7 +46,6 @@ const ServiceForm: React.FC<ServiceFormProps> = ({ service, onDone, onCancel }) 
   const { t } = useTranslation();
   const save = useSaveService();
   const professionals = useProfessionals();
-  const payments = useStorePaymentStatus();
   const schema = useMemo(() => createSchema(t), [t]);
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -65,8 +65,9 @@ const ServiceForm: React.FC<ServiceFormProps> = ({ service, onDone, onCancel }) 
   const paymentMode = useWatch({ control: form.control, name: 'paymentMode' });
   const depositPercent = useWatch({ control: form.control, name: 'depositPercent' });
   const online = ONLINE_PAYMENT_MODES.includes(paymentMode);
-  const onlineProviderConnected = payments.data ? payments.data.providers.some((provider) => provider.status === 'connected') : true;
-  const paymentUnavailable = online && !onlineProviderConnected;
+  const isEnabled = useWatch({ control: form.control, name: 'isEnabled' });
+  // El API solo rechaza el cobro en línea con el servicio activo: uno ya guardado así se puede desactivar.
+  const paymentUnavailable = online && isEnabled && !ONLINE_BOOKING_PAYMENTS_AVAILABLE;
   const paymentHint =
     paymentMode === 'none'
       ? t('bookingsSetup.services.paymentHint.none')
@@ -102,8 +103,8 @@ const ServiceForm: React.FC<ServiceFormProps> = ({ service, onDone, onCancel }) 
 
   return (
     <form onSubmit={(event) => void submit(event)} noValidate className="space-y-4">
-      {payments.isSuccess && !onlineProviderConnected && (
-        <AlertBanner variant="warning" title={t('bookingsSetup.services.errPaymentNotConfigured')} />
+      {!ONLINE_BOOKING_PAYMENTS_AVAILABLE && (
+        <AlertBanner variant="info" title={t('bookingsSetup.services.paymentUnavailableTitle')} description={t('bookingsSetup.services.paymentUnavailableBody')} />
       )}
       <Switch label={t('bookingsSetup.services.isEnabled')} {...form.register('isEnabled')} />
       <div className={RESPONSIVE_GRID.form}>
@@ -119,8 +120,10 @@ const ServiceForm: React.FC<ServiceFormProps> = ({ service, onDone, onCancel }) 
           <Select
             options={PAYMENT_MODES.map((mode) => ({
               value: mode,
-              label: t(`bookingsSetup.services.payment.${mode}`),
-              disabled: ONLINE_PAYMENT_MODES.includes(mode) && !onlineProviderConnected,
+              label: ONLINE_PAYMENT_MODES.includes(mode) && !ONLINE_BOOKING_PAYMENTS_AVAILABLE
+                ? `${t(`bookingsSetup.services.payment.${mode}`)} (${t('bookingsSetup.services.paymentOptionSoon')})`
+                : t(`bookingsSetup.services.payment.${mode}`),
+              disabled: ONLINE_PAYMENT_MODES.includes(mode) && !ONLINE_BOOKING_PAYMENTS_AVAILABLE && mode !== paymentMode,
             }))}
             {...form.register('paymentMode', {
               onChange: (event: React.ChangeEvent<HTMLSelectElement>) => {

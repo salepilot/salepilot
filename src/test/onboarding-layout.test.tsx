@@ -34,7 +34,7 @@ vi.mock('@/shared/theme', () => ({
   useTheme: () => ({ themeMode: 'auto', resolvedTheme: 'light', setThemeMode: vi.fn() }),
 }));
 
-vi.mock('@/app/hooks/useRouteFocusAndTitle', () => ({
+vi.mock('@/shared/hooks/useRouteFocusAndTitle', () => ({
   useRouteFocusAndTitle: () => ({ isOffline: false }),
 }));
 

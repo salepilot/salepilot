@@ -125,7 +125,7 @@ export const WaitlistPanel: React.FC<WaitlistPanelProps> = ({ canEdit }) => {
                       <span>{entry.professionalName}</span>
                     </p>
                   )}
-                  <p className="flex items-center gap-1.5 text-xs capitalize text-[var(--color-text)]">
+                  <p className="flex items-center gap-1.5 text-xs text-[var(--color-text)]">
                     <Icon name="CalendarClock" size={14} className="shrink-0 text-[var(--color-primary)]" />
                     <span>{formatWhen(entry.startsAt)}</span>
                   </p>
