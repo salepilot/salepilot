@@ -1,4 +1,4 @@
-import { insufficientStock, notFound, outOfStock, policiesChanged, priceChanged, productUnavailable, shippingChanged, validationFailed, type FieldError } from '../../../shared/errors.js';
+import { AppError, ERROR_CODES, insufficientStock, notFound, outOfStock, policiesChanged, priceChanged, productUnavailable, shippingChanged, validationFailed, type FieldError } from '../../../shared/errors.js';
 import { enforceRateLimit } from '../../../shared/rateLimit/rateLimiter.js';
 import {
   CHECKOUT_COMPLETE_RATE_LIMIT,
@@ -17,6 +17,9 @@ import { openDraft, requireCompletable } from './checkoutUseCases.js';
 const COMPLETED_CHECKOUT_RETENTION_DAYS = 30;
 const DAY_MS = 86_400_000;
 const IDEMPOTENCY_KEY = /^[\w.:-]{8,200}$/;
+/** PROPUESTA (ajustable): cuánto se espera a que termine la otra petición que compró lo mismo, y cada cuánto se revisa. */
+const DOUBLE_SUBMIT_WAIT_MS = 1_500;
+const DOUBLE_SUBMIT_POLL_MS = 100;
 
 export interface CompletedCheckout {
   order: PlacedOrderView;
@@ -85,6 +88,27 @@ export const completeCheckout = async (deps: CartDeps, host: string, ip: string,
 
   const replay = await deps.orders.findByCheckout(shop.tenantId, id);
   if (replay) return respond(deps, shop, replay);
+  try {
+    return await placeCheckout(deps, shop, host, ip, id);
+  } catch (error) {
+    // Un doble clic con la última unidad: la otra petición ya la compró para este mismo borrador. Se devuelve su pedido en lugar de «agotado».
+    const sameDraftWon = error instanceof AppError && (error.code === ERROR_CODES.outOfStock || error.code === ERROR_CODES.insufficientStock);
+    const placed = sameDraftWon ? await waitForOrder(deps, shop.tenantId, id) : null;
+    if (placed) return respond(deps, shop, placed);
+    throw error;
+  }
+};
+
+const waitForOrder = async (deps: CartDeps, tenantId: string, checkoutId: string): Promise<{ order: PlacedOrderView; accessToken: string } | null> => {
+  const until = Date.now() + DOUBLE_SUBMIT_WAIT_MS;
+  for (;;) {
+    const found = await deps.orders.findByCheckout(tenantId, checkoutId);
+    if (found || Date.now() >= until) return found;
+    await new Promise((resolve) => setTimeout(resolve, DOUBLE_SUBMIT_POLL_MS));
+  }
+};
+
+const placeCheckout = async (deps: CartDeps, shop: ShopContext, host: string, ip: string, id: string): Promise<CompletedCheckout> => {
   // Después de la repetición: reintentar la misma compra no gasta cupo.
   await enforceRateLimit(deps.limiter, CHECKOUT_COMPLETE_RATE_LIMIT, ip);
 

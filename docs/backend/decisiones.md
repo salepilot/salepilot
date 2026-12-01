@@ -798,3 +798,9 @@ Cierra la lista «Operaciones del contrato sin implementar»: el API registra 20
 - Registro de extensiones revisadas.
 
 Detalle y verificación en `docs/backend/sesiones/B20.md`.
+
+## Ajustes posteriores a B20 (2026-12-01)
+
+- **Doble envío con la última unidad.** Si dos peticiones completan el mismo borrador a la vez, la que pierde la carrera recibe el pedido de la otra (hasta 1,5 s de espera) en lugar de «agotado». Otra persona sigue recibiendo «agotado».
+- **CI.** Las acciones de GitHub quedan fijadas por SHA (con la versión en un comentario); actualizarlas es una decisión explícita.
+- **Siguen pendientes** el cobro en línea de reservas y el corte entre guardar y reservar un reembolso: ambos mueven dinero y no se pueden validar sin la cuenta real de la pasarela.
