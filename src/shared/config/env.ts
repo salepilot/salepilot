@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { resolveApiMocking } from './mocking';
 import { SURFACE_DOMAIN_DEFAULTS } from './surface.defaults';
 
 /** Modo de Vite en desarrollo local (en pruebas es 'test'). Solo ahí se muestran todas las funciones para controlarlas. */
@@ -8,8 +9,8 @@ const envSchema = z.object({
   VITE_API_BASE_URL: z.string().default('/api/v1'),
   VITE_API_MOCKING: z
     .enum(['true', 'false'])
-    .default('true')
-    .transform((val) => val === 'true'),
+    .optional()
+    .transform((val) => resolveApiMocking(val, import.meta.env.MODE)),
   VITE_APP_ENV: z
     .enum(['development', 'test', 'staging', 'production'])
     .default('development'),
