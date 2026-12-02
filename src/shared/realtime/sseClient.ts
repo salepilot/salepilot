@@ -90,6 +90,9 @@ export class SseRealtimeClient implements RealtimeClient {
 
   private async listen(controller: AbortController): Promise<void> {
     const { signal } = controller;
+    // La vida del flujo se cuenta desde que se pide, no desde que llegan las cabeceras: un proxy que guarda la
+    // respuesta (Netlify) entrega cabeceras y cuerpo juntos al cierre, y contarlo desde ahí lo tomaba por un fallo.
+    const requestedAt = Date.now();
     try {
       let response = await this.open(signal);
       if (response.status === 401 && (await attemptTokenRefresh())) {
@@ -105,11 +108,10 @@ export class SseRealtimeClient implements RealtimeClient {
 
       this.reconnectAttempts = 0;
       this.setStatus('connected');
-      const startedAt = Date.now();
       await this.read(response.body, signal);
       // El servidor cierra el flujo de forma limpia al llegar a su vida máxima (o antes del corte de un proxy):
       // se reabre al instante con Last-Event-ID, sin pasar por «reconectando».
-      if (!signal.aborted && this.controller === controller && Date.now() - startedAt >= MIN_HEALTHY_STREAM_MS) {
+      if (!signal.aborted && this.controller === controller && Date.now() - requestedAt >= MIN_HEALTHY_STREAM_MS) {
         const next = new AbortController();
         this.controller = next;
         void this.listen(next);
