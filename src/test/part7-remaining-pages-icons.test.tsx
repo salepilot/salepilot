@@ -41,7 +41,7 @@ describe('Parte 7: guardas de iconografía', () => {
   it('el tamaño de <Icon> sale del prop size, no de clases h-N w-N (salvo variantes responsivas sm:)', () => {
     const tag = /<Icon\b[^<]*?\/>/g;
     const offenders = listSources(SRC)
-      .filter((f) => !isInside(f, 'test') && !isInside(f, 'app/pages/designSystem'))
+      .filter((f) => !isInside(f, 'test') && !isInside(f, 'catalog/designSystem'))
       .flatMap((f) => (readFileSync(f, 'utf8').match(tag) ?? []).map((m) => ({ f, m })))
       .filter(({ m }) => /className="[^"]*\b(?:h|w)-\d/.test(m) && /\bname=|\bicon=/.test(m))
       .map(({ f, m }) => `${f}: ${m.replace(/\s+/g, ' ')}`);

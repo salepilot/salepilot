@@ -14,9 +14,8 @@ import {
   TableRow,
   TextLink,
 } from '@/shared/ui';
-import { panelPath } from '@/shared/navigation';
 import { useTranslation } from '@/shared/i18n';
-import { DS_COMPONENTS, DS_STATUS_UNUSED, getComponentSection } from '../../designSystemShowcase.constants';
+import { DS_CATALOG_PATH, DS_COMPONENTS, DS_STATUS_UNUSED, getComponentSection } from '../../designSystemShowcase.constants';
 
 export const InventorySection: React.FC = () => {
   const { t } = useTranslation();
@@ -48,7 +47,7 @@ export const InventorySection: React.FC = () => {
                     <TableCell className="font-semibold">{component.name}</TableCell>
                     <TableCell>{component.layer}</TableCell>
                     <TableCell>
-                      <TextLink to={`${panelPath.designSystem()}?section=${getComponentSection(component.name)}`}>
+                      <TextLink to={`${DS_CATALOG_PATH}?entry=${getComponentSection(component.name)}`}>
                         {t(`designSystem.sections.${getComponentSection(component.name)}.label`)}
                       </TextLink>
                     </TableCell>

@@ -5,7 +5,6 @@ import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { BrandLogo, SmartLink } from '@/shared/ui';
 import { APP_CONTAINER_CLASSES } from '@/shared/ui/responsive.constants';
 import { useTranslation } from '@/shared/i18n';
-import { useIsDevEnvironmentActive } from '@/shared/config/devEnvironment';
 import type { TranslationKey } from '@/shared/i18n/types';
 import { useTheme, type ThemeMode } from '@/shared/theme';
 import { TrialManagerBanner, TrialStatus, Sheet, Avatar, Icon, NoticeBar, TextLink } from '@/shared/ui';
@@ -57,7 +56,6 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
   const { themeMode, setThemeMode } = useTheme();
   const { logout, user, clearPostAuthPath } = useAuth();
   const { isSidebarOpen, toggleSidebar } = useApp();
-  const isDevEnvironment = useIsDevEnvironmentActive();
   const { isOffline } = useRouteFocusAndTitle();
   const { status: subscriptionStatus, cancelAtPeriodEnd } = useTrial();
   const { status: realtimeStatus } = useRealtime();
@@ -321,16 +319,6 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
                       <span>{t('layout.helpCenter')}</span>
                     </SmartLink>
 
-                    {isDevEnvironment && (
-                      <SmartLink
-                        to={panelPath.designSystem()}
-                        onClick={() => setIsUserMenuOpen(false)}
-                        className="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] rounded-xl transition-colors"
-                      >
-                        <Icon name="Palette" size="sm" variant="muted" />
-                        <span className="min-w-0 flex-1 truncate">{t('layout.nav.designSystem')}</span>
-                      </SmartLink>
-                    )}
 
                     <div className="pt-1 border-t border-[var(--color-border)] mt-1">
                       <button

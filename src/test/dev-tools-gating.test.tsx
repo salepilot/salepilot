@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { RouteObject } from 'react-router-dom';
 
 const collectPaths = (routes: RouteObject[], acc: string[] = []): string[] => {
@@ -17,8 +19,7 @@ const loadRoutes = async (developmentMode: boolean) => {
     isDevelopmentMode: developmentMode,
   }));
   const { panelRoutes } = await import('@/app/App');
-  const { PANEL_PATHS } = await import('@/app/router/paths');
-  return { paths: collectPaths(panelRoutes), designSystemPath: PANEL_PATHS.designSystem };
+  return { paths: collectPaths(panelRoutes) };
 };
 
 describe('Herramientas de desarrollo: solo existen con isDevelopmentMode', { timeout: 30_000 }, () => {
@@ -27,14 +28,21 @@ describe('Herramientas de desarrollo: solo existen con isDevelopmentMode', { tim
     vi.resetModules();
   });
 
-  it('registers the component catalog route only in development mode', async () => {
-    const { paths, designSystemPath } = await loadRoutes(true);
-    expect(paths).toContain(designSystemPath);
+  it('el catálogo de componentes no es una ruta del panel, ni en desarrollo ni fuera de él', async () => {
+    for (const developmentMode of [true, false]) {
+      const { paths } = await loadRoutes(developmentMode);
+      expect(paths).not.toContain('ui');
+      expect(paths).not.toContain('ui/preview');
+    }
   });
 
-  it('does not register the component catalog route outside development mode', async () => {
-    const { paths, designSystemPath } = await loadRoutes(false);
-    expect(paths).not.toContain(designSystemPath);
+  it('el catálogo vive en su propia entrada (catalog.html), fuera del build de producción', () => {
+    const root = process.cwd();
+    expect(existsSync(join(root, 'catalog.html'))).toBe(true);
+    // Vite solo empaqueta `index.html` mientras `build.rollupOptions.input` no nombre otras entradas.
+    expect(readFileSync(join(root, 'vite.config.ts'), 'utf8')).not.toMatch(/catalog.html|rollupOptions:s*{s*input/);
+    expect(readFileSync(join(root, 'index.html'), 'utf8')).not.toMatch(/catalog/i);
+    expect(readFileSync(join(root, 'src', 'catalog', 'main.tsx'), 'utf8')).toContain('isDevelopmentMode');
   });
 
   it('el ambiente simulado apaga las opciones de desarrollo sin recompilar', async () => {

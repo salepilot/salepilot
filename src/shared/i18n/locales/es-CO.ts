@@ -1179,7 +1179,6 @@ export const esCO = {
       store: 'Tienda',
       plan: 'Plan',
       help: 'Ayuda',
-      designSystem: 'Design System',
     },
     roles: {
       owner: 'Propietario',
@@ -5589,7 +5588,6 @@ export const esCO = {
     channels: 'Canales e Integraciones',
     team: 'Gestión de Equipo',
     help: 'Centro de Ayuda',
-    designSystem: 'Design System',
     accessMethods: 'Métodos de acceso',
     onboarding: 'Bienvenido a SalePilot',
     welcome: 'Bienvenida',
@@ -5862,6 +5860,7 @@ export const esCO = {
       },
       molecules: {
         backButton: 'Botón de retorno',
+        pageShell: 'PageShell: plantilla de pantalla (carga, error y contenido)',
         backLabel: 'Volver al catálogo de diseño',
         smartLink: 'Enlace del panel',
         smartLinkLabel: 'Abrir el centro de ayuda',

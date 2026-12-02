@@ -16,6 +16,7 @@ import {
   Input,
   ListToolbar,
   PageHeader,
+  PageShell,
   Pagination,
   SectionHeader,
   Select,
@@ -26,9 +27,8 @@ import {
 import type { ListViewMode } from '@/shared/ui';
 import { Accordion } from '@/shared/ui/organisms/Accordion';
 import { useGridDensity } from '@/shared/hooks';
-import { panelPath } from '@/shared/navigation';
 import { useTranslation } from '@/shared/i18n';
-import { DS_LAYERS } from '../../designSystemShowcase.constants';
+import { DS_CATALOG_PATH, DS_LAYERS } from '../../designSystemShowcase.constants';
 import { DS_SAMPLE_FILTER_VALUES, DS_SAMPLE_TAB_IDS } from '../organismSamples.constants';
 import { DsBlock, DsSample } from '../DsBlock';
 
@@ -70,7 +70,7 @@ export const NavigationSection: React.FC = () => {
           <DetailHeader
             headingLevel="h5"
             title={t('designSystem.molecules.detailHeaderTitle')}
-            backFallback={panelPath.designSystem()}
+            backFallback={DS_CATALOG_PATH}
             backLabel={t('designSystem.molecules.detailHeaderBack')}
             badges={<Badge variant="success">{t('designSystem.molecules.detailHeaderBadge')}</Badge>}
             subtitle={t('designSystem.molecules.detailHeaderSubtitle')}
@@ -88,8 +88,13 @@ export const NavigationSection: React.FC = () => {
             actions={<Badge variant="info" size="sm">{t('designSystem.molecules.sectionBadge')}</Badge>}
           />
         </DsSample>
+        <DsSample title={t('designSystem.samples.molecules.pageShell')}>
+          <PageShell embedded title={t('designSystem.molecules.pageHeaderTitle')} description={t('designSystem.molecules.pageHeaderSubtitle')}>
+            <p className="text-sm text-[var(--color-text-muted)]">{t('designSystem.molecules.pageHeaderSubtitle')}</p>
+          </PageShell>
+        </DsSample>
         <DsSample title={t('designSystem.samples.molecules.backButton')}>
-          <BackButton fallback={panelPath.designSystem()} label={t('designSystem.samples.molecules.backLabel')} />
+          <BackButton fallback={DS_CATALOG_PATH} label={t('designSystem.samples.molecules.backLabel')} />
         </DsSample>
       </DsBlock>
 
@@ -99,7 +104,7 @@ export const NavigationSection: React.FC = () => {
             <EditorShell
               contained
               title={t('designSystem.blocks.editorSampleTitle')}
-              backFallback={panelPath.designSystem()}
+              backFallback={DS_CATALOG_PATH}
               backLabel={t('designSystem.blocks.editorSampleBack')}
             >
               <EditorWorkspace

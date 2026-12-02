@@ -96,8 +96,8 @@ export const DS_PREVIEW_WIDTHS = [360, 640, 768, 1024, 1280, 1536] as const;
 export const DS_PREVIEW_FULL = 'full' as const;
 export const DS_LAB_STATE = { normal: 'normal', disabled: 'disabled' } as const;
 
-/** Parámetros de la vista previa. */
-export const DS_PREVIEW_PARAMS = { section: 'section', disabled: 'disabled' } as const;
+/** Dirección de la entrada del catálogo (`catalog.html`, solo en `npm run dev`); las demostraciones de navegación apuntan aquí. */
+export const DS_CATALOG_PATH = '/catalog.html';
 
 export const DS_AVATAR_NAMES = ['Carlos Mendoza', 'Ana María', 'Tienda Colombia', 'Julián Pérez'] as const;
 

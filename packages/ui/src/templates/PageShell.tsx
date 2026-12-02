@@ -13,6 +13,8 @@ export interface PageShellProps {
   onRetry?: (() => void) | undefined;
   children: React.ReactNode;
   className?: string | undefined;
+  /** Muestra dentro del catálogo: encabezado `h5`, sin título de documento y sin landmark `main` (la página ya tiene los suyos). */
+  embedded?: boolean | undefined;
 }
 
 export const PageShell: React.FC<PageShellProps> = ({
@@ -24,12 +26,15 @@ export const PageShell: React.FC<PageShellProps> = ({
   onRetry,
   children,
   className = '',
+  embedded = false,
 }) => {
   const { t } = useTranslation();
 
   useEffect(() => {
+    if (embedded) return;
     document.title = t('routeTitles.template', { page: title, app: t('common.appName') });
-  }, [title, t]);
+  }, [title, t, embedded]);
+  const Content = embedded ? 'div' : 'main';
 
   return (
     <div className={`space-y-6 ${className}`}>
@@ -38,6 +43,7 @@ export const PageShell: React.FC<PageShellProps> = ({
         description={description}
         actions={actions}
         className="pb-4"
+        headingLevel={embedded ? 'h5' : 'h1'}
       />
 
       {error ? (
@@ -48,7 +54,7 @@ export const PageShell: React.FC<PageShellProps> = ({
           <Skeleton className="h-64 w-full" />
         </div>
       ) : (
-        <main>{children}</main>
+        <Content>{children}</Content>
       )}
     </div>
   );

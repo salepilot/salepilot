@@ -1,6 +1,5 @@
 import type { IconName } from '@/shared/ui';
 import type { TranslationKey } from '@/shared/i18n/types';
-import { isDevelopmentMode } from '@/shared/config/env';
 import { panelPath } from '@/shared/navigation';
 
 export type NavGroupId = 'operation' | 'business' | 'system';
@@ -15,8 +14,6 @@ export interface NavItem {
   group: NavGroupId;
   roles?: string[]; // Roles permitidos (si se omite, accesible para todos)
   badge?: NavBadgeKind;
-  /** Solo visible con el ambiente de desarrollo activo (se puede simular producción desde el panel). */
-  devOnly?: boolean;
 }
 
 export const NAV_GROUPS: { id: NavGroupId; labelKey: TranslationKey }[] = [
@@ -40,15 +37,6 @@ export const NAV_ITEMS: NavItem[] = [
   { path: panelPath.team(), labelKey: 'layout.nav.team', icon: 'ShieldCheck', group: 'business', roles: ['owner', 'admin'] },
   { path: panelPath.billing(), labelKey: 'layout.nav.plan', icon: 'CreditCard', group: 'system', roles: ['owner', 'admin'] },
   { path: panelPath.help(), labelKey: 'layout.nav.help', icon: 'CircleQuestionMark', group: 'system' },
-  ...(isDevelopmentMode
-    ? [{
-        path: panelPath.designSystem(),
-        labelKey: 'layout.nav.designSystem' as const,
-        icon: 'Palette' as const,
-        group: 'system' as const,
-        devOnly: true,
-      }]
-    : []),
 ];
 
 export const ALL_NAV_ITEMS = NAV_ITEMS;

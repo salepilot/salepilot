@@ -1,6 +1,5 @@
 import { useSubscriptionRestriction } from '@/shared/entitlements';
 import { panelPath } from '@/shared/navigation';
-import { useIsDevEnvironmentActive } from '@/shared/config/devEnvironment';
 import { ALL_NAV_ITEMS, type NavItem } from './navigation';
 
 /**
@@ -9,12 +8,10 @@ import { ALL_NAV_ITEMS, type NavItem } from './navigation';
  */
 export const useVisibleNavItems = (isRoleAllowed: (roles?: string[]) => boolean): { items: NavItem[]; isRestricted: boolean } => {
   const isRestricted = useSubscriptionRestriction();
-  const isDevEnvironment = useIsDevEnvironmentActive();
   const items = ALL_NAV_ITEMS.filter(
     (item) =>
       isRoleAllowed(item.roles) &&
-      (!isRestricted || item.path === panelPath.billing()) &&
-      (!item.devOnly || isDevEnvironment),
+      (!isRestricted || item.path === panelPath.billing()),
   );
   return { items, isRestricted };
 };

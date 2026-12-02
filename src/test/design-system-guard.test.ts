@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { DS_COMPONENTS } from '@/app/pages/designSystemShowcase.constants';
+import { DS_COMPONENTS } from '@/catalog/designSystemShowcase.constants';
 
 const SRC = join(process.cwd(), 'src');
 
@@ -42,8 +42,8 @@ const RESPONSIVE_GRID_BASELINE = [
 describe('Design System: guardas de consistencia', () => {
   it('todo componente de shared/ui está en el inventario o tiene muestra en vivo', () => {
     const showcaseSource = [
-      join(SRC, 'app', 'pages', 'DesignSystemShowcase.tsx'),
-      ...listFiles(join(SRC, 'app', 'pages', 'designSystem')),
+      join(SRC, 'catalog', 'CatalogApp.tsx'),
+      ...listFiles(join(SRC, 'catalog', 'designSystem')),
     ]
       .map(read)
       .join('\n');
@@ -79,7 +79,7 @@ describe('Design System: guardas de consistencia', () => {
     const using = listFiles(SRC)
       .filter((file) => file.endsWith('.tsx'))
       .map((file) => toPosix(relative(SRC, file)))
-      .filter((file) => !file.startsWith('test/') && !file.startsWith('mocks/') && !file.startsWith('app/pages/designSystem/'))
+      .filter((file) => !file.startsWith('test/') && !file.startsWith('mocks/') && !file.startsWith('catalog/designSystem/'))
       .filter((file) => /(sm|md|lg|xl|2xl):grid-cols-/.test(read(join(SRC, file))));
 
     const added = using.filter((file) => !RESPONSIVE_GRID_BASELINE.includes(file));
@@ -154,7 +154,7 @@ describe('Re-auditoría 1F: guardas de consistencia', () => {
 
   it('Spinner solo aparece en esperas sin forma conocida', () => {
     const using = sourceFiles()
-      .filter((file) => !file.startsWith('shared/ui/') && !file.startsWith('app/pages/designSystem/'))
+      .filter((file) => !file.startsWith('shared/ui/') && !file.startsWith('catalog/designSystem/'))
       .filter((file) => read(join(SRC, file)).includes('<Spinner'));
     const added = using.filter((file) => !SPINNER_ALLOWED.includes(file));
     const stale = SPINNER_ALLOWED.filter((file) => !using.includes(file));
@@ -178,10 +178,10 @@ const LIVE_SAMPLE_BASELINE: string[] = [];
 
 describe('Design System: muestra en vivo en alguna sección', () => {
   it('todo componente de shared/ui se muestra en alguna sección del catálogo', () => {
-    const samples = listFiles(join(SRC, 'app', 'pages', 'designSystem'))
+    const samples = listFiles(join(SRC, 'catalog', 'designSystem'))
       .filter((file) => file.endsWith('.tsx'))
       .map((file) => ({ file: toPosix(file), source: read(file) }))
-      .concat([{ file: 'DesignSystemShowcase.tsx', source: read(join(SRC, 'app', 'pages', 'DesignSystemShowcase.tsx')) }])
+      .concat([{ file: 'CatalogApp.tsx', source: read(join(SRC, 'catalog', 'CatalogApp.tsx')) }])
       .filter((sample) => !sample.file.includes('InventorySection'));
 
     const pending = uiFiles()

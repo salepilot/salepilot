@@ -23,7 +23,6 @@ const ROUTE_TITLE_KEYS: Record<string, TranslationKey> = {
   [panelPath.channels()]: 'routeTitles.channels',
   [panelPath.team()]: 'routeTitles.team',
   [panelPath.help()]: 'routeTitles.help',
-  [panelPath.designSystem()]: 'routeTitles.designSystem',
   [panelPath.accessMethods()]: 'routeTitles.accessMethods',
   [panelPath.onboarding()]: 'routeTitles.onboarding',
   [panelPath.welcome()]: 'routeTitles.welcome',

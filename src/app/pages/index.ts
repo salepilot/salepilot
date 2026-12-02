@@ -1,7 +1,5 @@
 export * from './Help';
 export * from './LegalDocumentPage';
-export * from './DesignSystemShowcase';
-export * from './DesignSystemPreview';
 export * from './NotFoundPage';
 export * from './ForbiddenPage';
 export * from './DashboardRoute';

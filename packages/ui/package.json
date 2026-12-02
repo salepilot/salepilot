@@ -99,6 +99,7 @@
     "./commerce/templates/storeHomePresentation.constants": "./src/commerce/templates/storeHomePresentation.constants.ts",
     "./errors/errorReader": "./src/errors/errorReader.ts",
     "./hooks/index": "./src/hooks/index.ts",
+    "./catalog": "./src/catalog/index.ts",
     "./hooks/useDebounce": "./src/hooks/useDebounce.ts",
     "./hooks/useDismissedBanner": "./src/hooks/useDismissedBanner.ts",
     "./hooks/useDraftAutosave": "./src/hooks/useDraftAutosave.ts",

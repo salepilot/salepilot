@@ -2,27 +2,16 @@
 import '@testing-library/jest-dom/vitest';
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
-import { AppProviders } from '@/app/providers';
-import { DesignSystemPreview, DesignSystemShowcase } from '@/app/pages';
+import { CatalogApp } from '@/catalog/CatalogApp';
 
-const renderShowcase = () =>
-  render(
-    <AppProviders>
-      <MemoryRouter>
-        <DesignSystemShowcase />
-      </MemoryRouter>
-    </AppProviders>,
-  );
+/** La galería lee su estado de la dirección de la ventana (`catalog.html?entry=…&preview=1`): se fija antes de montar. */
+const openCatalog = (search = '') => {
+  window.history.replaceState(null, '', `/catalog.html${search}`);
+  return render(<CatalogApp />);
+};
 
-const renderPreview = (section: string) =>
-  render(
-    <AppProviders>
-      <MemoryRouter initialEntries={[`/ui/preview?section=${section}`]}>
-        <DesignSystemPreview />
-      </MemoryRouter>
-    </AppProviders>,
-  );
+const renderShowcase = () => openCatalog();
+const renderPreview = (entry: string) => openCatalog(`?preview=1&entry=${entry}`);
 
 describe('Catálogo de componentes: banco de pruebas', { timeout: 30_000 }, () => {
   afterEach(cleanup);
@@ -38,7 +27,7 @@ describe('Catálogo de componentes: banco de pruebas', { timeout: 30_000 }, () =
     fireEvent.click(await screen.findByRole('button', { name: '360 px' }));
     const frame = screen.getByTitle(/vista previa del catálogo a 360 px/i);
     expect(frame).toHaveAttribute('width', '360');
-    expect(frame.getAttribute('src')).toMatch(/ui\/preview\?section=foundations&disabled=false/);
+    expect(frame.getAttribute('src')).toMatch(/catalog\.html\?preview=1&entry=foundations&disabled=false/);
 
     fireEvent.click(screen.getByRole('button', { name: '1536 px' }));
     expect(screen.getByTitle(/a 1536 px/i)).toHaveAttribute('width', '1536');
@@ -56,13 +45,7 @@ describe('Catálogo de componentes: banco de pruebas', { timeout: 30_000 }, () =
   });
 
   it('renders the preview with the section and the disabled state from the address', async () => {
-    const { container } = render(
-      <AppProviders>
-        <MemoryRouter initialEntries={['/ui/preview?section=actions&disabled=true']}>
-          <DesignSystemPreview />
-        </MemoryRouter>
-      </AppProviders>,
-    );
+    const { container } = openCatalog('?preview=1&entry=actions&disabled=true');
     expect(await screen.findByRole('heading', { level: 1, name: /vista previa de componentes/i })).toBeInTheDocument();
     expect(container.querySelector('fieldset')).toBeDisabled();
   });

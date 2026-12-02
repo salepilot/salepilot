@@ -234,12 +234,21 @@ describe('Pruebas, auditoría, cuentas y laboratorio', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Sin permiso' })).toBeInTheDocument();
   });
 
-  it('Laboratorio UI muestra los componentes reales y el banco de pruebas', async () => {
+  it('Laboratorio UI muestra los componentes reales por sección y el banco de pruebas', async () => {
     await openAt('qa@salepilot.test', '/laboratorio-ui');
     expect(await screen.findByRole('heading', { level: 1, name: 'Laboratorio UI' })).toBeInTheDocument();
     expect(screen.getByText('Banco de pruebas')).toBeInTheDocument();
-    await type(screen.getByLabelText(/Ancho de la muestra/), '768');
+    // Acciones (por defecto): botones y botones de solo icono del paquete compartido.
     expect(screen.getAllByRole('button', { name: /Icono/ }).length).toBeGreaterThan(0);
+    // El ancho se emula con un contenedor y el estado deshabilitado se fuerza sobre la muestra.
+    await click(screen.getByRole('button', { name: '768 px' }));
+    await click(screen.getByRole('button', { name: 'Deshabilitado' }));
+    expect(screen.getAllByRole('button', { name: /Icono/ })[0]).toBeDisabled();
+    // Las demás secciones muestran los componentes propios del Control Plane.
+    await type(screen.getByLabelText('Secciones del laboratorio'), 'data');
+    expect(await screen.findByRole('columnheader', { name: /Negocio/ })).toBeInTheDocument();
+    await type(screen.getByLabelText('Secciones del laboratorio'), 'feedback');
+    expect(await screen.findByText('Error de servidor con requestId')).toBeInTheDocument();
   });
 });
 

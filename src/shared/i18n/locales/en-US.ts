@@ -438,7 +438,6 @@ export const enUS: TranslationDictionary = {
       store: 'Store',
       plan: 'Plan',
       help: 'Help',
-      designSystem: 'Design System',
     },
     roles: {
       owner: 'Owner',

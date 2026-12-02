@@ -5,7 +5,7 @@ import { HeroBanner } from '@/shared/ui/commerce/organisms/HeroBanner';
 import { CategoryCard } from '@/shared/ui/commerce/molecules/CategoryCard';
 import { StoreLogo } from '@/shared/ui/commerce/atoms/StoreLogo';
 import { focalObjectPosition } from '@/shared/ui/commerce/atoms/appearanceImage.constants';
-import { DS_SAMPLE_APPEARANCES, DS_SAMPLE_HOME_CATEGORIES, DS_SAMPLE_HOME_CONTACT } from '@/app/pages/designSystem/homeTemplateSamples.constants';
+import { DS_SAMPLE_APPEARANCES, DS_SAMPLE_HOME_CATEGORIES, DS_SAMPLE_HOME_CONTACT } from '@/catalog/designSystem/homeTemplateSamples.constants';
 import { STORE_TEMPLATE_IDS, createAppearanceForTemplate, type StoreAppearance, type StoreTemplateId } from '@/shared/storefront-theme';
 
 const GRID_MARKER = 'rejilla-de-productos';
