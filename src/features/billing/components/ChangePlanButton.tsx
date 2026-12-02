@@ -19,9 +19,10 @@ interface ChangePlanButtonProps {
   currentPlan: PlanViewModel['id'];
   /** Fin del periodo actual: cuándo rige una bajada. */
   currentPeriodEnd: Date | null;
+  disabled?: boolean;
 }
 
-export const ChangePlanButton: React.FC<ChangePlanButtonProps> = ({ target, interval, mode, currentPlan, currentPeriodEnd }) => {
+export const ChangePlanButton: React.FC<ChangePlanButtonProps> = ({ target, interval, mode, currentPlan, currentPeriodEnd, disabled = false }) => {
   const { t } = useTranslation();
   const { showSuccess, showError } = useToast();
   const [isOpen, setIsOpen] = useState(false);
@@ -97,7 +98,7 @@ export const ChangePlanButton: React.FC<ChangePlanButtonProps> = ({ target, inte
           </div>
         </Dialog>
       )}
-      <Button variant="primary" size="sm" onClick={open} className="w-full sm:w-auto text-xs">
+      <Button variant="primary" size="sm" onClick={open} disabled={disabled} className="w-full sm:w-auto text-xs">
         <Icon name="Sparkles" size={14} className="mr-1.5" /> {t('billing.changePlanTo', { plan: target.name })}
       </Button>
     </>

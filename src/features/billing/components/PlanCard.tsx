@@ -13,6 +13,8 @@ interface PlanCardProps {
   /** Plan al que el usuario puede pasar desde esta tarjeta; el servidor valida el cambio. */
   upgradeTarget: boolean;
   canManageBilling: boolean;
+  /** Sin conexión el cambio de plan se deshabilita: el servidor no podría confirmarlo. */
+  disabled?: boolean;
   /** Cómo se cambia de plan desde esta tarjeta (ver `ChangePlanButton`). */
   changeMode: ChangeMode;
   /** Periodo de cobro que se está mirando (el servidor aplica el descuento anual). */
@@ -22,7 +24,7 @@ interface PlanCardProps {
   currentPeriodEnd: Date | null;
 }
 
-export const PlanCard: React.FC<PlanCardProps> = ({ plan, isCurrent, upgradeTarget, canManageBilling, changeMode, interval, currentPlan, currentPeriodEnd }) => {
+export const PlanCard: React.FC<PlanCardProps> = ({ plan, isCurrent, upgradeTarget, canManageBilling, disabled = false, changeMode, interval, currentPlan, currentPeriodEnd }) => {
   const { t } = useTranslation();
   const limits = Object.entries(plan.limits).filter(([metric]) => LIMIT_LABEL[metric]);
   const features = Object.keys(FEATURE_LABEL).map((feature) => ({ feature, included: plan.features[feature] === true }));
@@ -51,7 +53,7 @@ export const PlanCard: React.FC<PlanCardProps> = ({ plan, isCurrent, upgradeTarg
 
       <ul className="mt-6 space-y-2 text-sm text-[var(--color-text-muted)]">
         {features.map(({ feature, included }) => (
-          <li key={feature} className={`flex items-center gap-2 ${included ? '' : 'opacity-70'}`}>
+          <li key={feature} className="flex items-center gap-2">
             {included ? (
               <Icon name="Check" size={14} className="text-[var(--color-success-text)] shrink-0" />
             ) : (
@@ -65,7 +67,7 @@ export const PlanCard: React.FC<PlanCardProps> = ({ plan, isCurrent, upgradeTarg
 
       {canManageBilling && upgradeTarget && (
         <div className="mt-auto pt-6">
-          <ChangePlanButton target={plan} interval={interval} mode={changeMode} currentPlan={currentPlan} currentPeriodEnd={currentPeriodEnd} />
+          <ChangePlanButton target={plan} interval={interval} disabled={disabled} mode={changeMode} currentPlan={currentPlan} currentPeriodEnd={currentPeriodEnd} />
         </div>
       )}
     </Card>

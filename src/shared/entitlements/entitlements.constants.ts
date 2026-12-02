@@ -4,6 +4,9 @@ export const REQUIRED_PLAN = { pro: 'Pro', business: 'Business' } as const;
 /** Ruta de planes dentro del panel (identificador, no texto visible). */
 export const PLANS_PATH = '/subscription';
 
+/** Ancla de la sección de planes en `/subscription`: ahí, «Ampliar plan» baja a la sección en vez de recargar la ruta. */
+export const PLANS_SECTION_ID = 'planes-disponibles';
+
 export const BILLING_QUERY_KEY = ['billing'] as const;
 export const SUBSCRIPTION_QUERY_KEY = ['billing', 'subscription'] as const;
 export const ENTITLEMENTS_QUERY_KEY = ['billing', 'entitlements'] as const;

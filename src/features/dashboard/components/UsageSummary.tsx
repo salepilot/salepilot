@@ -10,9 +10,12 @@ export const UsageSummary = () => {
 
   if (isLoading) {
     return (
-      <Card className="p-4" aria-hidden="true">
-        <Skeleton className="h-4 w-40 mb-3" />
-        <Skeleton className="h-3 w-full" />
+      <Card className="p-4">
+        <div role="status" aria-busy="true">
+          <span className="sr-only">{t('common.loading')}</span>
+          <Skeleton className="mb-3 h-4 w-40" />
+          <Skeleton className="h-3 w-full" />
+        </div>
       </Card>
     );
   }

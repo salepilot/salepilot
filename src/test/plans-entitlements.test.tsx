@@ -313,6 +313,12 @@ describe('Aviso de plan', { timeout: 20_000 }, () => {
   });
 });
 
+/** El esqueleto ya lleva el `h1` real: se espera a que termine la carga para no tomar el del esqueleto. */
+const findLoadedHeading = async () => {
+  await waitFor(() => expect(screen.queryByRole('status', { busy: true })).toBeNull());
+  return screen.findByRole('heading', { level: 1, name: /planes y consumo/i });
+};
+
 describe('Página de planes y consumo', { timeout: 30_000 }, () => {
   beforeEach(() => {
     db.reset();
@@ -331,25 +337,25 @@ describe('Página de planes y consumo', { timeout: 30_000 }, () => {
 
   it('shows the real usage and the plans from the server, with no invented numbers', async () => {
     renderPage();
-    expect(await screen.findByRole('heading', { level: 1, name: /planes y consumo/i })).toBeInTheDocument();
-    expect(await screen.findByRole('progressbar', { name: /mensajes al mes.*3\.750.*25\.000 mensajes/i })).toBeInTheDocument();
-    expect(screen.getByRole('progressbar', { name: /usuarios.*4.*20 asesores/i })).toBeInTheDocument();
+    expect(await findLoadedHeading()).toBeInTheDocument();
+    expect(await screen.findByRole('meter', { name: /mensajes al mes/i })).toHaveAttribute('aria-valuetext', expect.stringMatching(/3\.750.*25\.000 mensajes/i));
+    expect(screen.getByRole('meter', { name: /usuarios/i })).toHaveAttribute('aria-valuetext', expect.stringMatching(/4.*20 asesores/i));
     expect(screen.queryByText(/850|2\.100/)).toBeNull();
     expect(screen.getAllByRole('heading', { level: 3 }).some((node) => /pro/i.test(node.textContent ?? ''))).toBe(true);
   });
 
   it('shows the token consumption on the current plan and only the limits on the others', async () => {
     renderPage();
-    await screen.findByRole('heading', { level: 1, name: /planes y consumo/i });
-    expect(await screen.findByRole('progressbar', { name: /tokens de ia.*50.000.000 tokens/i })).toBeInTheDocument();
-    expect(screen.getAllByRole('progressbar')).toHaveLength(5);
+    await findLoadedHeading();
+    expect(await screen.findByRole('meter', { name: /tokens de ia/i })).toHaveAttribute('aria-valuetext', expect.stringMatching(/50.000.000 tokens/i));
+    expect(screen.getAllByRole('meter')).toHaveLength(5);
     expect(screen.queryByText(/historial de consumo diario/i)).toBeNull();
   });
 
   it('offers Pro and Business from the trial and shows no charge history, because the trial has no charges', async () => {
     useFreeTrial();
     renderPage();
-    await screen.findByRole('heading', { level: 1, name: /planes y consumo/i });
+    await findLoadedHeading();
     expect(await screen.findByRole('button', { name: /pasar al plan pro/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /pasar al plan business/i })).toBeInTheDocument();
     expect(screen.queryByText(/pagado/i)).toBeNull();
@@ -359,7 +365,7 @@ describe('Página de planes y consumo', { timeout: 30_000 }, () => {
     db.billingSubscription = { ...db.billingSubscription, plan: 'pro', trialEndsAt: null };
     updateDevState({ subscriptionStatus: 'active' });
     renderPage();
-    await screen.findByRole('heading', { level: 1, name: /planes y consumo/i });
+    await findLoadedHeading();
     expect(await screen.findByRole('heading', { name: /historial de cobros/i })).toBeInTheDocument();
     expect(await screen.findAllByText(/pagado/i)).toHaveLength(2);
   });
@@ -408,7 +414,7 @@ describe('Página de planes y consumo', { timeout: 30_000 }, () => {
   it('explains to who cannot manage billing why there is no button, and hides the charges', async () => {
     rbac.role = 'agent';
     renderPage();
-    await screen.findByRole('heading', { level: 1, name: /planes y consumo/i });
+    await findLoadedHeading();
     expect(await screen.findByText(/solo el propietario o un administrador puede cambiar el plan/i)).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: /historial de cobros/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /pasar al plan/i })).toBeNull();
@@ -417,7 +423,7 @@ describe('Página de planes y consumo', { timeout: 30_000 }, () => {
   it('shows launch and later prices, the annual discount and never the cost or margin', async () => {
     useFreeTrial();
     renderPage();
-    await screen.findByRole('heading', { level: 1, name: /planes y consumo/i });
+    await findLoadedHeading();
     expect(await screen.findByText(/prueba de 3 días, sin tarjeta/i)).toBeInTheDocument();
     expect(screen.getAllByText(/91.000/).length).toBeGreaterThan(0);
     expect(screen.getByText(/durante 3 meses.+136.500.mes/i)).toBeInTheDocument();
@@ -442,7 +448,7 @@ describe('Página de planes y consumo', { timeout: 30_000 }, () => {
 
   it('does not offer a trial extension: the trial lasts 3 days at most', async () => {
     renderPage();
-    await screen.findByRole('heading', { level: 1, name: /planes y consumo/i });
+    await findLoadedHeading();
     expect(screen.queryByRole('button', { name: /solicitar más días de prueba/i })).toBeNull();
   });
 
@@ -460,7 +466,7 @@ describe('Página de planes y consumo', { timeout: 30_000 }, () => {
   it('hides plan changes and subscription actions from an agent', async () => {
     rbac.role = 'agent';
     renderPage();
-    await screen.findByRole('heading', { level: 1, name: /planes y consumo/i });
+    await findLoadedHeading();
     expect(screen.queryByRole('button', { name: /solicitar más días de prueba/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /pasar al plan/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /cancelar suscripción/i })).toBeNull();

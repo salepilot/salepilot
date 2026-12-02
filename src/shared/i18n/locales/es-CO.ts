@@ -2859,6 +2859,8 @@ export const esCO = {
     starter: 'Starter',
     pro: 'Pro',
     enterprise: 'Enterprise',
+    offlineTitle: 'Sin conexión',
+    offlineDesc: 'Ves los últimos datos cargados. No puedes cambiar de plan hasta recuperar la conexión.',
     restrictedAccess: 'Acceso Restringido',
     noPermissionDesc: 'No tienes los permisos requeridos para consultar la información de facturación y consumo.',
     loadError: 'Error al cargar la suscripción',

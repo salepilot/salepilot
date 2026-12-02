@@ -494,7 +494,10 @@ const UsageMeterSample = () => (
       </div>
     </LabBlock>
     <LabBlock id="molecules-usage-compact" title={t('uiLab.blocks.compact')}>
-      <UsageMeter label={SAMPLE_TEXT.label} unit={SAMPLE_USAGE.unit} {...SAMPLE_USAGE.ok} compact footer={<span className="text-xs">{SAMPLE_TEXT.hint}</span>} />
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <UsageMeter label={SAMPLE_TEXT.label} unit={SAMPLE_USAGE.unit} {...SAMPLE_USAGE.ok} compact footer={<span className="text-xs">{SAMPLE_TEXT.hint}</span>} />
+        <UsageMeter label={SAMPLE_TEXT.label} unit={SAMPLE_USAGE.unit} {...SAMPLE_USAGE.over} tone="exceeded" compact footer={<span className="text-xs">{SAMPLE_TEXT.hint}</span>} />
+      </div>
     </LabBlock>
   </div>
 );

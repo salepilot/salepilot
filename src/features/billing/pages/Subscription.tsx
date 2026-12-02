@@ -1,7 +1,8 @@
 import React, { useId, useState } from 'react';
-import { Skeleton, ErrorState, EmptyState, Icon, PageHeader } from '@/shared/ui';
+import { AlertBanner, Skeleton, ErrorState, EmptyState, Icon, PageHeader } from '@/shared/ui';
+import { useOnlineStatus } from '@/shared/hooks';
 import { PAGE_WIDTH_CLASSES, RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
-import { useRBAC } from '@/shared/entitlements';
+import { PLANS_SECTION_ID, useRBAC } from '@/shared/entitlements';
 import { can } from '@/shared/permissions';
 import { useTranslation } from '@/shared/i18n';
 import { useSubscription, usePlans, useEntitlements } from '../api/useBilling';
@@ -17,6 +18,7 @@ export const SubscriptionPage = () => {
   const canRead = role ? can(role, 'billing:read') : false;
   const canManageBilling = role ? can(role, 'billing:manage') : false;
   const plansTitleId = useId();
+  const isOnline = useOnlineStatus();
   const [interval, setInterval] = useState<BillingInterval>(DEFAULT_INTERVAL);
 
   const subscriptionQuery = useSubscription();
@@ -43,13 +45,17 @@ export const SubscriptionPage = () => {
 
   if (isLoading) {
     return (
-      <div role="status" aria-busy="true" className={`${PAGE_WIDTH_CLASSES.wide} space-y-6`}>
+      <div role="status" aria-busy="true" className={`${PAGE_WIDTH_CLASSES.wide} space-y-8`}>
         <span className="sr-only">{t('common.loading')}</span>
-        <Skeleton className="h-10 w-full max-w-72" />
-        <div className={RESPONSIVE_GRID.plans}>
-          <Skeleton className="h-96 rounded-2xl" />
-          <Skeleton className="h-96 rounded-2xl" />
-          <Skeleton className="h-96 rounded-2xl" />
+        <PageHeader title={t('billing.title')} description={t('billing.subtitle')} />
+        <Skeleton className="h-72 w-full rounded-2xl sm:h-64" />
+        <div className="space-y-4">
+          <Skeleton className="h-10 w-full max-w-72" />
+          <div className={RESPONSIVE_GRID.plans}>
+            <Skeleton className="h-120 rounded-2xl" />
+            <Skeleton className="h-120 rounded-2xl" />
+            <Skeleton className="h-120 rounded-2xl" />
+          </div>
         </div>
       </div>
     );
@@ -94,6 +100,8 @@ export const SubscriptionPage = () => {
     <div className={`${PAGE_WIDTH_CLASSES.wide} space-y-8 pb-24`}>
       <PageHeader title={t('billing.title')} description={t('billing.subtitle')} />
 
+      {!isOnline && <AlertBanner variant="warning" title={t('billing.offlineTitle')} description={t('billing.offlineDesc')} />}
+
       <CheckoutReturnBanner />
 
       {pricingBanners.data?.map((banner) => (
@@ -102,7 +110,7 @@ export const SubscriptionPage = () => {
 
       {currentPlan && <CurrentPlanSummary plan={currentPlan} subscription={subscription} entitlements={entitlements} canManageBilling={canManageBilling} />}
 
-      <section aria-labelledby={plansTitleId} className="space-y-4">
+      <section id={PLANS_SECTION_ID} aria-labelledby={plansTitleId} className="scroll-mt-20 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id={plansTitleId} className="text-lg font-bold text-[var(--color-text)]">
             {t('billing.availablePlans')}
@@ -130,6 +138,7 @@ export const SubscriptionPage = () => {
                   isCurrent={subscription.plan === plan.id}
                   upgradeTarget={upgradeTargets.includes(plan.id)}
                   canManageBilling={canManageBilling}
+                  disabled={!isOnline}
                   changeMode={changeMode}
                   interval={shownInterval}
                   currentPlan={subscription.plan}

@@ -22,6 +22,7 @@ import type { TeamMemberViewModel, TeamInvitationViewModel } from '@/features/te
 import type { SubscriptionViewModel, PlanViewModel } from '@/features/billing/api/mappers';
 import { createMoney } from '@/shared/api/money';
 import { SubscriptionProvider } from '@/shared/entitlements/SubscriptionContext';
+import { LimitMeter } from '@/shared/entitlements';
 import { can } from '@/shared/permissions';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -373,10 +374,37 @@ describe('Session 12: Team & Roles, Plan & Consumption', () => {
     expect(screen.getByText(/1\.250 de 2\.500 mensajes consumidos/)).toBeInTheDocument();
     expect(screen.getByText('50 %')).toBeInTheDocument();
 
-    // Accessible progressbar attributes
-    const progressbar = screen.getByRole('progressbar');
-    expect(progressbar).toHaveAttribute('aria-valuenow', '1250');
-    expect(progressbar).toHaveAttribute('aria-valuemax', '2500');
+    // Accessible meter attributes (a usage value inside a range is a meter, not a progress bar)
+    const meter = screen.getByRole('meter', { name: 'Mensajes este Mes' });
+    expect(meter).toHaveAttribute('aria-valuenow', '1250');
+    expect(meter).toHaveAttribute('aria-valuemax', '2500');
+  });
+
+  it('shows the real percentage past the limit and never lets aria-valuenow exceed aria-valuemax', () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <UsageBar metricName="messages_month" label="Mensajes este Mes" used={3750} limit={2500} unit="mensajes" />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(screen.getByText('150 %')).toBeInTheDocument();
+    const meter = screen.getByRole('meter', { name: 'Mensajes este Mes' });
+    expect(meter).toHaveAttribute('aria-valuenow', '2500');
+    expect(meter).toHaveAttribute('aria-valuemax', '2500');
+  });
+
+  it('compact meters still render the 80% warning and its link to the plans', () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={['/subscription']}>
+          <LimitMeter compact metricKey="messages_month" label="Mensajes este Mes" used={2100} limit={2500} unit="mensajes" />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(screen.getByText(/superaste el 80 %/i)).toBeInTheDocument();
+    // On the plans screen itself the link scrolls to the plans section instead of reloading the route.
+    expect(screen.getByRole('link', { name: /ampliar plan/i })).toHaveAttribute('href', '#planes-disponibles');
   });
 
   // 8. Avisos al 80 % y al 100 % (tests)

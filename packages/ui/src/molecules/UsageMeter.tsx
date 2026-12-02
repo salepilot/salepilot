@@ -45,9 +45,11 @@ export const UsageMeter: React.FC<UsageMeterProps> = ({
   const limitMetric = toMetricNumber(limit);
   const remainingMetric = toMetricNumber(remaining);
   const exactSummary = `${formatNumber(used)} de ${formatNumber(limit)} ${unit}`;
+  // `percentage` llega topado en 100 para la barra; al excederse, el texto dice el valor real.
+  const displayPercentage = tone === 'exceeded' ? Math.max(percentage, Math.round((used / Math.max(1, limit)) * 100)) : percentage;
   const progressLabel = t('entitlements.meter.progress', {
     label,
-    percentage,
+    percentage: displayPercentage,
     used: formatNumber(used),
     limit: formatNumber(limit),
     unit,
@@ -58,11 +60,12 @@ export const UsageMeter: React.FC<UsageMeterProps> = ({
 
   const bar = (
     <div
-      role="progressbar"
-      aria-valuenow={used}
+      role="meter"
+      aria-valuenow={Math.min(used, limit)}
       aria-valuemin={0}
       aria-valuemax={limit}
-      aria-label={progressLabel}
+      aria-valuetext={progressLabel}
+      aria-label={label}
       className="h-2.5 w-full overflow-hidden rounded-full border border-[var(--color-border)] bg-[var(--color-surface-subtle)]"
     >
       <div className={`h-full rounded-full ${toneStyles.bar}`} style={{ width: `${percentage}%` }} />
@@ -75,10 +78,11 @@ export const UsageMeter: React.FC<UsageMeterProps> = ({
         <div className="flex items-baseline justify-between gap-2 text-xs">
           <span className="truncate font-semibold text-[var(--color-text)]">{label}</span>
           <span className={`shrink-0 tabular-nums ${toneStyles.text}`} title={exactSummary}>
-            {t('entitlements.meter.compactValue', { percentage, used: usedMetric.display, limit: limitMetric.display })}
+            {t('entitlements.meter.compactValue', { percentage: displayPercentage, used: usedMetric.display, limit: limitMetric.display })}
           </span>
         </div>
         {bar}
+        {footer}
       </div>
     );
   }
@@ -98,7 +102,7 @@ export const UsageMeter: React.FC<UsageMeterProps> = ({
         <p className="text-xs font-medium text-[var(--color-text-muted)]">{remainingLabel}</p>
         <Badge variant={toneStyles.badge} className="shrink-0">
           <Icon size="xs" name={toneStyles.icon} className="shrink-0" />
-          <span>{percentage} %</span>
+          <span>{displayPercentage} %</span>
         </Badge>
       </div>
 

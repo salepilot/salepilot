@@ -1,9 +1,11 @@
 import React from 'react';
 import { Icon, UsageMeter, type UsageMeterTone, TextLink } from '@/shared/ui';
 import { checkUsageLimit } from './pureCalculations';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from '@/shared/i18n';
-import { PLANS_PATH } from './entitlements.constants';
+import { PLANS_PATH, PLANS_SECTION_ID } from './entitlements.constants';
+
+const SEE_PLANS_CLASS = 'inline-flex min-h-11 items-center gap-1 rounded-lg bg-[var(--color-danger)] px-3 text-xs font-bold text-[var(--color-text-inverse)]';
 
 export interface LimitMeterProps {
   metricKey?: string;
@@ -33,6 +35,9 @@ export const LimitMeter: React.FC<LimitMeterProps> = ({
   const { t } = useTranslation();
   const { percentage, remaining, isWarning, isExceeded } = checkUsageLimit(used, limit, metricKey);
   const tone: UsageMeterTone = isExceeded ? 'exceeded' : isWarning ? 'warning' : 'ok';
+  // En la propia pantalla de planes, el enlace baja a la sección de planes en vez de recargar la ruta.
+  const onPlansPage = useLocation().pathname === PLANS_PATH;
+  const plansAnchor = `#${PLANS_SECTION_ID}`;
 
   const footer = (
     <>
@@ -42,9 +47,15 @@ export const LimitMeter: React.FC<LimitMeterProps> = ({
             <Icon size="sm" name="Info" className="shrink-0" />
             <span>{t('entitlements.meter.warning80')}</span>
           </span>
-          <TextLink to={PLANS_PATH} tone="inherit" standalone className="shrink-0">
-            {t('entitlements.meter.expand')}
-          </TextLink>
+          {onPlansPage ? (
+            <a href={plansAnchor} className="inline-flex min-h-11 shrink-0 items-center font-semibold underline">
+              {t('entitlements.meter.expand')}
+            </a>
+          ) : (
+            <TextLink to={PLANS_PATH} tone="inherit" standalone className="shrink-0">
+              {t('entitlements.meter.expand')}
+            </TextLink>
+          )}
         </div>
       )}
 
@@ -58,10 +69,17 @@ export const LimitMeter: React.FC<LimitMeterProps> = ({
             </div>
           </div>
           <div className="flex justify-end">
-            <Link to={PLANS_PATH} className="inline-flex min-h-11 items-center gap-1 rounded-lg bg-[var(--color-danger)] px-3 text-xs font-bold text-[var(--color-text-inverse)]">
-              <Icon size="xs" name="Sparkles" />
-              <span>{t('entitlements.meter.seePlans')}</span>
-            </Link>
+            {onPlansPage ? (
+              <a href={plansAnchor} className={SEE_PLANS_CLASS}>
+                <Icon size="xs" name="Sparkles" />
+                <span>{t('entitlements.meter.seePlans')}</span>
+              </a>
+            ) : (
+              <Link to={PLANS_PATH} className={SEE_PLANS_CLASS}>
+                <Icon size="xs" name="Sparkles" />
+                <span>{t('entitlements.meter.seePlans')}</span>
+              </Link>
+            )}
           </div>
         </div>
       )}

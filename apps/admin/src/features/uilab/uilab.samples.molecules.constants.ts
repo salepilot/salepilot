@@ -34,6 +34,8 @@ export const SAMPLE_USAGE = {
   ok: { used: 12, limit: 100, percentage: 12, remaining: 88 },
   warning: { used: 85, limit: 100, percentage: 85, remaining: 15 },
   full: { used: 100, limit: 100, percentage: 100, remaining: 0 },
+  /** Más allá del límite: la barra se topa en 100 y el texto dice el valor real (150 %). */
+  over: { used: 150, limit: 100, percentage: 100, remaining: 0 },
 } as const;
 export const SAMPLE_STAT = {
   label: 'Ventas del mes',
