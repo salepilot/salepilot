@@ -558,6 +558,11 @@ export const esCOAdmin = {
     },
   },
   ops: {
+    healthTitle: 'Estado de los servicios',
+    healthEnvironment: 'Entorno: {{environment}}',
+    healthStatus: { ok: 'Operativo', degraded: 'Degradado', down: 'Caído' },
+    healthEntry: '{{name}}: {{status}} · {{ms}} ms',
+    healthError: 'No pudimos revisar los servicios.',
     subtitle: 'Trabajos programados, correos del día y fallos de webhooks. Solo lectura, salvo ejecutar un trabajo.',
     loadErrorTitle: 'No pudimos cargar la operación',
     forbiddenTitle: 'Sin permiso para ver la operación',

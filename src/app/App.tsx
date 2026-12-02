@@ -85,7 +85,6 @@ const HelpPage = lazy(() => import('./pages/Help').then((m) => ({ default: m.Hel
 const TermsPage = lazy(() => import('./pages/LegalDocumentPage').then((m) => ({ default: m.TermsPage })));
 const PrivacyPage = lazy(() => import('./pages/LegalDocumentPage').then((m) => ({ default: m.PrivacyPage })));
 const LegalCenterPage = lazy(() => import('./pages/LegalCenterPage').then((m) => ({ default: m.LegalCenterPage })));
-const AppHealth = lazy(() => import('@/features/health').then((m) => ({ default: m.AppHealth })));
 const DesignSystemPreview = lazy(() => import('./pages').then((m) => ({ default: m.DesignSystemPreview })));
 const DesignSystemShowcase = lazy(() => import('./pages').then((m) => ({ default: m.DesignSystemShowcase })));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
@@ -272,7 +271,6 @@ export const panelRoutes = createRoutesFromElements(
       <Route path={PANEL_PATHS.billing} element={<ProtectedPage allowedRoles={ADMIN_ROLES}><SubscriptionPage /></ProtectedPage>} />
       <Route path={PANEL_PATHS.billingCheckoutResult} element={<ProtectedPage allowedRoles={ADMIN_ROLES}><SubscriptionPage /></ProtectedPage>} />
       <Route path={PANEL_PATHS.help} element={<ProtectedPage allowedRoles={ALL_ROLES}><HelpPage /></ProtectedPage>} />
-      <Route path={PANEL_PATHS.health} element={<ProtectedPage allowedRoles={ADMIN_ROLES}><AppHealth /></ProtectedPage>} />
       {isDevelopmentMode && (
         <Route
           path={PANEL_PATHS.designSystem}

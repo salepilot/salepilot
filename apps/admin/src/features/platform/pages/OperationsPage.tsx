@@ -7,7 +7,7 @@ import { formatDateTime, formatNumber, t } from '@/shared/i18n';
 import { RESOURCE } from '@/shared/lib';
 import { ErrorState, LoadingRegion, ReasonDialog, Pill, type PillTone } from '@/shared/ui';
 import { SuccessNotice } from '../components/Notice';
-import { fetchOps, runJob, type JobResult, type Ops } from '../api/platformApi';
+import { fetchHealth, fetchOps, runJob, type Health, type JobResult, type Ops } from '../api/platformApi';
 
 type Job = Ops['jobs'][number];
 
@@ -69,6 +69,44 @@ const JobCard = ({ job, canRun, onRun }: { job: Job; canRun: boolean; onRun: (na
 
 /** Color de la barra según lo gastado: normal, atención (70 %) y crítico (90 %). */
 const METER_CLASSES = ['bg-[var(--color-primary)]', 'bg-[var(--color-warning-text)]', 'bg-[var(--color-danger)]'];
+
+const HEALTH_TONE: Record<Health['status'], { tone: PillTone; icon: 'CircleCheck' | 'TriangleAlert' | 'CircleAlert' }> = {
+  ok: { tone: 'success', icon: 'CircleCheck' },
+  degraded: { tone: 'warning', icon: 'TriangleAlert' },
+  down: { tone: 'danger', icon: 'CircleAlert' },
+};
+
+/** Estado de las dependencias del servicio con su latencia (lo que antes mostraba el panel del negocio en «Estado del sistema»). */
+const ServicesHealth = () => {
+  const { data, error, isLoading, refresh } = useResource(RESOURCE.health, (signal) => fetchHealth(signal));
+  return (
+    <section aria-labelledby="ops-health" className="flex flex-col gap-3">
+      <h2 id="ops-health" className="text-base font-semibold">
+        {t('ops.healthTitle')}
+      </h2>
+      {isLoading ? (
+        <LoadingRegion>
+          <Skeleton className="h-16 rounded-xl" />
+        </LoadingRegion>
+      ) : null}
+      {error !== null && !isLoading ? <ErrorState error={error} title={t('ops.healthError')} onRetry={refresh} /> : null}
+      {data ? (
+        <>
+          <p className="text-xs text-[var(--color-text-muted)]">{t('ops.healthEnvironment', { environment: data.environment })}</p>
+          <ul className="flex flex-wrap gap-2">
+            {data.checks.map((check) => (
+              <li key={check.name}>
+                <Pill tone={HEALTH_TONE[check.status].tone} icon={HEALTH_TONE[check.status].icon}>
+                  {t('ops.healthEntry', { name: check.name, status: t(`ops.healthStatus.${check.status}`), ms: formatNumber(Math.round(check.latencyMs)) })}
+                </Pill>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+    </section>
+  );
+};
 
 const MailMeter = ({ mail }: { mail: Ops['mail'] }) => {
   const percent = mail.limit === 0 ? 0 : Math.min(100, Math.round((mail.used / mail.limit) * 100));
@@ -181,6 +219,7 @@ const OperationsPage = () => {
       {!forbidden && error !== null && !isLoading && !isRefreshing ? <ErrorState error={error} title={t('ops.loadErrorTitle')} onRetry={refresh} /> : null}
       {!forbidden && data ? (
         <div className={`flex flex-col gap-6 ${isRefreshing ? 'opacity-70' : ''}`}>
+          {can('sandbox:use') ? <ServicesHealth /> : null}
           <MailMeter mail={data.mail} />
           <section aria-labelledby="ops-queue" className="flex flex-col gap-3">
             <h2 id="ops-queue" className="text-base font-semibold">

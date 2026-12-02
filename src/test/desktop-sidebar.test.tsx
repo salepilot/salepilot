@@ -40,7 +40,7 @@ describe('DesktopSidebar', () => {
       'Equipo',
     ]);
     expect(navigation.querySelector('a[href="/help"]')).not.toBeNull();
-    expect(navigation.querySelector('a[href="/health"]')).not.toBeNull();
+    expect(navigation.querySelector('a[href="/health"]')).toBeNull();
     expect(navigation).toHaveClass('overflow-y-auto', 'overscroll-contain');
   });
 

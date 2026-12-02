@@ -61,7 +61,6 @@ const PANEL_SCREENS: Screen[] = [
   { name: 'Invitar colaborador', path: '/team/invite' },
   { name: 'Plan', path: '/billing' },
   { name: 'Ayuda', path: '/help' },
-  { name: 'Salud de la app', path: '/health' },
   { name: 'Onboarding', path: '/onboarding' },
   { name: 'Métodos de acceso', path: '/acceso/metodos' },
   { name: 'Catálogo de componentes', path: '/ui' },

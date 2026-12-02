@@ -217,3 +217,19 @@ export const fetchTenantOptions = async (signal: AbortSignal): Promise<TenantOpt
   const { data, response } = await cpClient.GET('/cp/tenants', { params: { query: { sort: 'name', dir: 'asc', page: 1, pageSize: 100 } }, signal });
   return parseOr(z.object({ items: z.array(z.object({ id: z.string().min(1), name: z.string() })) }), data, response).items;
 };
+
+/* ───────────────────────────── Salud de los servicios ───────────────────────────── */
+
+export const HEALTH_STATUSES = ['ok', 'degraded', 'down'] as const;
+export const healthSchema = z.object({
+  status: z.enum(HEALTH_STATUSES),
+  environment: z.enum(['production', 'staging', 'sandbox']),
+  checks: z.array(z.object({ name: z.string(), status: z.enum(HEALTH_STATUSES), latencyMs: z.number() })),
+});
+export type Health = z.infer<typeof healthSchema>;
+
+/** Dependencias del servicio con su latencia medida; exige `sandbox:use`. */
+export const fetchHealth = async (signal: AbortSignal): Promise<Health> => {
+  const { data, response } = await cpClient.GET('/cp/sandbox/health', { signal });
+  return parseOr(healthSchema, data, response);
+};

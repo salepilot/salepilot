@@ -328,7 +328,7 @@ export const HelpPage = () => {
               <HelpFaqList items={HELP_FAQ} />
             </section>
 
-            <HelpSupport role={role} />
+            <HelpSupport />
           </>
         )}
       </div>

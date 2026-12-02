@@ -388,7 +388,6 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
       'help.articles.requestId.step2',
       'help.articles.requestId.step3',
     ],
-    link: { to: panelPath.health(), audience: 'admin' },
   },
 ];
 

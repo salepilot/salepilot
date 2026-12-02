@@ -62,7 +62,6 @@ const PANEL_ROUTES = [
   { name: 'Plan', path: '/billing' },
   { name: 'Resultado de checkout', path: '/billing/checkout-result' },
   { name: 'Ayuda', path: '/help' },
-  { name: 'Salud de la app', path: '/health' },
   { name: 'Catálogo de componentes', path: '/ui' },
   { name: 'Vista previa del catálogo', path: '/ui/preview' },
 ] as const;

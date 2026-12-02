@@ -40,7 +40,6 @@ export const NAV_ITEMS: NavItem[] = [
   { path: panelPath.team(), labelKey: 'layout.nav.team', icon: 'ShieldCheck', group: 'business', roles: ['owner', 'admin'] },
   { path: panelPath.billing(), labelKey: 'layout.nav.plan', icon: 'CreditCard', group: 'system', roles: ['owner', 'admin'] },
   { path: panelPath.help(), labelKey: 'layout.nav.help', icon: 'CircleQuestionMark', group: 'system' },
-  { path: panelPath.health(), labelKey: 'layout.nav.status', icon: 'Activity', group: 'system', roles: ['owner', 'admin'] },
   ...(isDevelopmentMode
     ? [{
         path: panelPath.designSystem(),

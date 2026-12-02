@@ -61,7 +61,6 @@ export const PANEL_ROUTE = {
   billing: 'billing',
   billingCheckoutResult: 'billing/checkout-result',
   help: 'help',
-  health: 'health',
   designSystem: 'ui',
   /** Solo desarrollo: los componentes sin el marco del panel, para verlos con el ancho real de pantalla (iframe). */
   designSystemPreview: 'ui/preview',
@@ -116,7 +115,6 @@ export const panelPath = {
   billing: (): string => fillPath(PANEL_ROUTE.billing),
   billingCheckoutResult: (): string => fillPath(PANEL_ROUTE.billingCheckoutResult),
   help: (): string => fillPath(PANEL_ROUTE.help),
-  health: (): string => fillPath(PANEL_ROUTE.health),
   designSystem: (): string => fillPath(PANEL_ROUTE.designSystem),
   designSystemPreview: (): string => fillPath(PANEL_ROUTE.designSystemPreview),
   devProvider: (): string => fillPath(PANEL_ROUTE.devProvider),

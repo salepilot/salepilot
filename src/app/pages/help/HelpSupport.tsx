@@ -1,11 +1,9 @@
 import { Link } from 'react-router-dom';
 import type { TranslationKey } from '@/shared/i18n/types';
 import { useTranslation } from '@/shared/i18n';
-import type { UserRole } from '@/shared/entitlements';
 import { authPath, marketingOrigin, panelPath } from '@/shared/navigation';
 import { Card, Icon, IconTile, SectionHeader, type IconName } from '@/shared/ui';
 import { RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
-import { canAccessHelpLink } from './helpCatalog.constants';
 
 const SUPPORT_STEP_KEYS: readonly TranslationKey[] = [
   'help.support.step1',
@@ -59,11 +57,7 @@ const SupportLink = ({ to, href, icon, titleKey, descriptionKey, linkKey }: Supp
   );
 };
 
-interface HelpSupportProps {
-  role: UserRole | null;
-}
-
-export const HelpSupport = ({ role }: HelpSupportProps) => {
+export const HelpSupport = () => {
   const { t } = useTranslation();
   const legalBase = marketingOrigin();
 
@@ -102,15 +96,6 @@ export const HelpSupport = ({ role }: HelpSupportProps) => {
             <h3 className="text-base font-semibold text-[var(--color-text)]">{t('help.support.resourcesTitle')}</h3>
           </div>
 
-          {canAccessHelpLink('admin', role) && (
-            <SupportLink
-              to={panelPath.health()}
-              icon="Activity"
-              titleKey="help.support.statusTitle"
-              descriptionKey="help.support.statusDescription"
-              linkKey="help.support.statusLink"
-            />
-          )}
           <SupportLink
             to={panelPath.accessMethods()}
             icon="KeyRound"

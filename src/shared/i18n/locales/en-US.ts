@@ -208,7 +208,6 @@ export const enUS: TranslationDictionary = {
     help: 'Help',
     settings: 'Settings',
     team: 'Team',
-    health: 'System Health',
     logout: 'Logout',
     contacts: 'Contacts',
     design_system: 'Design System',
@@ -440,7 +439,6 @@ export const enUS: TranslationDictionary = {
       store: 'Store',
       plan: 'Plan',
       help: 'Help',
-      status: 'Status',
       designSystem: 'Design System',
     },
     roles: {
