@@ -6,6 +6,9 @@ import { SidebarLink } from './SidebarLink';
 import { useNavBadges } from './useNavBadges';
 import { useVisibleNavItems } from './useVisibleNavItems';
 
+/** Identificador del marco lateral, referenciado por los controles de colapsar/expandir. */
+const SIDEBAR_ID = 'app-sidebar';
+
 interface DesktopSidebarProps {
   isOpen: boolean;
   onToggle: () => void;
@@ -28,6 +31,7 @@ export const DesktopSidebar = ({ isOpen, onToggle, pathname, isRoleAllowed }: De
 
   return (
     <aside
+      id={SIDEBAR_ID}
       aria-label={t('layout.sidebarLabel')}
       className={`hidden lg:flex h-full flex-col border-r border-[var(--color-border)] bg-[var(--color-surface)] transition-all duration-300 motion-reduce:transition-none z-20 shrink-0 ${
         isOpen ? 'w-64' : 'w-20'
@@ -48,6 +52,7 @@ export const DesktopSidebar = ({ isOpen, onToggle, pathname, isRoleAllowed }: De
               tooltipPosition="bottom"
               onClick={onToggle}
               aria-expanded="true"
+              aria-controls={SIDEBAR_ID}
               aria-label={t('layout.collapseSidebar')}
               className="ml-2"
             >
@@ -60,17 +65,18 @@ export const DesktopSidebar = ({ isOpen, onToggle, pathname, isRoleAllowed }: De
             tooltipPosition="right"
             onClick={onToggle}
             aria-expanded="false"
+            aria-controls={SIDEBAR_ID}
             aria-label={t('layout.expandSidebar')}
             className="group relative"
           >
-            <BrandLogo
-              variant="mark"
-              className="h-6 w-6 transition-opacity duration-150 group-hover:opacity-0 group-focus-visible:opacity-0"
-            />
             <Icon
               name="PanelLeftOpen"
               size="md"
-              className="absolute opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+              className="transition-opacity duration-150 group-hover:opacity-0 group-focus-visible:opacity-0"
+            />
+            <BrandLogo
+              variant="mark"
+              className="absolute h-6 w-6 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
             />
           </IconButton>
         )}

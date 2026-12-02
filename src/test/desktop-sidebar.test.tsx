@@ -147,4 +147,24 @@ describe('DesktopSidebar', () => {
     expect(expandButton.querySelector('img[src="/assets/brand/salepilot-mark-light.png"]')).not.toBeNull();
     expect(expandButton.closest('div')).toHaveClass('h-16');
   });
+
+  it('colapsado muestra siempre el icono de expandir y revela la marca solo al enfocar', () => {
+    renderSidebar('/orders', false);
+
+    const expandButton = screen.getByRole('button', { name: 'Expandir menú lateral' });
+    const openIcon = expandButton.querySelector('svg.lucide-panel-left-open');
+    expect(openIcon).not.toBeNull();
+    expect(openIcon).not.toHaveClass('opacity-0');
+
+    const mark = expandButton.querySelector('img[src="/assets/brand/salepilot-mark-light.png"]');
+    expect(mark?.parentElement?.className).toContain('opacity-0');
+  });
+
+  it('los controles de colapsar y expandir apuntan con aria-controls a la barra lateral', () => {
+    renderSidebar();
+
+    const collapseButton = screen.getByRole('button', { name: 'Colapsar menú lateral' });
+    expect(collapseButton).toHaveAttribute('aria-controls', 'app-sidebar');
+    expect(screen.getByRole('complementary')).toHaveAttribute('id', 'app-sidebar');
+  });
 });
