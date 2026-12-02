@@ -48,6 +48,8 @@ const answerOnce = async (deps: BotDeps, tenantId: string, conversationId: strin
     return;
   }
   try {
+    // Un contacto que escribe sin parar no agota el cupo de IA del negocio: pasa a una persona (lanza 429, que cae al catch).
+    await deps.turnLimiter.hit(tenantId, conversationId);
     const config = await publishedConfig(deps, tenantId);
     const now = deps.clock.now();
     const decision = await decideBotReply(engineOf(deps), {

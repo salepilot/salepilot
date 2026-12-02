@@ -16,6 +16,8 @@ import {
 import { OAUTH_POLICY } from '../domain/identityPolicy.js';
 import { completeSignup, SIGNUP_SESSION_SECONDS, verifySignupCode } from '../application/signupUseCases.js';
 import {
+  reauthenticate,
+  requireReauth,
   requestCode,
   resetPassword,
   setPasswordWithCode,
@@ -149,6 +151,16 @@ export const createAuthRoutes =
       return reply.code(204).send();
     });
 
+    kit.define(app, 'authReauth', async (request) => {
+      if (!request.auth) {
+        throw unauthenticated();
+      }
+      const { body } = request;
+      const result = await reauthenticate(deps, request.auth, 'currentPassword' in body ? { currentPassword: body.currentPassword } : { reauthCode: body.reauthCode });
+      const response: JsonResponse<'authReauth', 200> = result;
+      return response;
+    });
+
     kit.define(app, 'authRequestOtp', async (request, reply) => {
       const { email, captchaToken } = request.body;
       await requestCode(deps, 'login', { email, captchaToken, remoteIp: request.ip });
@@ -239,6 +251,7 @@ export const createAuthRoutes =
       if (!request.auth) {
         throw unauthenticated();
       }
+      requireReauth(deps, request.auth, request.body.reauthToken);
       const started = await startGoogle(deps, { intent: 'link', userId: request.auth.userId });
       setOAuthCookie(reply, started.binding);
       const body: JsonResponse<'authGoogleLink', 200> = { authorizationUrl: started.authorizationUrl };
@@ -329,6 +342,7 @@ export const createAuthRoutes =
       if (!request.auth) {
         throw unauthenticated();
       }
+      requireReauth(deps, request.auth, request.body.reauthToken);
       const body: JsonResponse<'authPasskeyRegistrationOptions', 200> = await passkeyRegistrationOptions(deps, request.auth, {
         ip: request.ip,
       });

@@ -95,6 +95,9 @@ const envSchema = z.object({
   R2_ACCESS_KEY_ID: z.string().min(1).optional(),
   R2_SECRET_ACCESS_KEY: z.string().min(1).optional(),
   R2_BUCKET: z.string().min(1).optional(),
+  // Bucket privado y separado para el RUT y los adjuntos de clientes (sin CDN ni dirección pública). Sin valor se usa `R2_BUCKET`
+  // (válido en pruebas; en producción conviene separarlo: una regla pública del bucket de imágenes nunca expone datos de personas).
+  R2_PRIVATE_BUCKET: z.string().min(1).optional(),
   R2_ENDPOINT: z.string().url().optional(),
   // Llave maestra del cifrado por campo: 32 bytes en base64 (`openssl rand -base64 32`). Perderla o cambiarla deja
   // ilegibles los secretos guardados. Para rotarla: pasar la actual a `ENCRYPTION_PREVIOUS_KEYS` y poner una nueva.

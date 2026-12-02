@@ -396,6 +396,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/reauth": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirmar la identidad antes de una acción sensible
+         * @description Reautenticación (PROPUESTA 0.4.11, 2026-12-02). Con contraseña: `currentPassword`. Cuenta sin contraseña: `reauthCode`, el código de
+         *     6 dígitos solicitado con /auth/forgot-password para el correo de la sesión. El token devuelto solo sirve para la misma persona, vence en
+         *     `expiresIn` segundos y lo exigen `/auth/passkeys/options` y `/auth/google/link`. No sustituye la sesión.
+         */
+        post: operations["authReauth"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/google/link": {
         parameters: {
             query?: never;
@@ -9007,6 +9029,22 @@ export interface components {
                 "application/json": components["schemas"]["ApiError"];
             };
         };
+        /** @description Falta confirmar la identidad (token de `POST /auth/reauth` ausente, vencido o de otra persona). */
+        ReauthRequiredError: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "code": "reauth_required",
+                 *       "message": "Confirma tu identidad para continuar.",
+                 *       "requestId": "req_reauth_required"
+                 *     }
+                 */
+                "application/json": components["schemas"]["ApiError"];
+            };
+        };
         /** @description Acción no permitida para el rol actual */
         "403Error": {
             headers: {
@@ -9330,9 +9368,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: {
+        requestBody: {
             content: {
                 "application/json": {
+                    /** @description Token de `POST /auth/reauth`. Sin él o vencido, 403 `reauth_required`. */
+                    reauthToken: string;
                     /** @example Portátil del trabajo */
                     name?: string;
                 };
@@ -9413,6 +9453,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["401Error"];
+            403: components["responses"]["ReauthRequiredError"];
             429: components["responses"]["AuthRateLimitedError"];
         };
     };
@@ -10114,6 +10155,45 @@ export interface operations {
             422: components["responses"]["422Error"];
         };
     };
+    authReauth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: password */
+                    currentPassword: string;
+                } | {
+                    /** @example 123456 */
+                    reauthCode: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Identidad confirmada. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Token opaco de un solo propósito; no se guarda en el navegador. */
+                        reauthToken: string;
+                        /** @example 300 */
+                        expiresIn: number;
+                    };
+                };
+            };
+            400: components["responses"]["AuthCodeInvalidError"];
+            401: components["responses"]["401Error"];
+            422: components["responses"]["422Error"];
+            429: components["responses"]["AuthRateLimitedError"];
+        };
+    };
     authGoogleLink: {
         parameters: {
             query?: never;
@@ -10125,7 +10205,8 @@ export interface operations {
             content: {
                 /**
                  * @example {
-                 *       "returnTo": "/acceso/metodos"
+                 *       "returnTo": "/acceso/metodos",
+                 *       "reauthToken": "rau_ejemplo"
                  *     }
                  */
                 "application/json": {
@@ -10134,6 +10215,8 @@ export interface operations {
                      * @enum {string}
                      */
                     returnTo: "/acceso/metodos";
+                    /** @description Token de `POST /auth/reauth`. Sin él o vencido, 403 `reauth_required`. */
+                    reauthToken: string;
                 };
             };
         };
@@ -10161,6 +10244,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["401Error"];
+            403: components["responses"]["ReauthRequiredError"];
             502: components["responses"]["AuthProviderError"];
         };
     };

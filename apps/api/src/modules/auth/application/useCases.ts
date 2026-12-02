@@ -26,7 +26,7 @@ const LOGIN_IP_RATE_LIMIT = { scope: 'login-ip', limit: 100, windowSeconds: 900 
  * Reserva el intento antes de comprobar la contraseña y responde 429 si ya no cabe: así muchas peticiones a la vez no
  * superan el tope. Un intento rechazado no se acumula (no alarga el bloqueo).
  */
-const reservePasswordAttempt = async (deps: AuthDeps, email: string): Promise<void> => {
+export const reservePasswordAttempt = async (deps: AuthDeps, email: string): Promise<void> => {
   const now = deps.clock.now();
   const windowMs = LOGIN_POLICY.windowMinutes * 60_000;
   const attemptId = await deps.loginAttempts.recordFailure(email, now);

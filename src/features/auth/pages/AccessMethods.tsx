@@ -59,8 +59,8 @@ export const AccessMethods = () => {
       {methods && user && (
         <>
           <PasswordMethodCard hasPassword={methods.password} email={user.email} />
-          {isGoogleAuthEnabled() && <GoogleMethodCard identityId={findGoogleIdentity(methods)?.id} />}
-          {isPasskeyAuthEnabled() && <PasskeysCard />}
+          {isGoogleAuthEnabled() && <GoogleMethodCard identityId={findGoogleIdentity(methods)?.id} hasPassword={methods.password} email={user.email} />}
+          {isPasskeyAuthEnabled() && <PasskeysCard hasPassword={methods.password} email={user.email} />}
           {isUpcomingMethodsVisible() && <UpcomingMethodsCard />}
         </>
       )}

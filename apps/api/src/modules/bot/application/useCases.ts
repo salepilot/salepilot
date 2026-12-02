@@ -7,7 +7,7 @@ import { pickSuggestions } from '../domain/suggestions.js';
 import { aiSuggestions } from './aiSuggestions.js';
 import type { BotConfigBody, BotConfigRecord, BotConfigVersionRecord, BotConfigView, BotRunState, MetricsRange } from '../domain/types.js';
 import type { LlmPort } from '../../../shared/llm/llmPort.js';
-import type { AiMeter, BotActivitySource, BotConfigStore, BotConversations, BotEntitlements, BotResponder, BusinessDirectory, CatalogLookup, Clock, Outcome, PeopleDirectory, SimulationLimiter } from './ports.js';
+import type { AiMeter, BotActivitySource, BotConfigStore, BotConversations, BotEntitlements, BotResponder, BusinessDirectory, CatalogLookup, Clock, Outcome, PeopleDirectory, SimulationLimiter, TurnLimiter } from './ports.js';
 
 type Schemas = components['schemas'];
 
@@ -25,6 +25,7 @@ export interface BotDeps {
   business: BusinessDirectory;
   conversations: BotConversations;
   simulationLimiter: SimulationLimiter;
+  turnLimiter: TurnLimiter;
   /** Tope de la salida del modelo por llamada. */
   maxOutputTokens: number;
 }

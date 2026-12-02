@@ -249,10 +249,10 @@ async function requestAttestation(publicKey: PasskeyRegistrationPublicKeyOptions
 }
 
 /** Registra una passkey nueva: opciones, ceremonia de creación y guardado con nombre. */
-export const registerPasskey = async (name: string): Promise<Passkey> => {
+export const registerPasskey = async (name: string, reauthToken: string): Promise<Passkey> => {
   if (!isPasskeySupported()) throw new PasskeyError('unsupported');
 
-  const optionsResponse = await apiClient.POST('/auth/passkeys/options', { body: {} });
+  const optionsResponse = await apiClient.POST('/auth/passkeys/options', { body: { reauthToken } });
   if (optionsResponse.error || !optionsResponse.data) throw new PasskeyError('failed');
 
   const { challengeId, publicKey } = optionsResponse.data;

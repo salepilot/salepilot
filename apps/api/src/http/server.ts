@@ -8,6 +8,7 @@ import { newId } from '../shared/ids.js';
 import { forbidden, notFoundBody, toApiError } from '../shared/errors.js';
 import { maskForViewer } from '../shared/privacy/maskForViewer.js';
 import type { RouteKit, RouteModule } from './contract/routeKit.js';
+import { isPublicRoute } from './publicLimit.js';
 import { registerHealthRoutes, type HealthDeps } from './routes/health.js';
 
 export interface ServerDeps extends HealthDeps {
@@ -16,6 +17,8 @@ export interface ServerDeps extends HealthDeps {
   silent?: boolean;
   /** Operaciones del contrato: el kit valida y aplica los roles; cada módulo registra las suyas. */
   contract?: { kit: RouteKit; modules: readonly RouteModule[] };
+  /** Techo global por IP de las rutas públicas (tienda y landing): responde 429 con `Retry-After` al superarlo. */
+  publicLimiter?: (ip: string) => Promise<void>;
   /** Observador de peticiones (bloqueos temporales, fallos de webhooks y abuso del Control Plane). */
   observer?: { beforeRequest(request: FastifyRequest): Promise<void>; afterResponse(request: FastifyRequest, statusCode: number): void };
 }
@@ -67,6 +70,13 @@ export const buildServer = (deps: ServerDeps): FastifyInstance => {
     app.addHook('onRequest', async (request) => {
       const origin = request.headers.origin;
       if (request.method !== 'GET' && request.url.startsWith('/api/v1/auth/') && origin !== undefined && !panelOrigins.has(origin)) throw forbidden();
+    });
+  }
+
+  const { publicLimiter } = deps;
+  if (publicLimiter) {
+    app.addHook('onRequest', async (request) => {
+      if (isPublicRoute(request.url)) await publicLimiter(request.ip);
     });
   }
 

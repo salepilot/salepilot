@@ -130,7 +130,8 @@ import { createMongoRateLimiter, ensureRateLimitIndexes } from './infrastructure
 import { enforceRateLimit } from './shared/rateLimit/rateLimiter.js';
 import { getPaymentSettings, revertIfNoPaymentMethod, type StoreDeps } from './modules/store/application/settingsUseCases.js';
 import { REFUND_RATE_LIMIT, WEBHOOK_RATE_LIMIT } from './modules/payments/domain/rules.js';
-import { BOT_SIMULATION_RATE_LIMIT } from './modules/bot/domain/rules.js';
+import { PUBLIC_ROUTES_RATE_LIMIT } from './http/publicLimit.js';
+import { BOT_CONTACT_TURN_RATE_LIMIT, BOT_SIMULATION_RATE_LIMIT } from './modules/bot/domain/rules.js';
 import { closeOrderAttempts, unresolvedPaymentAlert, expireStaleAttempts, hasConnectedGateway, hostedPaymentUrl, listProviderViews, verifyConnectedProviders, type PaymentDeps } from './modules/payments/application/useCases.js';
 import { createPaymentRoutes } from './modules/payments/http/routes.js';
 import { createMongoAttemptStore, createMongoIncidentStore, createMongoProviderStore, createMongoRefundStore, ensurePaymentIndexes } from './modules/payments/infrastructure/mongoPaymentStore.js';
@@ -299,6 +300,23 @@ const selectLlm = (config: AppConfig, httpFor: HttpFor): LlmPort =>
     : createUnconfiguredLlm();
 
 /** Almacenamiento de archivos según `FILE_STORAGE_PROVIDER`. Para otro proveedor: un adaptador de `FileStorage` aquí. */
+/**
+ * Archivos con datos de personas (RUT, adjuntos de clientes): bucket privado propio si hay `R2_PRIVATE_BUCKET`; si no, el mismo de las
+ * imágenes. Nunca se leen por dirección pública: solo con una dirección temporal firmada.
+ */
+const selectPrivateStorage = (config: AppConfig, httpFor: HttpFor, shared: FileStorage): FileStorage =>
+  config.FILE_STORAGE_PROVIDER === 'r2' && config.R2_PRIVATE_BUCKET && config.R2_ACCESS_KEY_ID && config.R2_SECRET_ACCESS_KEY && config.FILE_PUBLIC_BASE_URL
+    ? createR2FileStorage({
+        accessKeyId: config.R2_ACCESS_KEY_ID,
+        secretAccessKey: config.R2_SECRET_ACCESS_KEY,
+        bucket: config.R2_PRIVATE_BUCKET,
+        accountId: config.R2_ACCOUNT_ID,
+        endpoint: config.R2_ENDPOINT,
+        publicBaseUrl: config.FILE_PUBLIC_BASE_URL,
+        http: httpFor('R2'),
+      })
+    : shared;
+
 const selectStorage = (config: AppConfig, httpFor: HttpFor): FileStorage =>
   config.FILE_STORAGE_PROVIDER === 'r2' && config.R2_ACCESS_KEY_ID && config.R2_SECRET_ACCESS_KEY && config.R2_BUCKET && config.FILE_PUBLIC_BASE_URL
     ? createR2FileStorage({
@@ -423,6 +441,8 @@ export const composeApp = async (
         channels: await channelStore.countQuota(tenantId),
         // Tokens de IA del mes (bot, simulador y sugerencias): el cupo se reinicia el día 1 a las 00:00 de Bogotá.
         ai_tokens: await aiUsage.used(tenantId, now),
+        // Mensajes del mes de Bogotá (cliente, bot y personas): al agotarse el cupo el bot deja de responder y pasa a una persona.
+        messages_month: await conversationStore.countMessagesSince(tenantId, monthStart(now)),
         // Integraciones del negocio (B17): las desconectadas no gastan cupo.
         connectors: await integrationStore.countActive(tenantId),
         // Agenda: reservas creadas en el mes de Bogotá y profesionales activos.
@@ -526,6 +546,7 @@ export const composeApp = async (
   // Archivos: el módulo de catálogo solo conoce `ImageService`; el proveedor (disco hoy, S3 o R2 después) se
   // elige aquí. Para pasar a S3 se agrega un adaptador de `FileStorage` y se selecciona por configuración.
   const storage = overrides.files ?? selectStorage(config, httpFor);
+  const privateStorage = overrides.files ?? selectPrivateStorage(config, httpFor, storage);
   const catalogDeps: CatalogDeps = {
     products: createMongoProductStore(mongo.db),
     taxonomy: createMongoTaxonomyStore(mongo.db),
@@ -561,10 +582,10 @@ export const composeApp = async (
       // Archivos privados (RUT): clave nueva por archivo bajo el negocio; se leen solo con una dirección temporal.
       putPrivate: async (tenantId, folder, extension, contentType, bytes) => {
         const key = `${tenantId}/${folder}/${newId('rut')}.${extension}`;
-        await storage.put(key, bytes, contentType);
+        await privateStorage.put(key, bytes, contentType);
         return key;
       },
-      readUrl: (key, expiresSeconds) => storage.presign(key, { method: 'GET', expiresSeconds }),
+      readUrl: (key, expiresSeconds) => privateStorage.presign(key, { method: 'GET', expiresSeconds }),
     },
     people: { nameOf: async (userId) => (await authStore.findUserById(userId))?.fullName ?? null },
     payments: { list: (tenantId) => listProviderViews(providerStore, tenantId) },
@@ -599,7 +620,7 @@ export const composeApp = async (
     store: integrationStore,
     cipher,
     resolver: hostResolver,
-    transport: createWebhookTransport(overrides.webhookHttp ?? httpFor('Webhook')),
+    transport: createWebhookTransport(overrides.webhookHttp),
     clock,
   };
 
@@ -792,7 +813,11 @@ export const composeApp = async (
     llm,
     catalog: createCatalogLookup(storefront),
     meter: {
-      ensureBudget: async (tenantId) => guards.requireWithinLimit(tenantId, 'ai_tokens', await aiUsage.used(tenantId, clock.now())),
+      ensureBudget: async (tenantId) => {
+        const now = clock.now();
+        await guards.requireWithinLimit(tenantId, 'messages_month', await conversationStore.countMessagesSince(tenantId, monthStart(now)));
+        await guards.requireWithinLimit(tenantId, 'ai_tokens', await aiUsage.used(tenantId, now));
+      },
       charge: (tenantId, tokens) => aiUsage.add(tenantId, tokens, clock.now()),
     },
     business: { nameOf: async (tenantId) => (await authStore.findTenants([tenantId]))[0]?.name ?? null },
@@ -806,6 +831,7 @@ export const composeApp = async (
       handoff: (tenantId, id, handoff) => handoffByBot(conversationDeps, tenantId, id, handoff),
     },
     // Un solo limitador por IP/persona para el simulador: 429 con `Retry-After` si hay demasiadas pruebas seguidas.
+    turnLimiter: { hit: (tenantId, conversationId) => enforceRateLimit(limiter, BOT_CONTACT_TURN_RATE_LIMIT, `${tenantId}:${conversationId}`) },
     simulationLimiter: { hit: (tenantId, userId) => enforceRateLimit(limiter, BOT_SIMULATION_RATE_LIMIT, `${tenantId}:${userId}`) },
     maxOutputTokens: config.LLM_MAX_OUTPUT_TOKENS,
   };
@@ -846,11 +872,11 @@ export const composeApp = async (
     media: {
       put: async (tenantId, extension, contentType, bytes) => {
         const key = `${tenantId}/${MEDIA_FOLDER}/${newId('att')}.${extension}`;
-        await storage.put(key, bytes, contentType);
+        await privateStorage.put(key, bytes, contentType);
         return key;
       },
-      remove: (key) => storage.remove(key),
-      readUrl: (key, expiresSeconds) => storage.presign(key, { method: 'GET', expiresSeconds }),
+      remove: (key) => privateStorage.remove(key),
+      readUrl: (key, expiresSeconds) => privateStorage.presign(key, { method: 'GET', expiresSeconds }),
     },
     // Webchat y asistente de la tienda no salen a un proveedor; WhatsApp, Instagram y Messenger salen por Meta.
     sender: {
@@ -1333,6 +1359,7 @@ export const composeApp = async (
     config,
     silent: overrides.silent,
     isReady: mongo.ping,
+    publicLimiter: (ip) => enforceRateLimit(limiter, PUBLIC_ROUTES_RATE_LIMIT, ip),
     observer: createRequestObserver({ abuse: cpAbuse, failures: cpWebhookFailures, secret: config.CODE_HASH_SECRET, clock }),
     contract: { kit, modules: [authRoutes, teamRoutes, plansRoutes, catalogRoutes, storeRoutes, cartRoutes, contactRoutes, orderRoutes, paymentRoutes, conversationRoutes, panelEventsRoutes, channelRoutes, botRoutes, integrationRoutes, metricsRoutes, onboardingRoutes, bookingPanelRoutes, bookingStoreRoutes, transferRoutes, assistantRoutes, crmRoutes, cpRoutes] },
   });
@@ -1356,7 +1383,7 @@ export const composeApp = async (
   });
   // Conversaciones: los adjuntos entrantes viven lo mismo que los mensajes (90 días) y luego se borran.
   jobs.registry.scheduled('conversations-expire-media', async () => ({
-    ...(await expireInboundMedia({ files: storage, state: jobs.state, clock, retentionDays: MEDIA_RETENTION_DAYS, maxScan: 5000 })),
+    ...(await expireInboundMedia({ files: privateStorage, state: jobs.state, clock, retentionDays: MEDIA_RETENTION_DAYS, maxScan: 5000 })),
   }));
   // Bot: si un reinicio del servidor cortó el turno del bot (el mensaje del cliente ya estaba guardado), este trabajo lo retoma: responde o,
   // si no puede, lo pasa a una persona. Así ningún mensaje queda esperando a un bot que ya no está.

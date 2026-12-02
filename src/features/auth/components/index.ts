@@ -16,5 +16,6 @@ export * from './UpcomingMethodsCard';
 export * from './MethodIcon';
 export * from './PasskeyLoginButton';
 export * from './PasskeysCard';
+export * from './ReauthDialog';
 export * from './EmailChip';
 export * from './InactivityDialog';

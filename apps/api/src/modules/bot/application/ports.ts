@@ -68,6 +68,11 @@ export interface BusinessDirectory {
   nameOf(tenantId: string): Promise<string | null>;
 }
 
+/** Turnos del bot por conversación y hora: lanza 429 si un contacto abusa; quien llama traspasa a una persona. */
+export interface TurnLimiter {
+  hit(tenantId: string, conversationId: string): Promise<void>;
+}
+
 /** Frecuencia de las pruebas del simulador: 429 si hay demasiadas seguidas por persona. */
 export interface SimulationLimiter {
   hit(tenantId: string, userId: string): Promise<void>;

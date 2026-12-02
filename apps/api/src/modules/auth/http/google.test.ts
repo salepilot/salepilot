@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { startHarness, type ApiResult, type Harness, type TestTenant } from '../../../testing/harness.js';
+import { startHarness, TEST_PASSWORD, type ApiResult, type Harness, type TestTenant } from '../../../testing/harness.js';
 import type { GoogleIdentityInput, TokenTweaks } from '../../../testing/googleSim.js';
 
 describe('Google OAuth con un proveedor simulado (API completa, Mongo en memoria)', { timeout: 240_000 }, () => {
@@ -278,11 +278,17 @@ describe('Google OAuth con un proveedor simulado (API completa, Mongo en memoria
 
   describe('vincular y desvincular desde Métodos de acceso', () => {
     const signedIn = async (t: TestTenant): Promise<Record<string, string>> => bearer(t.tokens.owner);
+    /** Cuerpo de «vincular»: exige confirmar la identidad primero (reautenticación con la contraseña). */
+    const linkBodyFor = async (t: TestTenant): Promise<{ returnTo: string; reauthToken: string }> => {
+      const response = await h.call('POST', '/auth/reauth', { currentPassword: TEST_PASSWORD }, { ...(await signedIn(t)), 'x-requested-with': 'salepilot' }, nextIp());
+      expect(response.status).toBe(200);
+      return { ...LINK_BODY, reauthToken: String(response.body['reauthToken']) };
+    };
 
     it('vincular exige sesión (401 sin ella) y devuelve la dirección de Google con la cookie de enlace', async () => {
       expect((await h.call('POST', '/auth/google/link', LINK_BODY, { 'x-requested-with': 'salepilot' }, nextIp())).status).toBe(401);
       const t = await people();
-      const response = await h.call('POST', '/auth/google/link', LINK_BODY, { ...(await signedIn(t)), 'x-requested-with': 'salepilot' }, nextIp());
+      const response = await h.call('POST', '/auth/google/link', await linkBodyFor(t), { ...(await signedIn(t)), 'x-requested-with': 'salepilot' }, nextIp());
       expect(response.status).toBe(200);
       expect(String(response.body['authorizationUrl'])).toContain(h.google.authUrl);
       expect(response.headers['set-cookie']).toMatch(/oauth_state=/);
@@ -291,7 +297,7 @@ describe('Google OAuth con un proveedor simulado (API completa, Mongo en memoria
     it('el retorno vincula la identidad a la persona de la sesión (ok/identity_linked) y /auth/me la refleja', async () => {
       const t = await people();
       const ip = nextIp();
-      const link = await h.call('POST', '/auth/google/link', LINK_BODY, { ...(await signedIn(t)), 'x-requested-with': 'salepilot' }, ip);
+      const link = await h.call('POST', '/auth/google/link', await linkBodyFor(t), { ...(await signedIn(t)), 'x-requested-with': 'salepilot' }, ip);
       const identity = identityOf(`cuenta-google-${(subSeq += 1)}@ejemplo.co`);
       const { code, state } = h.google.authorize(String(link.body['authorizationUrl']), identity);
       const callback = await h.call('GET', `/auth/google/callback?code=${code}&state=${state}`, undefined, { cookie: `oauth_state=${cookieValue(link, 'oauth_state')}` }, ip);
@@ -306,7 +312,7 @@ describe('Google OAuth con un proveedor simulado (API completa, Mongo en memoria
       const identity = identityOf(first.emails.owner);
       await linkGoogle(first, identity.sub);
       const ip = nextIp();
-      const link = await h.call('POST', '/auth/google/link', LINK_BODY, { ...(await signedIn(second)), 'x-requested-with': 'salepilot' }, ip);
+      const link = await h.call('POST', '/auth/google/link', await linkBodyFor(second), { ...(await signedIn(second)), 'x-requested-with': 'salepilot' }, ip);
       const { code, state } = h.google.authorize(String(link.body['authorizationUrl']), identity);
       const callback = await h.call('GET', `/auth/google/callback?code=${code}&state=${state}`, undefined, { cookie: `oauth_state=${cookieValue(link, 'oauth_state')}` }, ip);
       expect(returned(callback)).toMatchObject({ status: 'error', reason: 'oauth_failed' });

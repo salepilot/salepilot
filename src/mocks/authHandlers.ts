@@ -31,6 +31,8 @@ let signupSessionEmail: string | null = null;
 
 /** Métodos de acceso de la persona de prueba: contraseña propia y Google sin vincular. */
 const MOCK_PASSWORD = 'ClaveActual123';
+/** Token de reautenticación de los mocks: solo sirve en el navegador de desarrollo y pruebas. */
+export const MOCK_REAUTH_TOKEN = 'rau_mock_reauth';
 export const MOCK_GOOGLE_IDENTITY_ID = 'idn_1001';
 let hasPassword = true;
 let googleLinked = false;
@@ -237,11 +239,30 @@ export const authHandlers = [
     return HttpResponse.json({ items: mockPasskeys.map(toPasskeyDto) });
   }),
 
+  // POST /auth/reauth: confirma la identidad (contraseña, o código si la cuenta no tiene contraseña) y entrega el token de 5 minutos.
+  http.post('/api/v1/auth/reauth', async ({ request }) => {
+    if (!getMockAuthUser()) {
+      return authError('unauthenticated', 'No hay una sesión activa.', 401);
+    }
+    const body = await readBody(request);
+    if (typeof body.currentPassword === 'string') {
+      if (!hasPassword || body.currentPassword !== MOCK_PASSWORD) {
+        return authError('unauthenticated', 'La contraseña actual no es correcta.', 401);
+      }
+    } else if (hasPassword || body.reauthCode !== MOCK_SIGNUP_CODE) {
+      return authError('AUTH_CODE_INVALID', 'Código incorrecto o vencido.', 400);
+    }
+    return HttpResponse.json({ reauthToken: MOCK_REAUTH_TOKEN, expiresIn: 300 });
+  }),
+
   // POST /auth/passkeys/options: desafío de registro con credenciales detectables.
-  http.post('/api/v1/auth/passkeys/options', ({ request }) => {
+  http.post('/api/v1/auth/passkeys/options', async ({ request }) => {
     const current = getMockAuthUser();
     if (!current) {
       return authError('unauthenticated', 'No hay una sesión activa.', 401);
+    }
+    if ((await readBody(request)).reauthToken !== MOCK_REAUTH_TOKEN) {
+      return authError('reauth_required', 'Confirma tu identidad para continuar.', 403);
     }
     passkeyChallengeSequence += 1;
     passkeyRegistrationChallengeId = `pkr_mock_${passkeyChallengeSequence}`;
@@ -377,9 +398,12 @@ export const authHandlers = [
   }),
 
   // POST /auth/google/link: el "proveedor" de los mocks vive en esta misma app y vuelve ya vinculado.
-  http.post('/api/v1/auth/google/link', ({ request }) => {
+  http.post('/api/v1/auth/google/link', async ({ request }) => {
     if (!getMockAuthUser()) {
       return authError('unauthenticated', 'No hay una sesión activa.', 401);
+    }
+    if ((await readBody(request)).reauthToken !== MOCK_REAUTH_TOKEN) {
+      return authError('reauth_required', 'Confirma tu identidad para continuar.', 403);
     }
     googleLinked = true;
     return HttpResponse.json({ authorizationUrl: `${new URL(request.url).origin}/acceso/retorno?status=ok&reason=identity_linked` });

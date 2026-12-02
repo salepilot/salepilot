@@ -64,9 +64,12 @@ export interface HostResolver {
   addresses(host: string): Promise<string[]>;
 }
 
-/** Envío firmado a un webhook propio. Lanza si no hay conexión; devuelve el estado HTTP si la hay. */
+/**
+ * Envío firmado a un webhook propio. Lanza si no hay conexión; devuelve el estado HTTP si la hay. `address` es la dirección que ya se
+ * comprobó como pública: el envío se conecta a ESA dirección y no vuelve a resolver el nombre (evita que el DNS cambie entre medias).
+ */
 export interface WebhookTransport {
-  post(url: string, headers: Readonly<Record<string, string>>, body: string): Promise<{ status: number }>;
+  post(url: string, headers: Readonly<Record<string, string>>, body: string, address: string): Promise<{ status: number }>;
 }
 
 /** Pedido tal como lo necesitan la guía y la factura (lo implementa `orders` vía `compose.ts`). */

@@ -39,6 +39,8 @@ export const ensureConversationIndexes = async (db: Db): Promise<void> => {
   await conversations.createIndex({ tenantId: 1, contactId: 1, channel: 1, channelId: 1 }, { unique: true, partialFilterExpression: { isOpen: true } });
   const messages = db.collection(MESSAGES);
   await messages.createIndex({ tenantId: 1, conversationId: 1, createdAt: -1, _id: -1 });
+  // Consumo mensual (`messages_month`) y actividad del bot: cuentan por negocio y fecha.
+  await messages.createIndex({ tenantId: 1, createdAt: -1 });
   // Un reintento del proveedor (mismo id de mensaje) no duplica nada.
   await messages.createIndex(
     { tenantId: 1, providerMessageId: 1 },
@@ -338,6 +340,9 @@ export const createMongoConversationStore = (db: Db): ConversationStore => {
       await messages.updateMany({ tenantId, _id: { $in: pending.map((message) => message._id) } }, { $set: { deliveryStatus: 'read' } });
       return [...new Set(pending.map((message) => message.conversationId))];
     },
+
+    countMessagesSince: (tenantId, since) =>
+      messages.countDocuments({ tenantId, createdAt: { $gte: since }, author: { $in: ['customer', 'bot', 'agent'] } }),
 
     botActivity: async (tenantId, from, to) => {
       const answered = { $and: [{ $ne: ['$firstBotReply', null] }, { $ne: ['$firstCustomer', null] }] };

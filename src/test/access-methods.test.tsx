@@ -6,7 +6,7 @@ import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
-import { MOCK_SIGNUP_CODE, MOCK_GOOGLE_IDENTITY_ID, setMockAuthUser, setMockAccessMethods } from '@/mocks/authHandlers';
+import { MOCK_SIGNUP_CODE, MOCK_GOOGLE_IDENTITY_ID, MOCK_REAUTH_TOKEN, setMockAuthUser, setMockAccessMethods } from '@/mocks/authHandlers';
 import { setCaptchaAdapter, initCaptcha } from '@/shared/captcha';
 import { ToastProvider } from '@/shared/ui';
 import { AccessMethods } from '@/features/auth/pages/AccessMethods';
@@ -219,8 +219,23 @@ describe('Google', { timeout: 30_000 }, () => {
     server.use(http.post('/api/v1/auth/google/link', async ({ request }) => { body = (await request.json()) as Record<string, unknown>; return HttpResponse.json({ authorizationUrl: 'https://accounts.google.com/o/oauth2/v2/auth?client_id=x' }); }));
     render(wrap());
     fireEvent.click(await screen.findByRole('button', { name: /vincular google/i }));
+    // Antes de vincular se confirma la identidad con la contraseña (reautenticación).
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/confirma que eres tú/i)).toBeInTheDocument();
+    fireEvent.change(within(dialog).getByLabelText(/tu contraseña/i), { target: { value: 'ClaveActual123' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: /^confirmar$/i }));
     await waitFor(() => expect(redirectToProvider).toHaveBeenCalledWith('https://accounts.google.com/o/oauth2/v2/auth?client_id=x'));
-    expect(body).toEqual({ returnTo: '/acceso/metodos' });
+    expect(body).toEqual({ returnTo: '/acceso/metodos', reauthToken: MOCK_REAUTH_TOKEN });
+  });
+
+  it('does not link Google when the password is wrong', async () => {
+    render(wrap());
+    fireEvent.click(await screen.findByRole('button', { name: /vincular google/i }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText(/tu contraseña/i), { target: { value: 'incorrecta' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: /^confirmar$/i }));
+    expect(await within(dialog).findByText(/la contraseña no es correcta/i)).toBeInTheDocument();
+    expect(redirectToProvider).not.toHaveBeenCalled();
   });
 
   it('asks for confirmation before disconnecting and then disconnects', async () => {

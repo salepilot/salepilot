@@ -72,7 +72,7 @@ export const usePasskeys = () => {
 export const useCreatePasskeyMutation = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (name: string) => registerPasskey(name),
+    mutationFn: ({ name, reauthToken }: { name: string; reauthToken: string }) => registerPasskey(name, reauthToken),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: authKeys.passkeys() }),
   });
 };
@@ -258,11 +258,25 @@ export const useSetPasswordMutation = () => {
   });
 };
 
+/**
+ * Confirma la identidad (contraseña o código) antes de una acción sensible y devuelve el token de 5 minutos.
+ * El token vive solo en memoria, en el diálogo que lo pidió: no se guarda en el navegador.
+ */
+export const useReauthMutation = () => {
+  return useMutation({
+    mutationFn: async (proof: PasswordProof) => {
+      const response = await apiClient.POST('/auth/reauth', { body: proof });
+      if (!response.data) throw new Error(EMPTY_AUTH_ERROR);
+      return response.data.reauthToken;
+    },
+  });
+};
+
 /** Pide la URL de autorización para vincular Google a la sesión actual. */
 export const useLinkGoogleMutation = () => {
   return useMutation({
-    mutationFn: async () => {
-      const response = await apiClient.POST('/auth/google/link', { body: { returnTo: ACCESS_METHODS_PATH } });
+    mutationFn: async (reauthToken: string) => {
+      const response = await apiClient.POST('/auth/google/link', { body: { returnTo: ACCESS_METHODS_PATH, reauthToken } });
       if (!response.data) throw new Error(EMPTY_AUTH_ERROR);
       return response.data.authorizationUrl;
     },

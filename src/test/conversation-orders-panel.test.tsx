@@ -16,6 +16,7 @@ vi.mock('@/shared/entitlements', () => ({
     checkPermission: () => ({ allowed: true }),
   }),
   useFeature: () => ({ allowed: true }),
+  useSubscriptionRestriction: () => false,
 }));
 
 vi.mock('@/shared/realtime/hooks', () => ({ useRealtimeSync: () => undefined }));

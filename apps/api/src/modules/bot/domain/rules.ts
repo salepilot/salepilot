@@ -313,5 +313,11 @@ export const parseIfMatch = (header: string | undefined): number | null => {
   return match?.[1] === undefined ? Number.NaN : Number(match[1]);
 };
 
+/**
+ * PROPUESTA (ajustable): turnos del bot por conversación (un contacto en un canal) y hora. Un solo contacto no debe gastar el cupo
+ * de IA del negocio: al superarlo, la conversación pasa a una persona y el mensaje del cliente se conserva.
+ */
+export const BOT_CONTACT_TURN_RATE_LIMIT: RateLimitRule = { scope: 'bot-contact-turns', limit: 30, windowSeconds: 3600 };
+
 /** PROPUESTA (ajustable): máximo de pruebas del simulador por persona y minuto (cada una puede costar tokens de IA). */
 export const BOT_SIMULATION_RATE_LIMIT: RateLimitRule = { scope: 'bot-simulate', limit: 10, windowSeconds: 60 };

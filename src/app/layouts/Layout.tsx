@@ -20,7 +20,7 @@ import { InternalPageSkeleton } from '@/app/components/PageSkeletons';
 import { DesktopSidebar } from './DesktopSidebar';
 import { NavSearch } from './NavSearch';
 import { isNavItemActive } from './navigation';
-import { useVisibleNavItems } from './useVisibleNavItems';
+import { RESTRICTED_ALLOWED_PATHS, useVisibleNavItems } from './useVisibleNavItems';
 
 /** Enlaces de la barra inferior móvil, en el orden del catálogo de navegación. */
 const PRIMARY_MOBILE_PATHS = new Set([
@@ -134,8 +134,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
   // Prueba terminada o suscripción cancelada sin tiempo restante: el menú solo ofrece Plan,
   // así que cualquier otra ruta del panel lleva a Plan (incluida la vuelta tras iniciar sesión).
   const billingPath = panelPath.billing();
-  const isBillingRoute =
-    location.pathname === billingPath || location.pathname.startsWith(`${billingPath}/`);
+  const isBillingRoute = RESTRICTED_ALLOWED_PATHS.some((path) => location.pathname === path || location.pathname.startsWith(`${path}/`));
   const canOpenPlan = filteredNavItems.some((item) => item.path === billingPath);
 
   if (isNavRestricted && canOpenPlan && !isBillingRoute) {

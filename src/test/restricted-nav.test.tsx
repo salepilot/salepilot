@@ -56,10 +56,11 @@ describe('Menú con suscripción cancelada o prueba terminada', () => {
   });
 
   it.each<SubscriptionStatus>(['canceled', 'trial_expired'])(
-    'keeps only the Plan option when the status is %s with no time left',
+    'keeps only Plan and Pedidos when the status is %s with no time left',
     async (status) => {
       renderSidebar(status, 0);
-      await waitFor(() => expect(navLinks()).toEqual(['Plan']));
+      // Con el plan vencido quedan Plan (restablecerlo) y Pedidos (cancelar y reembolsar: retracto, Ley 1480).
+      await waitFor(() => expect(navLinks().map((label) => label.replace(/\d+$/, '')).sort()).toEqual(['Pedidos', 'Plan']));
     },
   );
 

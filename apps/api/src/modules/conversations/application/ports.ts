@@ -97,6 +97,8 @@ export interface ConversationStore {
   markReadThrough(tenantId: string, target: { channel: ConversationChannel; channelId: string; contactPhone: string }, upTo: Date): Promise<string[]>;
   /** Actividad del bot entre dos fechas (para las métricas del bot). */
   botActivity(tenantId: string, from: Date, to: Date): Promise<BotActivitySummary>;
+  /** Mensajes del mes (cliente, bot y personas; sin avisos del sistema) desde `since`: es lo que mide el límite `messages_month`. */
+  countMessagesSince(tenantId: string, since: Date): Promise<number>;
   /** Conversación no cerrada más reciente del contacto con actividad desde `since`; `null` si no hay. */
   findLatestOpenOfContact(tenantId: string, contactId: string, since: Date): Promise<string | null>;
   /** Toma el candado del bot (un turno a la vez); `false` si otro turno lo tiene y no ha vencido (`staleBefore`). */

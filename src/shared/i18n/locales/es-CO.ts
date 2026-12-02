@@ -449,6 +449,17 @@ export const esCO = {
     acceptTermsPrefix: 'He leído y acepto los',
     acceptTermsConnector: 'y la',
     tooManySignupAttempts: 'Demasiados intentos de registro en poco tiempo. Por favor espera unos minutos.',
+    reauth: {
+      title: 'Confirma que eres tú',
+      description: 'Por seguridad, confirma tu identidad antes de cambiar la forma de entrar a tu cuenta.',
+      passwordLabel: 'Tu contraseña',
+      confirm: 'Confirmar',
+      sendCode: 'Enviarme un código',
+      codeMessage: 'Para confirmar que eres tú, enviamos un código a {{email}}.',
+      wrongPassword: 'La contraseña no es correcta.',
+      failed: 'No pudimos confirmar tu identidad. Inténtalo de nuevo.',
+      expired: 'La confirmación venció. Vuelve a confirmar que eres tú.',
+    },
     methods: {
       title: 'Métodos de acceso',
       subtitle: 'Elige cómo entras a SalePilot. Siempre debes conservar al menos uno.',
@@ -2525,6 +2536,7 @@ export const esCO = {
     action: {
       changeState: 'Cambiar estado:',
       restricted: '(Modificación de estado restringida a roles autorizados)',
+      planExpiredNote: 'Tu plan está vencido: puedes cancelar pedidos y reembolsar pagos. Para confirmar, preparar o despachar, restablece tu plan.',
       confirmTitle: 'Confirmar cambio de estado',
       confirmQuestion: '¿Estás seguro de que deseas cambiar el pedido {{number}} a "{{status}}"?',
       confirm: 'Confirmar cambio',

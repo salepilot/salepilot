@@ -338,6 +338,36 @@ describe('bot: respondedor en vivo (webhook de Meta → bot → mismo canal; Mon
       expect(await view(s, doc)).toMatchObject({ status: 'waiting_agent', handoffReason: null, handoffOrigin: 'ai_unavailable' });
     });
 
+    it('se queda sin cupo de messages_month: lo mide, el mensaje se conserva, el bot no llama al modelo y pasa a una persona', async () => {
+      const s = await newBotScenario(h);
+      const limit = Number(Object(Object((await h.api(s.tenant, 'owner', 'GET', '/billing/entitlements')).body)['limits'])['messages_month']);
+      const now = h.clock.now();
+      await h.mongo.db.collection('messages').insertMany(Array.from({ length: limit }, () => ({ tenantId: s.tenant.tenantId, author: 'customer', createdAt: now })));
+      const body = Object((await h.api(s.tenant, 'owner', 'GET', '/billing/entitlements')).body);
+      expect(Object(body['usage'])['messages_month']).toBeGreaterThanOrEqual(limit);
+      const doc = await says(s, '¿Tienen camisetas?');
+      expect(h.llm.calls).toHaveLength(0);
+      expect(await view(s, doc)).toMatchObject({ status: 'waiting_agent', handoffReason: null, handoffOrigin: 'ai_unavailable' });
+      expect((await thread(s, doc)).filter((message) => message['author'] === 'customer')).toHaveLength(1);
+    });
+
+    it('un solo contacto no agota el cupo de IA: tras 30 turnos en una hora el siguiente mensaje se conserva y pasa a una persona', async () => {
+      const s = await newBotScenario(h);
+      // La ventana del límite es la hora del reloj: se alinea al minuto 1 de una hora para que la prueba no cruce el cambio de hora.
+      const minuteOfHour = h.clock.now().getUTCMinutes();
+      h.clock.advanceMinutes(minuteOfHour === 0 ? 1 : 61 - minuteOfHour);
+      let doc = await says(s, 'Hola');
+      for (let turn = 1; turn < 30; turn += 1) {
+        h.llm.queue.push(answer('Claro.'));
+        doc = await says(s, 'Pregunta ' + String(turn));
+      }
+      expect(await view(s, doc)).toMatchObject({ status: 'bot_active' });
+      const callsBefore = h.llm.calls.length;
+      doc = await says(s, 'Una más');
+      expect(h.llm.calls).toHaveLength(callsBefore);
+      expect(await view(s, doc)).toMatchObject({ status: 'waiting_agent', handoffOrigin: 'ai_unavailable' });
+    });
+
     it('con la prueba vencida el mensaje se guarda y pasa a una persona; el bot no responde', async () => {
       const s = await newBotScenario(h);
       await h.mongo.db.collection('subscriptions').updateOne({ tenantId: s.tenant.tenantId }, { $set: { status: 'trialing', trialEndsAt: new Date(h.clock.now().getTime() - 1000) } });

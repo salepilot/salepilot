@@ -42,6 +42,7 @@ const deliver = async (deps: WebhookDeps, record: IntegrationRecord, event: Webh
         'x-salepilot-signature': signWebhookBody(secret, timestamp, body),
       },
       body,
+      addresses[0] ?? '',
     );
     return response.status >= 200 && response.status < 300;
   } catch {

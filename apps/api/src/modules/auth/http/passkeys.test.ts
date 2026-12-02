@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createSimAuthenticator, type SimAuthenticator, type Tamper } from '../../../testing/authenticator.js';
-import { startHarness, type ApiResult, type Harness, type TestTenant } from '../../../testing/harness.js';
+import { startHarness, TEST_PASSWORD, type ApiResult, type Harness, type TestTenant } from '../../../testing/harness.js';
 
 const RP_ID = 'localhost';
 const ORIGIN = 'http://localhost:5173';
@@ -24,7 +24,13 @@ describe('passkeys (WebAuthn) con un autenticador simulado (API completa, Mongo 
   const cookieValue = (response: ApiResult, name: string): string => new RegExp(`${name}=([^;]+)`).exec(response.headers['set-cookie'] ?? '')?.[1] ?? '';
   const challengeOf = (response: ApiResult): string => String(Object(response.body['publicKey'])['challenge']);
 
-  const registrationOptions = (t: TestTenant) => h.call('POST', '/auth/passkeys/options', undefined, auth(t), nextIp());
+  /** Confirma la identidad con la contraseña (reautenticación) y devuelve el token que exigen las acciones sensibles. */
+  const reauth = async (t: TestTenant): Promise<string> => {
+    const response = await h.call('POST', '/auth/reauth', { currentPassword: TEST_PASSWORD }, auth(t), nextIp());
+    expect(response.status).toBe(200);
+    return String(response.body['reauthToken']);
+  };
+  const registrationOptions = async (t: TestTenant) => h.call('POST', '/auth/passkeys/options', { reauthToken: await reauth(t) }, auth(t), nextIp());
   const createWith = (t: TestTenant, options: ApiResult, device: SimAuthenticator, tamper: Tamper = {}, extra: { origin?: string; rpId?: string; name?: string } = {}) =>
     h.call(
       'POST',

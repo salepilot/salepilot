@@ -3,15 +3,18 @@ import {
   authCodeInvalid,
   authCodeUnavailable,
   authRateLimited,
+  AppError,
+  ERROR_CODES,
   captchaFailed,
+  reauthRequired,
   unauthenticated,
   validationFailed,
 } from '../../../shared/errors.js';
-import { OTP_POLICY, type CodePurpose } from '../domain/otpPolicy.js';
+import { OTP_POLICY, REAUTH_TTL_SECONDS, mailCeilingFor, type CodePurpose } from '../domain/otpPolicy.js';
 import { checkNewPassword } from '../domain/passwordPolicy.js';
 import type { CaptchaPort, CodeCrypto, CodeStore, MailPort } from './otpPorts.js';
 import type { AuthContext, UserRecord } from '../domain/types.js';
-import { applyNewPassword, openSession, requireValidNewPassword, type AuthDeps, type SessionUser } from './useCases.js';
+import { applyNewPassword, openSession, requireValidNewPassword, reservePasswordAttempt, type AuthDeps, type SessionUser } from './useCases.js';
 import type { IssuedSession } from './sessions.js';
 
 const HOUR_MS = 3_600_000;
@@ -51,10 +54,11 @@ const enforceThrottle = async (deps: OtpDeps, email: string, now: Date): Promise
   }
 };
 
-const enforceBudget = async (deps: OtpDeps, now: Date): Promise<void> => {
+const enforceBudget = async (deps: OtpDeps, purpose: CodePurpose, now: Date): Promise<void> => {
   const since = new Date(now.getTime() - DAY_MS);
   const sent = (await deps.codes.sentSince(since)) + (await deps.otherMailsSince(since));
-  if (sent >= deps.dailyBudget) {
+  // Registro y entrada no gastan la reserva de recuperación: solo `password_reset` llega al tope completo.
+  if (sent >= mailCeilingFor(purpose, deps.dailyBudget)) {
     throw authCodeUnavailable(BUDGET_RETRY_SECONDS);
   }
 };
@@ -95,7 +99,7 @@ export const requestCode = async (
   const email = normalizeEmail(input.email);
   const now = deps.clock.now();
   await enforceThrottle(deps, email, now);
-  await enforceBudget(deps, now);
+  await enforceBudget(deps, purpose, now);
 
   const user = await deps.store.findUserByEmail(email);
   // Entrar con código exige tener un negocio; restablecer, basta la cuenta; registrarse, que el correo sea nuevo.
@@ -174,6 +178,38 @@ export const setPasswordWithCode = async (
   }
   await consumeCode(deps, 'password_reset', normalizeEmail(user.email), input.reauthCode);
   await applyNewPassword(deps, user.id, input.newPassword, presentedToken);
+};
+
+/**
+ * Confirma la identidad antes de una acción sensible (agregar una passkey, vincular Google). Con contraseña: la actual. Cuenta sin
+ * contraseña: el código de recuperación enviado a su correo. Mismo tope de intentos que el inicio de sesión. Devuelve un token firmado,
+ * ligado a la persona y de vida corta; no cambia la sesión.
+ */
+export const reauthenticate = async (
+  deps: OtpDeps,
+  auth: AuthContext,
+  proof: { currentPassword: string } | { reauthCode: string },
+): Promise<{ reauthToken: string; expiresIn: number }> => {
+  const user = await deps.store.findUserById(auth.userId);
+  if (!user) throw unauthenticated();
+  if ('currentPassword' in proof) {
+    await reservePasswordAttempt(deps, user.email);
+    if (!user.passwordHash || !(await deps.hasher.verify(user.passwordHash, proof.currentPassword))) {
+      throw new AppError(401, ERROR_CODES.unauthenticated, 'La contraseña actual no es correcta.');
+    }
+    await deps.loginAttempts.clear(user.email);
+  } else {
+    // El código solo sustituye a la contraseña en cuentas que no tienen una: con contraseña, el código no sirve para saltársela.
+    if (user.passwordHash !== null) throw authCodeInvalid();
+    await consumeCode(deps, 'password_reset', normalizeEmail(user.email), proof.reauthCode);
+  }
+  const expiresAt = deps.clock.now().getTime() + REAUTH_TTL_SECONDS * 1000;
+  return { reauthToken: deps.codeCrypto.signReauth(user.id, expiresAt), expiresIn: REAUTH_TTL_SECONDS };
+};
+
+/** 403 `reauth_required` si el token falta, venció, está alterado o es de otra persona. */
+export const requireReauth = (deps: OtpDeps, auth: AuthContext, token: string): void => {
+  if (deps.codeCrypto.verifyReauth(token, deps.clock.now().getTime()) !== auth.userId) throw reauthRequired();
 };
 
 export type ResetPasswordInput =

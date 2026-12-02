@@ -5,7 +5,7 @@ import { renderHook, waitFor, act } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
-import { MOCK_GOOGLE_IDENTITY_ID, MOCK_RESET_TOKEN, MOCK_SIGNUP_CODE, resetAuthMock, setMockAccessMethods, setMockAuthUser } from '@/mocks/authHandlers';
+import { MOCK_GOOGLE_IDENTITY_ID, MOCK_REAUTH_TOKEN, MOCK_RESET_TOKEN, MOCK_SIGNUP_CODE, resetAuthMock, setMockAccessMethods, setMockAuthUser } from '@/mocks/authHandlers';
 import { getAccessToken, setAccessToken } from '@/shared/api';
 import { authKeys } from '@/features/auth/api/queryKeys';
 import {
@@ -15,6 +15,7 @@ import {
   useDeletePasskeyMutation,
   useForgotPasswordMutation,
   useLinkGoogleMutation,
+  useReauthMutation,
   useLoginMutation,
   useLogoutMutation,
   usePasskeyLoginMutation,
@@ -219,11 +220,45 @@ describe('Hooks de autenticación (useAuthApi)', () => {
       expect(result.current.isSuccess).toBe(true);
     });
 
+    it('confirms identity with the current password and returns the reauth token', async () => {
+      const { result } = renderHook(() => useReauthMutation(), { wrapper });
+      let token: string | undefined;
+      await act(async () => {
+        token = await result.current.mutateAsync({ currentPassword: 'ClaveActual123' });
+      });
+      expect(token).toBe(MOCK_REAUTH_TOKEN);
+    });
+
+    it('rejects a wrong password and a reauth code on an account that has a password', async () => {
+      const { result } = renderHook(() => useReauthMutation(), { wrapper });
+      await act(async () => {
+        await expect(result.current.mutateAsync({ currentPassword: 'incorrecta' })).rejects.toThrow();
+        await expect(result.current.mutateAsync({ reauthCode: MOCK_SIGNUP_CODE })).rejects.toThrow();
+      });
+    });
+
+    it('confirms identity with the email code when the account has no password', async () => {
+      setMockAccessMethods({ password: false, google: false });
+      const { result } = renderHook(() => useReauthMutation(), { wrapper });
+      let token: string | undefined;
+      await act(async () => {
+        token = await result.current.mutateAsync({ reauthCode: MOCK_SIGNUP_CODE });
+      });
+      expect(token).toBe(MOCK_REAUTH_TOKEN);
+    });
+
+    it('refuses the Google link without a valid reauth token', async () => {
+      const { result } = renderHook(() => useLinkGoogleMutation(), { wrapper });
+      await act(async () => {
+        await expect(result.current.mutateAsync('rau_vencido')).rejects.toThrow();
+      });
+    });
+
     it('asks for the Google authorization url and returns it', async () => {
       const { result } = renderHook(() => useLinkGoogleMutation(), { wrapper });
       let url: string | undefined;
       await act(async () => {
-        url = await result.current.mutateAsync();
+        url = await result.current.mutateAsync(MOCK_REAUTH_TOKEN);
       });
       expect(typeof url).toBe('string');
     });
@@ -232,7 +267,7 @@ describe('Hooks de autenticación (useAuthApi)', () => {
       server.use(http.post('/api/v1/auth/google/link', unauthenticated));
       const { result } = renderHook(() => useLinkGoogleMutation(), { wrapper });
       await act(async () => {
-        await expect(result.current.mutateAsync()).rejects.toThrow();
+        await expect(result.current.mutateAsync(MOCK_REAUTH_TOKEN)).rejects.toThrow();
       });
     });
 
@@ -265,7 +300,7 @@ describe('Hooks de autenticación (useAuthApi)', () => {
 
       let created: { id?: string } | undefined;
       await act(async () => {
-        created = (await create.result.current.mutateAsync('Mi portátil')) as { id?: string };
+        created = (await create.result.current.mutateAsync({ name: 'Mi portátil', reauthToken: MOCK_REAUTH_TOKEN })) as { id?: string };
       });
       expect(created?.id).toBeTruthy();
       const id = created?.id ?? '';

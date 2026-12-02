@@ -53,6 +53,8 @@ export const IDENTITY_LINKED_STATE = { key: 'identityLinked', value: true } as c
 
 /** Acción del captcha al pedir el código para poner una contraseña. */
 export const SET_PASSWORD_ACTION = 'set_password';
+/** Acción del captcha invisible al pedir el código de reautenticación (cuenta sin contraseña). */
+export const REAUTH_ACTION = 'reauth';
 
 /** Protocolo permitido para la URL de autorización del proveedor. */
 export const PROVIDER_URL_PROTOCOL = 'https:';

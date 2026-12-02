@@ -14,6 +14,7 @@ import {
   Skeleton,
   useToast,
 } from '@/shared/ui';
+import { ApiError } from '@/shared/api';
 import { formatDate, useTranslation } from '@/shared/i18n';
 import {
   useCreatePasskeyMutation,
@@ -25,8 +26,11 @@ import { describeAccessError } from '../model/accessErrors';
 import { isPasskeySupported, PasskeyError } from '../model/passkey';
 import { createPasskeyNameSchema, type PasskeyNameValues } from '../model/validation';
 import { MethodIcon } from './MethodIcon';
+import { ReauthDialog } from './ReauthDialog';
 
 type Passkey = components['schemas']['Passkey'];
+
+const REAUTH_REQUIRED = 'reauth_required';
 
 interface PasskeyNameDialogProps {
   title: string;
@@ -98,7 +102,12 @@ const PasskeyNameDialog = ({
 };
 
 /** Seguridad → Métodos de acceso: passkeys registradas, alta, renombrado y eliminación. */
-export const PasskeysCard = () => {
+interface PasskeysCardProps {
+  hasPassword: boolean;
+  email: string;
+}
+
+export const PasskeysCard = ({ hasPassword, email }: PasskeysCardProps) => {
   const { t } = useTranslation();
   const { showSuccess } = useToast();
   const { data: passkeys, isLoading, isError, error, refetch } = usePasskeys();
@@ -107,6 +116,9 @@ export const PasskeysCard = () => {
   const deletePasskey = useDeletePasskeyMutation();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isAdding, setIsAdding] = useState(false);
+  // Confirmar la identidad va antes de agregar: el token (5 min) vive solo en memoria de esta tarjeta.
+  const [isConfirming, setIsConfirming] = useState(false);
+  const [reauthToken, setReauthToken] = useState<string | null>(null);
   const [editing, setEditing] = useState<Passkey | null>(null);
   const [deleting, setDeleting] = useState<Passkey | null>(null);
 
@@ -121,13 +133,27 @@ export const PasskeysCard = () => {
       );
       return;
     }
+    // La confirmación de identidad venció (5 minutos): se pide de nuevo en vez de dejar al usuario con un error.
+    if (err instanceof ApiError && err.code === REAUTH_REQUIRED) {
+      setReauthToken(null);
+      setIsAdding(false);
+      setIsConfirming(true);
+      setErrorMessage(t('auth.reauth.expired'));
+      return;
+    }
     setErrorMessage(describeAccessError(err, t, 'auth.methods.saveError').message);
   };
 
   const handleCreate = async (name: string) => {
     setErrorMessage(null);
     try {
-      await createPasskey.mutateAsync(name);
+      if (reauthToken === null) {
+        setIsAdding(false);
+        setIsConfirming(true);
+        return;
+      }
+      await createPasskey.mutateAsync({ name, reauthToken });
+      setReauthToken(null);
       setIsAdding(false);
       showSuccess(t('auth.methods.passkeys.created'));
     } catch (err: unknown) {
@@ -254,7 +280,7 @@ export const PasskeysCard = () => {
             disabled={!isSupported}
             onClick={() => {
               setErrorMessage(null);
-              setIsAdding(true);
+              setIsConfirming(true);
             }}
           >
             <Icon name="Plus" size={16} />
@@ -271,6 +297,18 @@ export const PasskeysCard = () => {
         </>
       )}
 
+      <ReauthDialog
+        isOpen={isConfirming}
+        hasPassword={hasPassword}
+        email={email}
+        onClose={() => setIsConfirming(false)}
+        onConfirmed={(token) => {
+          setReauthToken(token);
+          setIsConfirming(false);
+          setIsAdding(true);
+        }}
+      />
+
       {isAdding && (
         <PasskeyNameDialog
           key="add"
@@ -283,6 +321,7 @@ export const PasskeysCard = () => {
           onClose={() => {
             if (createPasskey.isPending) return;
             setErrorMessage(null);
+            setReauthToken(null);
             setIsAdding(false);
           }}
           onSubmit={(name) => void handleCreate(name)}

@@ -12,6 +12,7 @@ export const ERROR_CODES = {
   unauthenticated: 'unauthenticated',
   forbidden: 'forbidden',
   authCodeInvalid: 'AUTH_CODE_INVALID',
+  reauthRequired: 'reauth_required',
   authRateLimited: 'AUTH_RATE_LIMITED',
   authSignupSessionExpired: 'AUTH_SIGNUP_SESSION_EXPIRED',
   authCodeUnavailable: 'AUTH_CODE_UNAVAILABLE',
@@ -142,6 +143,9 @@ export const authCodeInvalid = (): AppError =>
     ERROR_CODES.authCodeInvalid,
     'El código no es válido o venció. Solicita uno nuevo e inténtalo otra vez.',
   );
+
+/** Acción sensible sin confirmar la identidad hace poco (token de `POST /auth/reauth` ausente, vencido o de otra persona). */
+export const reauthRequired = (): AppError => new AppError(403, ERROR_CODES.reauthRequired, 'Confirma tu identidad para continuar.');
 
 export const authRateLimited = (retryAfterSeconds: number): AppError =>
   new AppError(

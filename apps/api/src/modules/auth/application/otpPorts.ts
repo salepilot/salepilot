@@ -29,6 +29,10 @@ export interface CodeCrypto {
   hashResetToken(token: string): string;
   /** Comparación en tiempo constante. */
   equals(a: string, b: string): boolean;
+  /** Token de reautenticación firmado, ligado a una persona y con vencimiento (ms desde 1970). */
+  signReauth(userId: string, expiresAtMs: number): string;
+  /** Id de la persona si la firma es válida y no venció; `null` en otro caso. */
+  verifyReauth(token: string, nowMs: number): string | null;
 }
 
 export interface CodeStore {

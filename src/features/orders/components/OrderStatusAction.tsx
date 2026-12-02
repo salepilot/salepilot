@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Button, Dialog, Icon, type IconName } from '@/shared/ui';
 import { ApiError } from '@/shared/api';
 import { useSession } from '@/shared/session';
+import { useSubscriptionRestriction } from '@/shared/entitlements';
 import { can } from '@/shared/permissions';
 import { useTranslation } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
@@ -39,6 +40,8 @@ export const OrderStatusAction: React.FC<OrderStatusActionProps> = ({ order, onR
   const { t } = useTranslation();
   const { user } = useSession();
   const updateStatus = useUpdateOrderStatus();
+  // Con el plan vencido el servidor solo admite cancelar (confirmar, preparar y despachar dan 402): la guía muestra solo eso.
+  const isPlanExpired = useSubscriptionRestriction();
 
   const [selected, setSelected] = useState<OrderStatus | null>(null);
   const [errorKey, setErrorKey] = useState<TranslationKey | null>(null);
@@ -50,7 +53,7 @@ export const OrderStatusAction: React.FC<OrderStatusActionProps> = ({ order, onR
 
   const isOwnerOrAdmin = user?.role === 'owner' || user?.role === 'admin';
   const options = ORDER_TRANSITIONS[order.orderStatus].filter(
-    (status) => isOwnerOrAdmin || !OWNER_ADMIN_ONLY_STATUSES.includes(status),
+    (status) => (isOwnerOrAdmin || !OWNER_ADMIN_ONLY_STATUSES.includes(status)) && (!isPlanExpired || status === 'cancelled'),
   );
 
   const confirmChange = async () => {
@@ -99,6 +102,10 @@ export const OrderStatusAction: React.FC<OrderStatusActionProps> = ({ order, onR
             </Button>
           )}
         </div>
+      )}
+
+      {isPlanExpired && (
+        <p className="text-xs text-[var(--color-text-muted)]">{t('ordersUi.action.planExpiredNote')}</p>
       )}
 
       {options.length > 0 && !isConflict && (

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button, Card, Dialog, Icon, useToast } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
 import { MethodIcon } from './MethodIcon';
+import { ReauthDialog } from './ReauthDialog';
 import { useLinkGoogleMutation, useUnlinkIdentityMutation } from '../api/useAuthApi';
 import { describeAccessError } from '../model/accessErrors';
 import { redirectToProvider } from '../model/google';
@@ -9,21 +10,26 @@ import { redirectToProvider } from '../model/google';
 interface GoogleMethodCardProps {
   /** Id de la identidad de Google si ya está vinculada. */
   identityId: string | undefined;
+  hasPassword: boolean;
+  email: string;
 }
 
 /** Vincular lleva a Google y vuelve a /acceso/retorno; desconectar pide confirmación y respeta «el último método». */
-export const GoogleMethodCard = ({ identityId }: GoogleMethodCardProps) => {
+export const GoogleMethodCard = ({ identityId, hasPassword, email }: GoogleMethodCardProps) => {
   const { t } = useTranslation();
   const { showSuccess } = useToast();
   const [error, setError] = useState<string | null>(null);
   const [isConfirming, setIsConfirming] = useState(false);
+  const [isReauthenticating, setIsReauthenticating] = useState(false);
   const linkGoogle = useLinkGoogleMutation();
   const unlink = useUnlinkIdentityMutation();
 
-  const handleLink = async () => {
+  /** Con la identidad ya confirmada (token de 5 minutos) pide la dirección de Google y navega. */
+  const handleLink = async (reauthToken: string) => {
     setError(null);
+    setIsReauthenticating(false);
     try {
-      redirectToProvider(await linkGoogle.mutateAsync());
+      redirectToProvider(await linkGoogle.mutateAsync(reauthToken));
     } catch (err: unknown) {
       setError(describeAccessError(err, t, 'auth.accessError.providerFailed').message);
     }
@@ -66,11 +72,19 @@ export const GoogleMethodCard = ({ identityId }: GoogleMethodCardProps) => {
           <span>{t('auth.methods.google.unlink')}</span>
         </Button>
       ) : (
-        <Button type="button" variant="primary" onClick={() => void handleLink()} isLoading={linkGoogle.isPending}>
+        <Button type="button" variant="primary" onClick={() => setIsReauthenticating(true)} isLoading={linkGoogle.isPending}>
           <Icon name="Link" size={16} />
           <span>{t('auth.methods.google.link')}</span>
         </Button>
       )}
+
+      <ReauthDialog
+        isOpen={isReauthenticating}
+        hasPassword={hasPassword}
+        email={email}
+        onClose={() => setIsReauthenticating(false)}
+        onConfirmed={(token) => handleLink(token)}
+      />
 
       <Dialog
         isOpen={isConfirming}

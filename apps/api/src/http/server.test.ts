@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { AppError } from '../shared/errors.js';
+import { AppError, rateLimited } from '../shared/errors.js';
 import { buildServer } from './server.js';
 
 const build = (isReady: () => Promise<boolean> = async () => true) =>
@@ -107,5 +107,28 @@ describe('errores', () => {
     });
     expect(response.statusCode).toBe(413);
     expect(response.json()).toMatchObject({ code: 'bad_request' });
+  });
+});
+
+describe('techo global de rutas públicas', () => {
+  it('responde 429 con Retry-After al superarlo y deja pasar el resto de rutas', async () => {
+    let hits = 0;
+    const app = buildServer({
+      config: { LOG_LEVEL: 'silent' },
+      isReady: async () => true,
+      silent: true,
+      publicLimiter: async () => {
+        hits += 1;
+        if (hits > 2) throw rateLimited(30);
+      },
+    });
+    const codes: number[] = [];
+    for (let i = 0; i < 4; i += 1) codes.push((await app.inject({ method: 'GET', url: '/api/v1/store/products' })).statusCode);
+    expect(codes.slice(0, 2)).not.toContain(429);
+    expect(codes.slice(2)).toEqual([429, 429]);
+    expect((await app.inject({ method: 'GET', url: '/health' })).statusCode).toBe(200);
+    const blocked = await app.inject({ method: 'GET', url: '/api/v1/store/products' });
+    expect(blocked.headers['retry-after']).toBe('30');
+    expect(hits).toBe(5);
   });
 });
