@@ -7,7 +7,16 @@ export interface CatalogEntry {
   label: string;
   description: string;
   icon: IconName;
+  /** Grupo de la navegación (por ejemplo, la capa de Atomic Design). Sin grupo, la entrada va suelta. */
+  group?: string;
+  /** Texto extra que la búsqueda también revisa (nombres de componentes, dónde se usa). */
+  keywords?: string;
   Component: React.ComponentType;
+}
+
+export interface CatalogGroup {
+  id: string;
+  label: string;
 }
 
 export type CatalogThemeMode = 'light' | 'dark' | 'auto';
@@ -17,6 +26,11 @@ export interface CatalogLabels {
   title: string;
   description: string;
   navLabel: string;
+  /** Búsqueda de entradas (solo con grupos). */
+  searchLabel?: string;
+  searchPlaceholder?: string;
+  noResults?: string;
+  countLabel?: (count: number) => string;
   themeLabel: string;
   themeLight: string;
   themeDark: string;

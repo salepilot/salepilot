@@ -1,6 +1,6 @@
 import { DEFAULT_APPEARANCE, createAppearanceForTemplate, type StoreAppearance, type StoreAppearanceImage, type StoreTemplateId } from '@/shared/storefront-theme';
 
-/** Datos de muestra del catálogo: no son copy de producto ni de ningún negocio real. */
+/** Datos de muestra de la prueba de la portada de la tienda: no son copy de producto ni de ningún negocio real. */
 
 const SAMPLE_IMAGE_SIZE = { width: 1600, height: 900 } as const;
 const SAMPLE_IMAGE_SVG =

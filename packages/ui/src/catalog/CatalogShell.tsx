@@ -8,11 +8,14 @@ import { IconButton } from '../molecules/IconButton';
 import { SegmentedControl } from '../molecules/SegmentedControl';
 import { DESKTOP_NAV_MEDIA_QUERY } from '../responsive.constants';
 import { CATALOG_PARAMS, CATALOG_PREVIEW_ON, CATALOG_PREVIEW_WIDTHS, CATALOG_STATE, CATALOG_WIDTH_FULL } from './catalog.constants';
-import type { CatalogEntry, CatalogLabels, CatalogThemeMode } from './types';
+import { Input } from '../atoms/Input';
+import type { CatalogEntry, CatalogGroup, CatalogLabels, CatalogThemeMode } from './types';
 import { useCatalogParams } from './useCatalogParams';
 
 export interface CatalogShellProps {
   entries: readonly CatalogEntry[];
+  /** Grupos de la navegación, en orden. Con grupos se activa la búsqueda y la lista agrupada. */
+  groups?: readonly CatalogGroup[];
   labels: CatalogLabels;
   themeMode: CatalogThemeMode;
   onThemeModeChange: (mode: CatalogThemeMode) => void;
@@ -29,16 +32,19 @@ export interface CatalogShellProps {
  * los breakpoints responden al ancho de la ventana, no del contenedor) y estado deshabilitado forzado. Con `?preview=1`
  * muestra solo la entrada, sin marco: es el contenido del iframe. Cada app aporta sus propias entradas y proveedores.
  */
-export const CatalogShell: React.FC<CatalogShellProps> = ({ entries, labels, themeMode, onThemeModeChange, variant = 'page' }) => {
+export const CatalogShell: React.FC<CatalogShellProps> = ({ entries, groups, labels, themeMode, onThemeModeChange, variant = 'page' }) => {
   const isEmbedded = variant === 'embedded';
   const [params, updateParams] = useCatalogParams(!isEmbedded);
   const isDesktop = useMediaQuery(DESKTOP_NAV_MEDIA_QUERY);
   const [previewWidth, setPreviewWidth] = useState<string>(CATALOG_WIDTH_FULL);
   const [forceDisabled, setForceDisabled] = useState(false);
   const [loadedSrc, setLoadedSrc] = useState('');
+  const [query, setQuery] = useState('');
 
   const requested = params.get(CATALOG_PARAMS.entry);
   const active = entries.find((entry) => entry.id === requested) ?? entries[0];
+  const needle = query.trim().toLowerCase();
+  const visible = needle === '' ? entries : entries.filter((entry) => `${entry.label} ${entry.description} ${entry.keywords ?? ''}`.toLowerCase().includes(needle));
   if (!active) return null;
   const Active = active.Component;
 
@@ -119,24 +125,53 @@ export const CatalogShell: React.FC<CatalogShellProps> = ({ entries, labels, the
 
         <div className="lg:flex lg:items-start lg:gap-8">
           {isDesktop ? (
-            <nav aria-label={labels.navLabel} className="sticky top-4 w-56 shrink-0 space-y-1">
-              {entries.map((entry) => {
-                const isActive = entry.id === active.id;
+            <nav aria-label={labels.navLabel} className="w-56 shrink-0 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto">
+              {groups ? (
+                <div className="mb-3">
+                  <label htmlFor="catalog-search" className="sr-only">
+                    {labels.searchLabel}
+                  </label>
+                  <Input
+                    id="catalog-search"
+                    type="search"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    placeholder={labels.searchPlaceholder}
+                    startIcon={<Icon name="Search" size="sm" />}
+                  />
+                  <p className="mt-1 text-xs text-[var(--color-text-muted)]" aria-live="polite">
+                    {visible.length === 0 ? labels.noResults : labels.countLabel?.(visible.length)}
+                  </p>
+                </div>
+              ) : null}
+              {(groups ?? [{ id: '', label: '' }]).map((group) => {
+                const items = visible.filter((entry) => (groups ? entry.group === group.id : true));
+                if (items.length === 0) return null;
                 return (
-                  <button
-                    key={entry.id}
-                    type="button"
-                    aria-current={isActive ? 'page' : undefined}
-                    onClick={() => select(entry.id)}
-                    className={`flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${
-                      isActive
-                        ? 'bg-[var(--color-primary-subtle)] text-[var(--color-primary)]'
-                        : 'text-[var(--color-text-muted)] hover:bg-[var(--color-surface-subtle)] hover:text-[var(--color-text)]'
-                    }`}
-                  >
-                    <Icon name={entry.icon} size={18} />
-                    <span>{entry.label}</span>
-                  </button>
+                  <div key={group.id} className="mb-3 space-y-1">
+                    {group.label ? (
+                      <p className="px-3 pt-1 text-xs font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">{group.label}</p>
+                    ) : null}
+                    {items.map((entry) => {
+                      const isActive = entry.id === active.id;
+                      return (
+                        <button
+                          key={entry.id}
+                          type="button"
+                          aria-current={isActive ? 'page' : undefined}
+                          onClick={() => select(entry.id)}
+                          className={`flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${
+                            isActive
+                              ? 'bg-[var(--color-primary-subtle)] text-[var(--color-primary)]'
+                              : 'text-[var(--color-text-muted)] hover:bg-[var(--color-surface-subtle)] hover:text-[var(--color-text)]'
+                          }`}
+                        >
+                          <Icon name={entry.icon} size={18} />
+                          <span className="min-w-0 break-words">{entry.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 );
               })}
             </nav>
@@ -149,7 +184,7 @@ export const CatalogShell: React.FC<CatalogShellProps> = ({ entries, labels, the
                 id="catalog-entry-select"
                 value={active.id}
                 onChange={(event) => select(event.target.value)}
-                options={entries.map((entry) => ({ value: entry.id, label: entry.label }))}
+                options={visible.map((entry) => ({ value: entry.id, label: groups ? `${groups.find((group) => group.id === entry.group)?.label ?? ''} · ${entry.label}` : entry.label }))}
               />
             </div>
           )}

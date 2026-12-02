@@ -160,15 +160,12 @@ Estructura tus auditorías de la siguiente manera:
   logo e imágenes con texto alternativo, radio, densidad y secciones del inicio. Nunca CSS libre ni colores sin
   validar; ficha, carrito y checkout conservan su estructura. Identidad visual del sistema: Light SaaS profesional
   sobre los tokens vigentes; no se inventan colores de marca.
-- Herramientas de desarrollo (catálogo de componentes): viven FUERA de la app principal, en `catalog.html` (galería del
-  panel y la tienda, solo `npm run dev`) y en el Laboratorio UI del admin (sección con permiso `uilab:read`); ambos usan el
-  cascarón `@salepilot/ui/catalog`. Nunca hay ruta ni menú `/ui` en el panel. Se detectan solo con
-  `isDevelopmentMode`, nunca con otra detección; no existen en producción ni en la tienda pública. El panel de escenarios
-  del mock se eliminó: los escenarios de estado de cuenta, error y checkout los cubren el Sandbox del Control Plane
-  (negocios de pruebas y respuestas forzadas) y las pruebas del API; los del mock del navegador entran solo por la URL `?mock=`. Todo
-  componente nuevo o modificado de `shared/ui` se comparte siempre en el catálogo de su app (panel: `catalog.html`; admin: Laboratorio UI), en la sección de su
-  uso (fundamentos, acciones y formularios, datos y contenido, navegación y encabezados, estados y avisos, tienda), con su capa de Atomic Design como badge, con el componente real y sus variantes (sin copias de
-  demostración) y su entrada en el inventario; la guarda de `design-system-guard` lo comprueba. El «Banco de pruebas» del catálogo verifica ancho (360 a 1536 px) y estado deshabilitado.
+- Catálogo de componentes: el panel y la tienda NO tienen catálogo de UI (ni ruta, ni menú, ni entrada aparte). El único
+  es el Laboratorio UI del admin (`/laboratorio-ui`, permiso `uilab:read`, rol `DESIGN_ADMIN`), construido sobre el cascarón
+  `@salepilot/ui/catalog`. El panel de escenarios del mock se eliminó: los escenarios de estado de cuenta, error y checkout los
+  cubren el Sandbox del Control Plane (negocios de pruebas y respuestas forzadas) y las pruebas del API; los del mock del
+  navegador entran solo por la URL `?mock=`. Todo componente nuevo o modificado de `packages/ui` se muestra en el Laboratorio UI
+  del admin, organizado por capa de Atomic Design.
 - Modo desarrollo (solo `npm run dev`, modo Vite `development`): todas las funciones, incluidas las de fases
   futuras y las que dependen de banderas, DEBEN verse para control de desarrollo; las no disponibles
   salen desactivadas y marcadas «Solo desarrollo». Las banderas VITE_* sin valor se encienden en

@@ -36,13 +36,11 @@ describe('Herramientas de desarrollo: solo existen con isDevelopmentMode', { tim
     }
   });
 
-  it('el catálogo vive en su propia entrada (catalog.html), fuera del build de producción', () => {
+  it('el panel no incluye ningún catálogo de componentes (vive solo en el Laboratorio UI del admin)', () => {
     const root = process.cwd();
-    expect(existsSync(join(root, 'catalog.html'))).toBe(true);
-    // Vite solo empaqueta `index.html` mientras `build.rollupOptions.input` no nombre otras entradas.
-    expect(readFileSync(join(root, 'vite.config.ts'), 'utf8')).not.toMatch(/catalog.html|rollupOptions:s*{s*input/);
-    expect(readFileSync(join(root, 'index.html'), 'utf8')).not.toMatch(/catalog/i);
-    expect(readFileSync(join(root, 'src', 'catalog', 'main.tsx'), 'utf8')).toContain('isDevelopmentMode');
+    expect(existsSync(join(root, 'catalog.html'))).toBe(false);
+    expect(existsSync(join(root, 'src', 'catalog'))).toBe(false);
+    expect(readFileSync(join(root, 'vite.config.ts'), 'utf8')).not.toMatch(/catalog/i);
   });
 
   it('el ambiente simulado apaga las opciones de desarrollo sin recompilar', async () => {

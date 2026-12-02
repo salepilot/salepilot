@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { DS_COMPONENTS } from '@/catalog/designSystemShowcase.constants';
 
 const SRC = join(process.cwd(), 'src');
 
@@ -40,27 +39,6 @@ const RESPONSIVE_GRID_BASELINE = [
 ];
 
 describe('Design System: guardas de consistencia', () => {
-  it('todo componente de shared/ui está en el inventario o tiene muestra en vivo', () => {
-    const showcaseSource = [
-      join(SRC, 'catalog', 'CatalogApp.tsx'),
-      ...listFiles(join(SRC, 'catalog', 'designSystem')),
-    ]
-      .map(read)
-      .join('\n');
-    const inventory = new Set(DS_COMPONENTS.map((component) => component.name));
-    const components = uiFiles()
-      .map(({ abs }) => abs)
-      .filter((file) => /[\\/][A-Z][A-Za-z]+\.tsx$/.test(file))
-      .map((file) => file.split(/[\\/]/).pop()?.replace('.tsx', '') ?? '');
-
-    const missing = components.filter(
-      (name) =>
-        !Array.from(inventory).some((entry) => entry.split(' / ').includes(name)) &&
-        !new RegExp(`\\b${name}\\b`).test(showcaseSource),
-    );
-    expect(missing).toEqual([]);
-  });
-
   it('Card es un contenedor pasivo: lo pulsable es CardButton (botón real)', () => {
     const card = read(uiFile('atoms/Card.tsx'));
     expect(card).not.toMatch(/role=|tabIndex|onKeyDown|as unknown as/);
@@ -79,7 +57,7 @@ describe('Design System: guardas de consistencia', () => {
     const using = listFiles(SRC)
       .filter((file) => file.endsWith('.tsx'))
       .map((file) => toPosix(relative(SRC, file)))
-      .filter((file) => !file.startsWith('test/') && !file.startsWith('mocks/') && !file.startsWith('catalog/designSystem/'))
+      .filter((file) => !file.startsWith('test/') && !file.startsWith('mocks/'))
       .filter((file) => /(sm|md|lg|xl|2xl):grid-cols-/.test(read(join(SRC, file))));
 
     const added = using.filter((file) => !RESPONSIVE_GRID_BASELINE.includes(file));
@@ -154,55 +132,10 @@ describe('Re-auditoría 1F: guardas de consistencia', () => {
 
   it('Spinner solo aparece en esperas sin forma conocida', () => {
     const using = sourceFiles()
-      .filter((file) => !file.startsWith('shared/ui/') && !file.startsWith('catalog/designSystem/'))
+      .filter((file) => !file.startsWith('shared/ui/'))
       .filter((file) => read(join(SRC, file)).includes('<Spinner'));
     const added = using.filter((file) => !SPINNER_ALLOWED.includes(file));
     const stale = SPINNER_ALLOWED.filter((file) => !using.includes(file));
-    expect({ added, stale }).toEqual({ added: [], stale: [] });
-  });
-});
-
-/**
- * Todo componente de `shared/ui` tiene una muestra en vivo en alguna sección del catálogo `/ui` (se organiza
- * por uso; la capa de Atomic Design es un badge del bloque, no una pestaña). Un componente nuevo sin muestra
- * rompe la prueba; la lista de pendientes está vacía y debe seguir así.
- */
-
-/** Componentes que se muestran a través de un hook del propio sistema, no con una etiqueta. */
-const SAMPLE_VIA_HOOK: Record<string, RegExp> = {
-  'organisms/Toast': /\buseToast\(\)/,
-};
-
-/** Componentes sin muestra en vivo en el catálogo. Vacía: todos tienen muestra. */
-const LIVE_SAMPLE_BASELINE: string[] = [];
-
-describe('Design System: muestra en vivo en alguna sección', () => {
-  it('todo componente de shared/ui se muestra en alguna sección del catálogo', () => {
-    const samples = listFiles(join(SRC, 'catalog', 'designSystem'))
-      .filter((file) => file.endsWith('.tsx'))
-      .map((file) => ({ file: toPosix(file), source: read(file) }))
-      .concat([{ file: 'CatalogApp.tsx', source: read(join(SRC, 'catalog', 'CatalogApp.tsx')) }])
-      .filter((sample) => !sample.file.includes('InventorySection'));
-
-    const pending = uiFiles()
-      .map(({ rel }) => rel)
-      .filter((file) => /(^|\/)[A-Z][A-Za-z]+\.tsx$/.test(file))
-      .map((file) => file.replace(/\.tsx$/, ''))
-      .filter((component) => {
-        // Un archivo puede exportar el componente con otro nombre (p. ej. `TrialBanner` en `TrialManagerBanner`).
-        const names = new Set([component.split('/').pop() ?? '']);
-        for (const match of read(uiFile(`${component}.tsx`)).matchAll(/export (?:const|function|class) ([A-Z][A-Za-z0-9]*)/g)) {
-          if (match[1]) names.add(match[1]);
-        }
-        const viaHook = SAMPLE_VIA_HOOK[component];
-        return !samples.some(
-          (sample) =>
-            ([...names].some((name) => new RegExp(`<${name}\\b`).test(sample.source)) || (viaHook?.test(sample.source) ?? false)),
-        );
-      });
-
-    const added = pending.filter((component) => !LIVE_SAMPLE_BASELINE.includes(component));
-    const stale = LIVE_SAMPLE_BASELINE.filter((component) => !pending.includes(component));
     expect({ added, stale }).toEqual({ added: [], stale: [] });
   });
 });
