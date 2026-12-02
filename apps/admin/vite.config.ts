@@ -1,9 +1,19 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { createHash } from 'node:crypto';
+import { cpSync } from 'node:fs';
 import path from 'node:path';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import { securityHeaders } from './security/headers.ts';
+
+/** En producción no hay carpeta public (nada de mocks), pero el logo de marca que usa el Laboratorio UI sí se publica: se copia solo `assets/brand`. */
+const brandAssetsPlugin = (): Plugin => ({
+  name: 'admin-brand-assets',
+  apply: 'build',
+  closeBundle() {
+    cpSync(path.resolve(import.meta.dirname, 'public/assets/brand'), path.resolve(import.meta.dirname, 'dist/assets/brand'), { recursive: true });
+  },
+});
 
 /** Calcula el hash de cada script en línea del HTML y escribe la CSP en el `<meta>`: producción sin `unsafe-inline`. */
 const cspPlugin = (production: boolean): Plugin => ({
@@ -23,7 +33,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
   const production = mode !== 'development';
   return {
-    plugins: [react(), tailwindcss(), cspPlugin(production)],
+    plugins: [react(), tailwindcss(), cspPlugin(production), ...(production ? [brandAssetsPlugin()] : [])],
     resolve: { alias: { '@': path.resolve(import.meta.dirname, './src') } },
     // El Service Worker de MSW solo existe en desarrollo: fuera de él no hay carpeta public (nada de mocks en producción).
     publicDir: mode === 'development' ? 'public' : false,

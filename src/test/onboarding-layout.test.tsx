@@ -16,6 +16,8 @@ vi.mock('@/features/auth', async (importOriginal) => {
   return {
     ...original,
     BusinessSwitcher: () => null,
+    // El banner lee la sesión por su cuenta (no por el barrel simulado): fuera de una suplantación no pinta nada.
+    ImpersonationBanner: () => null,
     useAuth: () => ({
       isAuthenticated: true,
       user: { id: 'usr_1', email: 'laura@ejemplo.co', fullName: 'Laura Gómez', role: 'owner', tenantId: 'ten_1', companyName: 'Dulces Laura' },
