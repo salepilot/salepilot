@@ -6,7 +6,6 @@ import { BrandLogo, SmartLink } from '@/shared/ui';
 import { APP_CONTAINER_CLASSES } from '@/shared/ui/responsive.constants';
 import { useTranslation } from '@/shared/i18n';
 import { useIsDevEnvironmentActive } from '@/shared/config/devEnvironment';
-import { requestDevPanelToggle } from '@/shared/config/devPanel';
 import type { TranslationKey } from '@/shared/i18n/types';
 import { useTheme, type ThemeMode } from '@/shared/theme';
 import { TrialManagerBanner, TrialStatus, Sheet, Avatar, Icon, NoticeBar, TextLink } from '@/shared/ui';
@@ -411,19 +410,6 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
             })}
           </div>
 
-          {isDevEnvironment && (
-            <button
-              type="button"
-              onClick={() => {
-                setIsMoreOpen(false);
-                requestDevPanelToggle();
-              }}
-              className="flex w-full items-center gap-3 p-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] hover:bg-[var(--color-surface-hover)] transition-colors min-h-[44px] text-xs font-semibold"
-            >
-              <Icon name="Cog" size="md" variant="muted" className="shrink-0" />
-              <span className="truncate">{t('layout.badge.devPanel')}</span>
-            </button>
-          )}
         </div>
       </Sheet>
 

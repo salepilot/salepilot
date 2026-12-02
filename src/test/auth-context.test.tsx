@@ -9,7 +9,6 @@ import { resetTenantMock, setMockAuthUser } from '@/mocks/authHandlers';
 import { resetDevState, updateDevState } from '@/mocks/devState';
 import { RealtimeProvider } from '@/shared/realtime';
 import { getAccessToken, setAccessToken } from '@/shared/api';
-import { DEV_SESSION_CHANGED_EVENT } from '@/shared/config/devPanel';
 import { AuthProvider, useAuth } from '@/features/auth/model/AuthContext';
 import { AUTH_CHANNEL, LOGOUT_MESSAGE } from '@/features/auth/model/auth.session.constants';
 
@@ -272,19 +271,6 @@ describe('AuthProvider (sesión del panel)', () => {
       act(() => other.postMessage({ type: LOGOUT_MESSAGE, reason: 'inactivity' }));
       await waitFor(() => expect(screen.getByTestId('inactivity')).toHaveTextContent('true'));
       other.close();
-    });
-
-    it('re-reads the profile when the dev panel changes the session role', async () => {
-      render(<Harness />);
-      await screen.findByTestId('user');
-      updateDevState({ roleOverride: 'viewer' });
-
-      act(() => {
-        window.dispatchEvent(new Event(DEV_SESSION_CHANGED_EVENT));
-      });
-
-      // Solo en desarrollo el panel de pruebas cambia el rol; fuera de él el evento se ignora sin romper la sesión.
-      await waitFor(() => expect(screen.getByTestId('user')).toHaveTextContent('carlos@ejemplo.co'));
     });
   });
 

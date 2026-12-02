@@ -1,39 +1,13 @@
 import { setupWorker } from 'msw/browser';
 import { handlers } from './handlers';
-import { BROWSER_LATENCY_MS, updateDevState } from './devState';
+import { BROWSER_LATENCY_MS, getDevStateSnapshot, updateDevState } from './devState';
 import { isDevelopmentMode } from '@/shared/config/env';
-import { startScenarioPersistence } from './panel/persistence';
+import { readQueryFlags } from './panel/queryFlags';
 import { applyStoreSnapshot } from './panel/storeSnapshot';
-import { shouldMountDevPanel } from './panel/mountPolicy';
-import {
-  recordRequestEnd,
-  recordRequestException,
-  recordRequestStart,
-  recordRequestUnhandled,
-} from './panel/requestLog';
 
 export const worker = setupWorker(...handlers);
 
 let startWorkerPromise: Promise<ServiceWorkerRegistration | undefined> | null = null;
-
-/** Escucha el ciclo de vida de MSW para el registro de peticiones del panel (solo desarrollo). */
-const attachRequestLog = (): void => {
-  worker.events.on('request:start', ({ request, requestId }) => {
-    recordRequestStart(requestId, request);
-  });
-  worker.events.on('response:mocked', ({ request, response, requestId }) => {
-    void recordRequestEnd(requestId, request, response, 'mocked');
-  });
-  worker.events.on('response:bypass', ({ request, response, requestId }) => {
-    void recordRequestEnd(requestId, request, response, 'bypass');
-  });
-  worker.events.on('request:unhandled', ({ request, requestId }) => {
-    recordRequestUnhandled(requestId, request);
-  });
-  worker.events.on('unhandledException', ({ request, requestId, error }) => {
-    recordRequestException(requestId, request, error);
-  });
-};
 
 export async function startMockWorker(): Promise<ServiceWorkerRegistration | undefined> {
   if (startWorkerPromise) {
@@ -48,15 +22,11 @@ export async function startMockWorker(): Promise<ServiceWorkerRegistration | und
       try {
         const search = typeof window !== 'undefined' && window.location ? window.location.search : '';
         const hash = typeof window !== 'undefined' && window.location ? window.location.hash : '';
-        startScenarioPersistence(search);
+        // Los escenarios del mock entran solo por la URL (`?mock=`); no hay panel de escenarios ni se guardan en el navegador.
+        const fromUrl = readQueryFlags(search, getDevStateSnapshot());
+        if (Object.keys(fromUrl).length > 0) updateDevState(fromUrl);
         // La tienda abre en otro host con su propia base simulada: recibe lo que el panel ya publicó por el fragmento.
         applyStoreSnapshot(hash);
-        attachRequestLog();
-        if (shouldMountDevPanel(window.location.hostname, window.location.pathname)) {
-          void import('./panel/mount')
-            .then(({ mountDevPanel }) => mountDevPanel())
-            .catch(() => undefined);
-        }
       } catch {
         // En entornos aislados o iframes sandboxed, permitimos que continúe sin persistencia en storage.
       }

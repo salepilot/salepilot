@@ -1,5 +1,3 @@
-import { MOCK_TENANT_SLUG } from '../fixtures/jugueteria/constants';
-import { env } from '@/shared/config/env';
 import type { DevState } from '../devState';
 
 /** Parámetro de la URL con los atajos de escenarios: `?mock=offline,paymentrejected`. */
@@ -48,12 +46,4 @@ export const readQueryFlags = (search: string, current: DevState): Partial<DevSt
     state = { ...state, ...next };
   }
   return patch;
-};
-
-/** URL de la tienda mock con los escenarios activos como atajos. */
-export const buildStoreUrl = (state: DevState): string => {
-  const port = window.location.port ? `:${window.location.port}` : '';
-  const base = `${window.location.protocol}//${MOCK_TENANT_SLUG}.${env.VITE_LOCAL_DOMAIN}${port}/`;
-  const flags = QUERY_FLAGS.filter((entry) => entry.isActive(state)).map((entry) => entry.flag);
-  return flags.length > 0 ? `${base}?${MOCK_QUERY_PARAM}=${flags.join(',')}` : base;
 };

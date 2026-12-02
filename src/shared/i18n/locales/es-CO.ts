@@ -1150,7 +1150,6 @@ export const esCO = {
       channelsOk: 'Conectados',
       ai: 'IA',
       aiActive: 'Asistente de IA',
-      devPanel: 'Modo Testing',
       devOnly: 'Solo desarrollo',
     },
     expandSidebar: 'Expandir menú lateral',

@@ -1,6 +1,5 @@
 import { delay, http, HttpResponse } from 'msw';
 import { getDevState, type EndpointOverride } from './devState';
-import { annotateRequest } from './panel/requestLog';
 
 const API_PREFIX = '/api/v1';
 
@@ -46,7 +45,7 @@ const respond = (kind: EndpointOverride['kind'], method: string, status?: number
  * en el borde de red. Si no hay escenario devuelve `undefined` y MSW sigue con el handler del endpoint,
  * así las features nuevas heredan los estados sin escribir código extra.
  */
-export const scenarioMiddleware = http.all(`${API_PREFIX}/*`, async ({ request, requestId }) => {
+export const scenarioMiddleware = http.all(`${API_PREFIX}/*`, async ({ request }) => {
   const state = getDevState();
   const path = new URL(request.url).pathname.slice(API_PREFIX.length);
   const override = state.overrides.find((candidate) => matchesOverride(candidate, request.method, path));
@@ -55,23 +54,18 @@ export const scenarioMiddleware = http.all(`${API_PREFIX}/*`, async ({ request, 
   if (waitMs > 0) await delay(waitMs);
 
   if (state.offline) {
-    annotateRequest(requestId, 'Sin conexión');
     return respond('offline', request.method);
   }
   if (override) {
-    annotateRequest(requestId, `Override ${override.method} ${override.path} → ${override.kind}`);
     return respond(override.kind, request.method, override.status);
   }
   if (state.forbidden) {
-    annotateRequest(requestId, 'Sin permiso (403 global)');
     return respond('forbidden', request.method);
   }
   if (state.simulateError500) {
-    annotateRequest(requestId, 'Error 500 global');
     return respond('server_error', request.method);
   }
   if (state.simulateError429) {
-    annotateRequest(requestId, 'Error 429 global');
     return respond('rate_limited', request.method);
   }
   return undefined;

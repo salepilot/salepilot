@@ -420,7 +420,6 @@ export const enUS: TranslationDictionary = {
       channelsOk: 'Connected',
       ai: 'AI',
       aiActive: 'AI assistant',
-      devPanel: 'Developer',
       devOnly: 'Development only',
     },
     planAndBilling: 'Plan and billing',
