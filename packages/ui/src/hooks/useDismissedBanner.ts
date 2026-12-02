@@ -4,8 +4,14 @@ import { useCallback, useSyncExternalStore } from 'react';
  * Cierres de aviso para la sesión del panel. Viven solo en memoria: sobreviven a la navegación
  * y a los remontajes, no se escriben en el navegador y se borran al cerrar sesión.
  */
-export const BANNER_IDS = { freePlan: 'trial-free-plan' } as const;
-type BannerId = (typeof BANNER_IDS)[keyof typeof BANNER_IDS];
+export const BANNER_IDS = {
+  freePlan: 'trial-free-plan',
+  scheduledCancellation: 'account-scheduled-cancellation',
+  scheduledCancellationUrgent: 'account-scheduled-cancellation-urgent',
+  canceledGrace: 'account-canceled-grace',
+  canceledGraceUrgent: 'account-canceled-grace-urgent',
+} as const;
+export type BannerId = (typeof BANNER_IDS)[keyof typeof BANNER_IDS];
 
 let dismissed: ReadonlySet<string> = new Set();
 const listeners = new Set<() => void>();
