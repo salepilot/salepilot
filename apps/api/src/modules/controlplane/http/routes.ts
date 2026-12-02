@@ -13,10 +13,11 @@ import type { AuditFilter } from '../application/ports.js';
 import { isCalendarDate } from '../domain/metrics.js';
 import { CP_TENANTS_POLICY, TENANT_SORT_FIELDS } from '../domain/tenants.js';
 import { registerAdminRoutes, type CpAdminDeps } from './adminRoutes.js';
+import { registerBillingRoutes, type CpBillingRouteDeps } from './billingRoutes.js';
 import { registerCommercialRoutes, type CpCommercialRouteDeps } from './commercialRoutes.js';
 import type { AuditEntry } from '../domain/types.js';
 
-export type CpRouteDeps = CpAuthDeps & IdempotencyDeps & CpMetricsDeps & CpTenantDeps & CpAdminDeps & CpCommercialRouteDeps;
+export type CpRouteDeps = CpAuthDeps & IdempotencyDeps & CpMetricsDeps & CpTenantDeps & CpAdminDeps & CpCommercialRouteDeps & CpBillingRouteDeps;
 
 export interface CpHttpOptions {
   cookieSecure: boolean;
@@ -240,6 +241,7 @@ export const createCpRoutes =
 
     registerAdminRoutes(app, kit, guardFor, deps, originOf);
     registerCommercialRoutes(app, kit, guardFor, deps, originOf);
+    registerBillingRoutes(app, kit, guardFor, deps, originOf);
 
     kit.defineControl(app, 'cpMetricsOverview', guardFor, async (request, reply) => {
       const parsed = metricsQuery.safeParse(request.query);

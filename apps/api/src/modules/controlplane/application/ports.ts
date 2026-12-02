@@ -230,3 +230,38 @@ export interface CpBannerStore {
   insert(record: BannerRecord): Promise<void>;
   save(record: BannerRecord, expectedVersion: number): Promise<'ok' | 'conflict'>;
 }
+
+export type BillingLimitKey = 'messages_month' | 'channels' | 'seats' | 'connectors' | 'ai_tokens' | 'import_rows_per_job' | 'bookings_month' | 'booking.professionals';
+
+export interface BillingOverviewData {
+  tenantId: string;
+  subscription: {
+    plan: 'free' | 'pro' | 'business';
+    status: 'trialing' | 'active' | 'past_due' | 'canceled' | 'trial_expired';
+    billingInterval: 'month' | 'year' | null;
+    trialEndsAt: Date | null;
+    currentPeriodEnd: Date | null;
+    cancelAtPeriodEnd: boolean;
+    subscribedAt: Date | null;
+    priceCop: number | null;
+    nextPriceCop: number | null;
+    manual: boolean;
+    trialExtensions: number;
+  };
+  limits: Record<BillingLimitKey, number>;
+  usage: Record<BillingLimitKey, number>;
+  grants: Array<{ id: string; limitKey: BillingLimitKey; extra: number; expiresAt: Date; reason: string; grantedByRole: string; createdAt: Date; active: boolean }>;
+  policy: { maxTrialExtensions: number; maxTrialExtensionDays: number; maxManualPeriodDays: number };
+}
+
+/**
+ * Facturación de un negocio. La implementa `compose.ts` sobre el módulo de planes (que es dueño de las suscripciones y de
+ * los cupos): el Control Plane no toca sus colecciones.
+ */
+export interface CpBillingPort {
+  overview(tenantId: string): Promise<BillingOverviewData>;
+  extendTrial(tenantId: string, days: number): Promise<Date>;
+  setPlan(tenantId: string, plan: 'pro' | 'business', periodDays: number): Promise<Date>;
+  grantQuota(tenantId: string, input: { limitKey: BillingLimitKey; extra: number; expiresAt: Date; reason: string; grantedByRole: string }): Promise<{ id: string }>;
+  revokeQuota(tenantId: string, grantId: string): Promise<void>;
+}

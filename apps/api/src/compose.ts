@@ -186,9 +186,10 @@ import { createMongoImageReferences, createMongoProductStore, ensureCatalogProdu
 import { createMongoTaxonomyStore, ensureCatalogTaxonomyIndexes } from './modules/catalog/infrastructure/mongoTaxonomyStore.js';
 import { createSubscriptionGateway } from './modules/plans/application/gateway.js';
 import { defaultPriceBook, PLAN_CATALOG } from './modules/plans/domain/catalog.js';
+import { billingOverview, extendTrial, grantQuota, revokeQuota, setManualPlan, type BillingAdminDeps } from './modules/plans/application/adminService.js';
 import { createEntitlementGuards, type PlansDeps } from './modules/plans/application/service.js';
 import { createPlansRoutes } from './modules/plans/http/routes.js';
-import { createMongoSubscriptionStore, ensurePlansIndexes } from './modules/plans/infrastructure/mongoSubscriptionStore.js';
+import { createMongoQuotaGrantStore, createMongoSubscriptionStore, ensurePlansIndexes } from './modules/plans/infrastructure/mongoSubscriptionStore.js';
 import { createInviteTokens } from './modules/team/infrastructure/crypto.js';
 import {
   createMongoInvitationStore,
@@ -396,6 +397,8 @@ export const composeApp = async (
     },
   };
   const guards = createEntitlementGuards(plansDeps);
+  // Facturación por negocio desde el Control Plane: el módulo de planes es dueño de las suscripciones y de los cupos.
+  const billingAdminDeps: BillingAdminDeps = { ...plansDeps, grants: createMongoQuotaGrantStore(mongo.db) };
   const plansRoutes = createPlansRoutes(plansDeps);
 
   const codes = createMongoCodeStore(mongo.db);
@@ -1183,6 +1186,13 @@ export const composeApp = async (
         },
       },
       impersonations: cpImpersonations,
+      billing: {
+        overview: (tenantId) => billingOverview(billingAdminDeps, tenantId),
+        extendTrial: (tenantId, days) => extendTrial(billingAdminDeps, tenantId, days),
+        setPlan: (tenantId, plan, periodDays) => setManualPlan(billingAdminDeps, tenantId, plan, periodDays),
+        grantQuota: async (tenantId, input) => ({ id: (await grantQuota(billingAdminDeps, tenantId, input)).id }),
+        revokeQuota: (tenantId, grantId) => revokeQuota(billingAdminDeps, tenantId, grantId),
+      },
       pricing: cpPricing,
       promotions: cpPromotions,
       banners: cpBanners,

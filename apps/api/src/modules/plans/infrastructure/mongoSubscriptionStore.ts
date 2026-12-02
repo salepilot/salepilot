@@ -1,13 +1,14 @@
 import { MongoServerError, type Collection, type Db } from 'mongodb';
 import { newId } from '../../../shared/ids.js';
-import type { PaidTier, PlanId } from '../domain/catalog.js';
+import type { LimitKey, Limits, PaidTier, PlanId } from '../domain/catalog.js';
+import type { QuotaGrantRecord } from '../domain/adminPolicy.js';
 import {
   trialEndsAtFrom,
   type BillingInterval,
   type SubscriptionRecord,
   type SubscriptionStatus,
 } from '../domain/subscription.js';
-import type { SubscriptionStore } from '../application/ports.js';
+import type { QuotaGrantStore, SubscriptionStore } from '../application/ports.js';
 
 interface SubscriptionDoc {
   _id: string;
@@ -22,6 +23,20 @@ interface SubscriptionDoc {
   pendingPlan: PaidTier | null;
   pendingChangeAt: Date | null;
   createdAt: Date;
+  manual?: boolean;
+  trialExtensions?: number;
+}
+
+interface GrantDoc {
+  _id: string;
+  tenantId: string;
+  limitKey: LimitKey;
+  extra: number;
+  expiresAt: Date;
+  reason: string;
+  grantedByRole: string;
+  createdAt: Date;
+  revokedAt: Date | null;
 }
 
 /** `tenants` es del módulo de acceso: aquí solo se lee la fecha de alta. */
@@ -30,15 +45,16 @@ interface TenantDoc {
   createdAt?: Date;
 }
 
-const COLLECTIONS = { subscriptions: 'subscriptions', tenants: 'tenants' } as const;
+const COLLECTIONS = { subscriptions: 'subscriptions', tenants: 'tenants', grants: 'quota_grants' } as const;
 const DUPLICATE_KEY = 11000;
 
 export const ensurePlansIndexes = async (db: Db): Promise<void> => {
   // Una suscripción por negocio.
   await db.collection(COLLECTIONS.subscriptions).createIndex({ tenantId: 1 }, { unique: true });
+  await db.collection(COLLECTIONS.grants).createIndex({ tenantId: 1, expiresAt: -1 });
 };
 
-const toRecord = (doc: SubscriptionDoc): SubscriptionRecord => ({
+const toRecord = (doc: SubscriptionDoc, limitBonus: Partial<Limits> = {}): SubscriptionRecord => ({
   id: doc._id,
   tenantId: doc.tenantId,
   planId: doc.planId,
@@ -51,15 +67,42 @@ const toRecord = (doc: SubscriptionDoc): SubscriptionRecord => ({
   pendingPlan: doc.pendingPlan,
   pendingChangeAt: doc.pendingChangeAt,
   createdAt: doc.createdAt,
+  manual: doc.manual === true,
+  trialExtensions: doc.trialExtensions ?? 0,
+  limitBonus,
+});
+
+const toGrant = (doc: GrantDoc): QuotaGrantRecord => ({
+  id: doc._id,
+  tenantId: doc.tenantId,
+  limitKey: doc.limitKey,
+  extra: doc.extra,
+  expiresAt: doc.expiresAt,
+  reason: doc.reason,
+  grantedByRole: doc.grantedByRole,
+  createdAt: doc.createdAt,
+  revokedAt: doc.revokedAt,
 });
 
 export const createMongoSubscriptionStore = (db: Db): SubscriptionStore => {
   const subscriptions: Collection<SubscriptionDoc> = db.collection(COLLECTIONS.subscriptions);
   const tenants: Collection<TenantDoc> = db.collection(COLLECTIONS.tenants);
 
+  const grants: Collection<GrantDoc> = db.collection(COLLECTIONS.grants);
+
+  /** Suma de los cupos extra vigentes por límite. Una lectura por consulta de la suscripción, por el índice del negocio. */
+  const bonusOf = async (tenantId: string): Promise<Partial<Limits>> => {
+    const active = await grants.find({ tenantId, revokedAt: null, expiresAt: { $gt: new Date() } }).toArray();
+    const bonus: Partial<Limits> = {};
+    for (const grant of active) {
+      bonus[grant.limitKey] = (bonus[grant.limitKey] ?? 0) + grant.extra;
+    }
+    return bonus;
+  };
+
   const find = async (tenantId: string): Promise<SubscriptionRecord | null> => {
     const doc = await subscriptions.findOne({ tenantId });
-    return doc ? toRecord(doc) : null;
+    return doc ? toRecord(doc, await bonusOf(tenantId)) : null;
   };
 
   return {
@@ -106,5 +149,59 @@ export const createMongoSubscriptionStore = (db: Db): SubscriptionStore => {
     setCancelAtPeriodEnd: async (tenantId, value) => {
       await subscriptions.updateOne({ tenantId }, { $set: { cancelAtPeriodEnd: value } });
     },
+
+    extendTrial: async (tenantId, trialEndsAt, maxExtensions) => {
+      // Solo si no paga (prueba en curso o vencida) y no llegó al máximo: la condición y el cambio son una sola operación.
+      const result = await subscriptions.updateOne(
+        { tenantId, status: 'trialing', $or: [{ trialExtensions: { $exists: false } }, { trialExtensions: { $lt: maxExtensions } }] },
+        { $set: { trialEndsAt }, $inc: { trialExtensions: 1 } },
+      );
+      return result.modifiedCount === 1;
+    },
+
+    setManualPlan: async (tenantId, input) => {
+      // Una suscripción activa o en mora que NO es manual la cobra la pasarela: no se reemplaza a mano.
+      const result = await subscriptions.updateOne(
+        { tenantId, $nor: [{ status: { $in: ['active', 'past_due'] }, manual: { $ne: true }, billingInterval: { $ne: null } }] },
+        {
+          $set: {
+            planId: input.planId,
+            status: 'active',
+            billingInterval: 'month',
+            subscribedAt: input.subscribedAt,
+            currentPeriodEnd: input.currentPeriodEnd,
+            cancelAtPeriodEnd: false,
+            pendingPlan: null,
+            pendingChangeAt: null,
+            trialEndsAt: null,
+            manual: true,
+          },
+        },
+      );
+      return result.matchedCount === 1;
+    },
+  };
+};
+
+export const createMongoQuotaGrantStore = (db: Db): QuotaGrantStore => {
+  const grants: Collection<GrantDoc> = db.collection(COLLECTIONS.grants);
+  return {
+    list: async (tenantId) => (await grants.find({ tenantId }).sort({ createdAt: -1 }).limit(100).toArray()).map(toGrant),
+    insert: async (grant) => {
+      await grants.insertOne({
+        _id: grant.id,
+        tenantId: grant.tenantId,
+        limitKey: grant.limitKey,
+        extra: grant.extra,
+        expiresAt: grant.expiresAt,
+        reason: grant.reason,
+        grantedByRole: grant.grantedByRole,
+        createdAt: grant.createdAt,
+        revokedAt: null,
+      });
+    },
+    revoke: async (tenantId, grantId, now) =>
+      (await grants.updateOne({ _id: grantId, tenantId, revokedAt: null, expiresAt: { $gt: now } }, { $set: { revokedAt: now } })).modifiedCount === 1,
+    countActive: (tenantId, now) => grants.countDocuments({ tenantId, revokedAt: null, expiresAt: { $gt: now } }),
   };
 };

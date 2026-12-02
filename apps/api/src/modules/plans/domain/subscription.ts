@@ -1,4 +1,5 @@
 import {
+  LIMIT_KEYS,
   NO_FEATURES,
   PLAN_CATALOG,
   defaultPriceBook,
@@ -40,15 +41,36 @@ export interface SubscriptionRecord {
   pendingPlan: PaidTier | null;
   pendingChangeAt: Date | null;
   createdAt: Date;
+  /** Plan asignado a mano desde el Control Plane (sin cobro): al vencer el periodo vuelve a solo lectura. */
+  manual: boolean;
+  /** Veces que soporte extendió la prueba. */
+  trialExtensions: number;
+  /** Suma de los cupos extra vigentes por límite (la pone el almacén al leer). */
+  limitBonus: Partial<Limits>;
 }
 
 export const trialEndsAtFrom = (startedAt: Date): Date => new Date(startedAt.getTime() + TRIAL_DAYS * DAY_MS);
 
 /** La prueba vence por el reloj del servidor, no por un job: el estado nunca depende del cliente. */
-export const effectiveStatus = (record: SubscriptionRecord, now: Date): SubscriptionStatus =>
-  record.status === 'trialing' && record.trialEndsAt !== null && record.trialEndsAt.getTime() <= now.getTime()
-    ? 'trial_expired'
-    : record.status;
+export const effectiveStatus = (record: SubscriptionRecord, now: Date): SubscriptionStatus => {
+  if (record.status === 'trialing' && record.trialEndsAt !== null && record.trialEndsAt.getTime() <= now.getTime()) {
+    return 'trial_expired';
+  }
+  // Un plan asignado a mano termina por el reloj del servidor, sin depender de un trabajo programado.
+  if (record.manual && record.status === 'active' && record.currentPeriodEnd !== null && record.currentPeriodEnd.getTime() <= now.getTime()) {
+    return 'canceled';
+  }
+  return record.status;
+};
+
+/** Límites del plan más los cupos extra vigentes. */
+const withBonus = (limits: Limits, bonus: Partial<Limits>): Limits => {
+  const result: Limits = { ...limits };
+  for (const key of LIMIT_KEYS) {
+    result[key] = limits[key] + (bonus[key] ?? 0);
+  }
+  return result;
+};
 
 export interface Access {
   status: SubscriptionStatus;
@@ -64,10 +86,10 @@ export const accessOf = (record: SubscriptionRecord, now: Date): Access => {
   const plan = PLAN_CATALOG[record.planId];
   switch (status) {
     case 'trialing':
-      return { status, planId: record.planId, limits: plan.limits, features: TRIAL_FEATURES, writable: true };
+      return { status, planId: record.planId, limits: withBonus(plan.limits, record.limitBonus), features: TRIAL_FEATURES, writable: true };
     case 'active':
     case 'past_due':
-      return { status, planId: record.planId, limits: plan.limits, features: plan.features, writable: true };
+      return { status, planId: record.planId, limits: withBonus(plan.limits, record.limitBonus), features: plan.features, writable: true };
     case 'trial_expired':
     case 'canceled':
       return {

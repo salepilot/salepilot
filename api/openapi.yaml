@@ -7971,6 +7971,220 @@ paths:
         '422':
           $ref: '#/components/responses/422Error'
 
+  /cp/tenants/{tenantId}/billing:
+    get:
+      summary: Control Plane, facturación de un negocio
+      operationId: cpTenantBillingGet
+      x-cp-permission: 'billing:read'
+      x-consumer: "apps/admin: ficha del negocio, Facturación; API: suscripción, cupos efectivos, consumo y ajustes de cupo vigentes. 403 si el negocio está fuera del alcance de la cuenta."
+      parameters:
+        - name: tenantId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Facturación del negocio.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpTenantBilling'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+
+  /cp/tenants/{tenantId}/billing/trial-extension:
+    post:
+      summary: Control Plane, extender la prueba de un negocio
+      operationId: cpTenantTrialExtend
+      x-cp-permission: 'billing:write'
+      x-consumer: "apps/admin: Facturación; API: suma de 1 a 14 días a la prueba (también si venció hace menos de la retención de datos), máximo 3 veces por negocio; no aplica a un negocio que ya paga. Exige motivo y deja registro."
+      parameters:
+        - name: tenantId
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/CpIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [days, reason]
+              properties:
+                days:
+                  type: integer
+                  minimum: 1
+                  maximum: 14
+                reason:
+                  type: string
+                  minLength: 10
+                  maxLength: 500
+      responses:
+        '200':
+          description: Prueba extendida.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpTenantBilling'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /cp/tenants/{tenantId}/billing/plan:
+    put:
+      summary: Control Plane, asignar un plan de pago de forma manual
+      operationId: cpTenantPlanSet
+      x-cp-permission: 'billing:write'
+      x-consumer: "apps/admin: Facturación; API: asigna Pro o Business por un número de días (cortesía o ajuste de soporte, sin cobro) y marca la suscripción como manual: al vencer el periodo vuelve a solo lectura. No toca una suscripción que ya cobra la pasarela. Exige motivo y deja registro."
+      parameters:
+        - name: tenantId
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/CpIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [plan, periodDays, reason]
+              properties:
+                plan:
+                  type: string
+                  enum: [pro, business]
+                periodDays:
+                  type: integer
+                  minimum: 1
+                  maximum: 365
+                reason:
+                  type: string
+                  minLength: 10
+                  maxLength: 500
+      responses:
+        '200':
+          description: Plan asignado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpTenantBilling'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /cp/tenants/{tenantId}/billing/grants:
+    post:
+      summary: Control Plane, conceder un cupo extra temporal a un negocio
+      operationId: cpTenantQuotaGrantCreate
+      x-cp-permission: 'billing:write'
+      x-consumer: "apps/admin: Facturación; API: suma un cupo extra a un límite del plan hasta una fecha (máximo 366 días), con tope por límite y 10 vigentes por negocio. Exige motivo y deja registro."
+      parameters:
+        - name: tenantId
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/CpIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [limitKey, extra, expiresAt, reason]
+              properties:
+                limitKey:
+                  $ref: '#/components/schemas/CpLimitKey'
+                extra:
+                  type: integer
+                  minimum: 1
+                expiresAt:
+                  type: string
+                  format: date-time
+                reason:
+                  type: string
+                  minLength: 10
+                  maxLength: 500
+      responses:
+        '201':
+          description: Cupo concedido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpTenantBilling'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /cp/tenants/{tenantId}/billing/grants/{grantId}/revoke:
+    post:
+      summary: Control Plane, retirar un cupo extra
+      operationId: cpTenantQuotaGrantRevoke
+      x-cp-permission: 'billing:write'
+      x-consumer: "apps/admin: Facturación; API: el cupo deja de sumar de inmediato; el registro se conserva. Exige motivo y deja registro."
+      parameters:
+        - name: tenantId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: grantId
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/CpIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CpReasonBody'
+      responses:
+        '200':
+          description: Cupo retirado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpTenantBilling'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
   /cp/users:
     get:
       summary: Control Plane, listar usuarios globales
@@ -9078,6 +9292,130 @@ components:
         createdAt:
           type: string
           format: date-time
+
+    CpLimitKey:
+      type: string
+      enum: ['messages_month', 'channels', 'seats', 'connectors', 'ai_tokens', 'import_rows_per_job', 'bookings_month', 'booking.professionals']
+
+    CpQuotaGrant:
+      type: object
+      required: [id, limitKey, extra, expiresAt, reason, grantedByRole, createdAt, active]
+      properties:
+        id:
+          type: string
+        limitKey:
+          $ref: '#/components/schemas/CpLimitKey'
+        extra:
+          type: integer
+        expiresAt:
+          type: string
+          format: date-time
+        reason:
+          type: string
+        grantedByRole:
+          $ref: '#/components/schemas/CpRole'
+        createdAt:
+          type: string
+          format: date-time
+        active:
+          type: boolean
+          description: Suma hoy al límite (no vencido ni retirado).
+
+    CpTenantBilling:
+      type: object
+      required: [tenantId, subscription, limits, usage, grants, policy]
+      properties:
+        tenantId:
+          type: string
+        subscription:
+          type: object
+          required: [plan, status, billingInterval, trialEndsAt, currentPeriodEnd, cancelAtPeriodEnd, subscribedAt, priceCop, nextPriceCop, manual, trialExtensions]
+          properties:
+            plan:
+              type: string
+              enum: [free, pro, business]
+            status:
+              type: string
+              enum: [trialing, active, past_due, canceled, trial_expired]
+            billingInterval:
+              type: [string, 'null']
+              enum: [month, year, null]
+            trialEndsAt:
+              type: [string, 'null']
+              format: date-time
+            currentPeriodEnd:
+              type: [string, 'null']
+              format: date-time
+            cancelAtPeriodEnd:
+              type: boolean
+            subscribedAt:
+              type: [string, 'null']
+              format: date-time
+            priceCop:
+              type: [integer, 'null']
+            nextPriceCop:
+              type: [integer, 'null']
+            manual:
+              type: boolean
+              description: Asignado a mano desde el Control Plane (sin cobro de pasarela).
+            trialExtensions:
+              type: integer
+        limits:
+          type: object
+          description: Límites efectivos (plan más cupos extra vigentes).
+          required: ['messages_month', 'channels', 'seats', 'connectors', 'ai_tokens', 'import_rows_per_job', 'bookings_month', 'booking.professionals']
+          properties:
+            'messages_month':
+              type: integer
+            'channels':
+              type: integer
+            'seats':
+              type: integer
+            'connectors':
+              type: integer
+            'ai_tokens':
+              type: integer
+            'import_rows_per_job':
+              type: integer
+            'bookings_month':
+              type: integer
+            'booking.professionals':
+              type: integer
+        usage:
+          type: object
+          description: Consumo actual por límite.
+          required: ['messages_month', 'channels', 'seats', 'connectors', 'ai_tokens', 'import_rows_per_job', 'bookings_month', 'booking.professionals']
+          properties:
+            'messages_month':
+              type: integer
+            'channels':
+              type: integer
+            'seats':
+              type: integer
+            'connectors':
+              type: integer
+            'ai_tokens':
+              type: integer
+            'import_rows_per_job':
+              type: integer
+            'bookings_month':
+              type: integer
+            'booking.professionals':
+              type: integer
+        grants:
+          type: array
+          items:
+            $ref: '#/components/schemas/CpQuotaGrant'
+        policy:
+          type: object
+          required: [maxTrialExtensions, maxTrialExtensionDays, maxManualPeriodDays]
+          properties:
+            maxTrialExtensions:
+              type: integer
+            maxTrialExtensionDays:
+              type: integer
+            maxManualPeriodDays:
+              type: integer
 
     CpUserStatus:
       type: string

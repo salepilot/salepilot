@@ -242,3 +242,27 @@ describe('Pruebas, auditoría, cuentas y laboratorio', () => {
     expect(screen.getAllByRole('button', { name: /Icono/ }).length).toBeGreaterThan(0);
   });
 });
+
+describe('Facturación en la ficha del negocio', () => {
+  it('muestra plan, límites y cupos; SUPER_ADMIN extiende la prueba con motivo y SUPPORT solo lee', async () => {
+    await openAt('super@salepilot.test', '/negocios/ten_1000');
+    expect(await screen.findByRole('heading', { level: 2, name: 'Facturación' })).toBeInTheDocument();
+    expect(await screen.findByText('Límites y consumo')).toBeInTheDocument();
+    await click(screen.getByRole('button', { name: 'Extender prueba' }));
+    const dialog = await screen.findByRole('dialog');
+    const submit = within(dialog).getByRole('button', { name: 'Extender prueba' });
+    expect(submit).toBeDisabled();
+    await type(within(dialog).getByLabelText(/^Motivo/), 'Solicitud de soporte aprobada');
+    await waitFor(() => expect(submit).toBeEnabled());
+    await click(submit);
+    expect(await screen.findByText('Cambio guardado.')).toBeInTheDocument();
+    expect(screen.getByText('1 de 3')).toBeInTheDocument();
+  });
+
+  it('soporte ve la facturación pero no tiene acciones', async () => {
+    await openAt('support@salepilot.test', '/negocios/ten_1000');
+    expect(await screen.findByRole('heading', { level: 2, name: 'Facturación' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Extender prueba' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Asignar plan' })).not.toBeInTheDocument();
+  });
+});

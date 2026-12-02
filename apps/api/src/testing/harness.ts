@@ -151,6 +151,8 @@ export interface Harness {
   clock: TestClock;
   /** Cambia campos de un documento por `_id` (para montar estados que el flujo normal tarda en producir). */
   patchDoc(collection: string, id: string, set: Record<string, unknown>): Promise<void>;
+  /** Documentos de una colección que cumplen el filtro (solo para pruebas). */
+  findDocs(collection: string, filter: Record<string, unknown>): Promise<Array<Record<string, unknown>>>;
   /** Cuenta documentos de una colección que cumplen el filtro (solo para pruebas). */
   countDocs(collection: string, filter?: Record<string, unknown>): Promise<number>;
   /** Correos que el sistema "envió" (códigos, restablecer, invitaciones), del más antiguo al más nuevo. */
@@ -650,6 +652,8 @@ export const startHarness = async (options: HarnessOptions = {}): Promise<Harnes
     },
 
     countDocs: async (collection, filter = {}) => rawCollection(mongo.db, collection).countDocuments(filter),
+
+    findDocs: async (collection, filter) => (await rawCollection(mongo.db, collection).find(filter).toArray()).map((doc) => ({ ...doc })),
 
     patchDoc: async (collection, id, set) => {
       await rawCollection(mongo.db, collection).updateOne({ _id: id }, { $set: set });

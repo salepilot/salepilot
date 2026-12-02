@@ -26,6 +26,9 @@ export const ERROR_CODES = {
   accountNotOperational: 'account_not_operational',
   impersonationReadOnly: 'impersonation_read_only',
   tenantStateConflict: 'tenant_state_conflict',
+  trialNotExtendable: 'trial_not_extendable',
+  subscriptionManagedByGateway: 'subscription_managed_by_gateway',
+  grantNotActive: 'grant_not_active',
   storeNotReady: 'store_not_ready',
   versionConflict: 'version_conflict',
   appearanceContrast: 'appearance_contrast',
@@ -208,6 +211,16 @@ export const accountNotOperational = (): AppError =>
 /** 403: la sesión es una suplantación de solo lectura y la operación escribe. */
 export const impersonationReadOnly = (): AppError =>
   new AppError(403, ERROR_CODES.impersonationReadOnly, 'Estás viendo este negocio en modo de solo lectura: no se pueden hacer cambios.');
+
+/** 409: la prueba no se puede extender (el negocio ya paga, venció hace más que la retención o llegó al máximo de extensiones). */
+export const trialNotExtendable = (message: string): AppError => new AppError(409, ERROR_CODES.trialNotExtendable, message);
+
+/** 409: la suscripción la cobra la pasarela; el Control Plane no la reemplaza a mano. */
+export const subscriptionManagedByGateway = (): AppError =>
+  new AppError(409, ERROR_CODES.subscriptionManagedByGateway, 'Este negocio paga con la pasarela: cambia su plan desde ahí, no a mano.');
+
+/** 409: el cupo extra ya estaba retirado o vencido. */
+export const grantNotActive = (): AppError => new AppError(409, ERROR_CODES.grantNotActive, 'Ese cupo extra ya estaba retirado o vencido.');
 
 /** 409: el estado del negocio ya cambió (otra persona lo suspendió o reactivó); hay que recargar la ficha. */
 export const tenantStateConflict = (): AppError =>

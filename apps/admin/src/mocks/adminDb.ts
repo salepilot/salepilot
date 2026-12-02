@@ -12,6 +12,7 @@ export type MockDraft = components['schemas']['CpDesignDraft'];
 export type MockImpersonation = components['schemas']['CpImpersonation'];
 export type MockAudit = components['schemas']['CpAuditEntry'];
 type CpAccount = components['schemas']['CpAccount'];
+export type MockBilling = components['schemas']['CpTenantBilling'];
 export type MockPricing = components['schemas']['CpPricing'];
 export type MockPromotion = components['schemas']['CpPromotion'];
 export type MockBanner = components['schemas']['CpBanner'];
@@ -244,6 +245,53 @@ export const saveBanner = (next: MockBanner): MockBanner => {
   return { ...next, status: lifecycle(next) };
 };
 
+/* ───────────── Facturación por negocio ───────────── */
+
+const PLAN_LIMITS: Record<'free' | 'pro' | 'business', MockBilling['limits']> = {
+  free: { messages_month: 500, channels: 1, seats: 2, connectors: 0, ai_tokens: 500_000, import_rows_per_job: 500, bookings_month: 0, 'booking.professionals': 0 },
+  pro: { messages_month: 5_000, channels: 5, seats: 10, connectors: 5, ai_tokens: 10_000_000, import_rows_per_job: 50_000, bookings_month: 500, 'booking.professionals': 5 },
+  business: { messages_month: 25_000, channels: 20, seats: 20, connectors: 20, ai_tokens: 50_000_000, import_rows_per_job: 200_000, bookings_month: 3_000, 'booking.professionals': 25 },
+};
+const BILLING_POLICY = { maxTrialExtensions: 3, maxTrialExtensionDays: 14, maxManualPeriodDays: 365 };
+const billings = new Map<string, MockBilling>();
+
+const baseBilling = (tenantId: string): MockBilling => {
+  const index = Number(tenantId.slice(-2)) || 0;
+  const trial = index % 3 === 0;
+  return {
+    tenantId,
+    subscription: {
+      plan: trial ? 'free' : index % 3 === 1 ? 'pro' : 'business',
+      status: trial ? 'trialing' : 'active',
+      billingInterval: trial ? null : 'month',
+      trialEndsAt: trial ? new Date(BASE_TIME + 2 * DAY_MS).toISOString() : null,
+      currentPeriodEnd: trial ? null : new Date(BASE_TIME + 20 * DAY_MS).toISOString(),
+      cancelAtPeriodEnd: false,
+      subscribedAt: trial ? null : new Date(BASE_TIME - 40 * DAY_MS).toISOString(),
+      priceCop: trial ? null : index % 3 === 1 ? 136_500 : 390_000,
+      nextPriceCop: null,
+      manual: false,
+      trialExtensions: 0,
+    },
+    limits: PLAN_LIMITS[trial ? 'free' : index % 3 === 1 ? 'pro' : 'business'],
+    usage: { messages_month: 120 + index * 10, channels: 1, seats: 2, connectors: 0, ai_tokens: 90_000 + index * 1_000, import_rows_per_job: 0, bookings_month: 0, 'booking.professionals': 0 },
+    grants: [],
+    policy: BILLING_POLICY,
+  };
+};
+export const billingOf = (tenantId: string): MockBilling => {
+  const existing = billings.get(tenantId);
+  if (existing) return existing;
+  const created = baseBilling(tenantId);
+  billings.set(tenantId, created);
+  return created;
+};
+export const saveBilling = (next: MockBilling): MockBilling => {
+  billings.set(next.tenantId, next);
+  return next;
+};
+export const planLimits = (plan: 'free' | 'pro' | 'business'): MockBilling['limits'] => PLAN_LIMITS[plan];
+
 /* ───────────── Audit Log ───────────── */
 
 const AUDIT_SEED = [
@@ -319,6 +367,7 @@ export const resetAdminDb = (): void => {
   drafts.clear();
   impersonations.clear();
   accountOverrides.clear();
+  billings.clear();
   pricing = DEFAULT_PRICING;
   promotions = seedPromotions();
   banners = seedBanners();

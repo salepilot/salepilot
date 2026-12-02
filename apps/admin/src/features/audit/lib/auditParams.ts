@@ -26,6 +26,10 @@ export const AUDIT_ACTIONS = [
   'banner.create',
   'banner.update',
   'banner.deactivate',
+  'billing.trial_extend',
+  'billing.plan_set',
+  'billing.quota_grant',
+  'billing.quota_revoke',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

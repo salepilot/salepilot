@@ -3758,6 +3758,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cp/tenants/{tenantId}/billing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Control Plane, facturación de un negocio */
+        get: operations["cpTenantBillingGet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/tenants/{tenantId}/billing/trial-extension": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Control Plane, extender la prueba de un negocio */
+        post: operations["cpTenantTrialExtend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/tenants/{tenantId}/billing/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Control Plane, asignar un plan de pago de forma manual */
+        put: operations["cpTenantPlanSet"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/tenants/{tenantId}/billing/grants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Control Plane, conceder un cupo extra temporal a un negocio */
+        post: operations["cpTenantQuotaGrantCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/tenants/{tenantId}/billing/grants/{grantId}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Control Plane, retirar un cupo extra */
+        post: operations["cpTenantQuotaGrantRevoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cp/users": {
         parameters: {
             query?: never;
@@ -4243,6 +4328,72 @@ export interface components {
             ownerContactMasked: string | null;
             /** Format: date-time */
             createdAt: string;
+        };
+        /** @enum {string} */
+        CpLimitKey: "messages_month" | "channels" | "seats" | "connectors" | "ai_tokens" | "import_rows_per_job" | "bookings_month" | "booking.professionals";
+        CpQuotaGrant: {
+            id: string;
+            limitKey: components["schemas"]["CpLimitKey"];
+            extra: number;
+            /** Format: date-time */
+            expiresAt: string;
+            reason: string;
+            grantedByRole: components["schemas"]["CpRole"];
+            /** Format: date-time */
+            createdAt: string;
+            /** @description Suma hoy al límite (no vencido ni retirado). */
+            active: boolean;
+        };
+        CpTenantBilling: {
+            tenantId: string;
+            subscription: {
+                /** @enum {string} */
+                plan: "free" | "pro" | "business";
+                /** @enum {string} */
+                status: "trialing" | "active" | "past_due" | "canceled" | "trial_expired";
+                /** @enum {string|null} */
+                billingInterval: "month" | "year" | null;
+                /** Format: date-time */
+                trialEndsAt: string | null;
+                /** Format: date-time */
+                currentPeriodEnd: string | null;
+                cancelAtPeriodEnd: boolean;
+                /** Format: date-time */
+                subscribedAt: string | null;
+                priceCop: number | null;
+                nextPriceCop: number | null;
+                /** @description Asignado a mano desde el Control Plane (sin cobro de pasarela). */
+                manual: boolean;
+                trialExtensions: number;
+            };
+            /** @description Límites efectivos (plan más cupos extra vigentes). */
+            limits: {
+                messages_month: number;
+                channels: number;
+                seats: number;
+                connectors: number;
+                ai_tokens: number;
+                import_rows_per_job: number;
+                bookings_month: number;
+                "booking.professionals": number;
+            };
+            /** @description Consumo actual por límite. */
+            usage: {
+                messages_month: number;
+                channels: number;
+                seats: number;
+                connectors: number;
+                ai_tokens: number;
+                import_rows_per_job: number;
+                bookings_month: number;
+                "booking.professionals": number;
+            };
+            grants: components["schemas"]["CpQuotaGrant"][];
+            policy: {
+                maxTrialExtensions: number;
+                maxTrialExtensionDays: number;
+                maxManualPeriodDays: number;
+            };
         };
         /** @enum {string} */
         CpUserStatus: "active" | "invited" | "suspended";
@@ -15419,6 +15570,181 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CpTenant"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    cpTenantBillingGet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Facturación del negocio. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpTenantBilling"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+        };
+    };
+    cpTenantTrialExtend: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Clave única por intento (UUID). Repetirla devuelve el mismo resultado sin repetir el efecto. */
+                "Idempotency-Key": components["parameters"]["CpIdempotencyKey"];
+            };
+            path: {
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    days: number;
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Prueba extendida. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpTenantBilling"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    cpTenantPlanSet: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Clave única por intento (UUID). Repetirla devuelve el mismo resultado sin repetir el efecto. */
+                "Idempotency-Key": components["parameters"]["CpIdempotencyKey"];
+            };
+            path: {
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    plan: "pro" | "business";
+                    periodDays: number;
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Plan asignado. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpTenantBilling"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    cpTenantQuotaGrantCreate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Clave única por intento (UUID). Repetirla devuelve el mismo resultado sin repetir el efecto. */
+                "Idempotency-Key": components["parameters"]["CpIdempotencyKey"];
+            };
+            path: {
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    limitKey: components["schemas"]["CpLimitKey"];
+                    extra: number;
+                    /** Format: date-time */
+                    expiresAt: string;
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Cupo concedido. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpTenantBilling"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    cpTenantQuotaGrantRevoke: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Clave única por intento (UUID). Repetirla devuelve el mismo resultado sin repetir el efecto. */
+                "Idempotency-Key": components["parameters"]["CpIdempotencyKey"];
+            };
+            path: {
+                tenantId: string;
+                grantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CpReasonBody"];
+            };
+        };
+        responses: {
+            /** @description Cupo retirado. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpTenantBilling"];
                 };
             };
             401: components["responses"]["401Error"];

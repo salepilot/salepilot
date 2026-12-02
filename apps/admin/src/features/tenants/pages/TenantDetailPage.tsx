@@ -11,6 +11,7 @@ import { formatDateTime, formatNumber, t } from '@/shared/i18n';
 import { DetailHeader, ErrorState } from '@/shared/ui';
 import type { TenantTransition } from '../api/tenantsApi';
 import type { Tenant } from '../api/tenantSchema';
+import { TenantBilling } from '../components/TenantBilling';
 import { TenantDetailSkeleton } from '../components/TenantsSkeleton';
 import { TenantStatusBadge } from '../components/TenantStatusBadge';
 import { TenantTransitionDialog } from '../components/TenantTransitionDialog';
@@ -160,6 +161,8 @@ const TenantDetailPage = () => {
               <Fact label={t('tenants.detail.data.owner')}>{data.ownerContactMasked ?? t('tenants.detail.none')}</Fact>
             </dl>
           </section>
+
+          {can('billing:read') ? <TenantBilling tenantId={data.id} /> : null}
 
           {isSuspended ? (
             <section aria-labelledby="tenant-change-title" className="rounded-2xl border border-[var(--color-danger-text)]/30 bg-[var(--color-surface-card)] p-5">

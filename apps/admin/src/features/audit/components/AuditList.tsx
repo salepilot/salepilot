@@ -31,6 +31,10 @@ const ACTION_KEYS: Record<AuditAction, TranslationKey> = {
   'banner.create': 'audit.actions.bannerCreate',
   'banner.update': 'audit.actions.bannerUpdate',
   'banner.deactivate': 'audit.actions.bannerDeactivate',
+  'billing.trial_extend': 'audit.actions.billingTrialExtend',
+  'billing.plan_set': 'audit.actions.billingPlanSet',
+  'billing.quota_grant': 'audit.actions.billingQuotaGrant',
+  'billing.quota_revoke': 'audit.actions.billingQuotaRevoke',
 };
 
 /** Texto de una acción registrada; una que la interfaz no conoce se muestra tal cual en vez de inventar un nombre. */

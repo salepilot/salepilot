@@ -1,6 +1,9 @@
 import { http, HttpResponse } from 'msw';
 import { canAssignTenantRole, CP_PERMISSIONS, CP_ROLES, cpPermissionSchema, cpRoleSchema, NON_GRANTABLE_PERMISSIONS, IMPERSONATION_LIMITS } from '@salepilot/auth-rbac';
 import {
+  billingOf,
+  planLimits,
+  saveBilling,
   allBanners,
   lifecycleOf,
   allPromotions,
@@ -61,6 +64,7 @@ const DEFAULT_PAGE_SIZE = 25;
 const MAX_PAGE_SIZE = 100;
 const AUDIT_LIMIT = 25;
 const MAX_OVERRIDES = 200;
+const BILLING_MAX_EXTENSIONS = 3;
 const NOTE_MIN = 3;
 const NOTE_MAX = 300;
 const TENANT_ROLES = ['owner', 'admin', 'agent', 'viewer'] as const;
@@ -630,6 +634,115 @@ export const adminHandlers = [
     return HttpResponse.json({
       banners: allBanners().filter((banner) => lifecycleOf(banner, now) === 'running').map(({ id, placement, message, linkLabel, linkUrl, tone }) => ({ id, placement, message, linkLabel, linkUrl, tone })),
       promotions: [],
+    });
+  }),
+
+  /* ───────────── Facturación por negocio ───────────── */
+  http.get(`${BASE}/tenants/:tenantId/billing`, async ({ request, params }) => {
+    const guarded = await guard(request, 'billing:read');
+    if (!isGuarded(guarded)) return guarded;
+    const tenantId = String(params['tenantId']);
+    if (!allTenants().some((tenant) => tenant.id === tenantId)) return notFoundFail();
+    const visible = visibleTenantIds();
+    if (visible !== null && !visible.includes(tenantId)) return forbiddenFail();
+    return HttpResponse.json(billingOf(tenantId));
+  }),
+
+  http.post(`${BASE}/tenants/:tenantId/billing/trial-extension`, async ({ request, params }) => {
+    const guarded = await guard(request, 'billing:write');
+    if (!isGuarded(guarded)) return guarded;
+    const key = readKey(request);
+    if (key instanceof Response) return key;
+    const body = await jsonBody(request);
+    const reason = cleanReason(body['reason']);
+    if (reason instanceof Response) return reason;
+    const days = Number(body['days']);
+    if (!Number.isInteger(days) || days < 1 || days > 14) return validationFail([{ field: 'days', error: 'Son de 1 a 14 días.' }]);
+    const tenantId = String(params['tenantId']);
+    if (!allTenants().some((tenant) => tenant.id === tenantId)) return notFoundFail();
+    const current = billingOf(tenantId);
+    return idempotent(guarded.account, 'trial', key, JSON.stringify([tenantId, days, reason]), () => {
+      if (current.subscription.status !== 'trialing' && current.subscription.status !== 'trial_expired') return fail(409, 'trial_not_extendable', 'El negocio ya paga o canceló: no tiene una prueba que extender.');
+      if (current.subscription.trialExtensions >= BILLING_MAX_EXTENSIONS) return fail(409, 'trial_not_extendable', 'Este negocio ya tuvo 3 extensiones de prueba.');
+      const base = Math.max(Date.now(), Date.parse(current.subscription.trialEndsAt ?? new Date().toISOString()));
+      const next = saveBilling({ ...current, subscription: { ...current.subscription, status: 'trialing', trialEndsAt: new Date(base + days * 86_400_000).toISOString(), trialExtensions: current.subscription.trialExtensions + 1 } });
+      pushAudit({ actor: { accountId: guarded.account.id, role: guarded.account.role }, action: 'billing.trial_extend', summary: `Prueba extendida ${days} día(s).`, resource: { type: 'billing', id: tenantId, tenantId }, reason });
+      return { status: 200, body: next };
+    });
+  }),
+
+  http.put(`${BASE}/tenants/:tenantId/billing/plan`, async ({ request, params }) => {
+    const guarded = await guard(request, 'billing:write');
+    if (!isGuarded(guarded)) return guarded;
+    const key = readKey(request);
+    if (key instanceof Response) return key;
+    const body = await jsonBody(request);
+    const reason = cleanReason(body['reason']);
+    if (reason instanceof Response) return reason;
+    const plan = body['plan'] === 'business' ? 'business' : body['plan'] === 'pro' ? 'pro' : null;
+    const periodDays = Number(body['periodDays']);
+    if (plan === null || !Number.isInteger(periodDays) || periodDays < 1 || periodDays > 365) return validationFail([{ field: plan === null ? 'plan' : 'periodDays', error: 'Dato no válido.' }]);
+    const tenantId = String(params['tenantId']);
+    if (!allTenants().some((tenant) => tenant.id === tenantId)) return notFoundFail();
+    const current = billingOf(tenantId);
+    return idempotent(guarded.account, 'plan', key, JSON.stringify([tenantId, plan, periodDays, reason]), () => {
+      if (current.subscription.status === 'active' && !current.subscription.manual && current.subscription.billingInterval !== null) return fail(409, 'subscription_managed_by_gateway', 'Este negocio paga con la pasarela: cambia su plan desde ahí, no a mano.');
+      const now = Date.now();
+      const next = saveBilling({
+        ...current,
+        subscription: { ...current.subscription, plan, status: 'active', billingInterval: 'month', trialEndsAt: null, currentPeriodEnd: new Date(now + periodDays * 86_400_000).toISOString(), subscribedAt: new Date(now).toISOString(), manual: true },
+        limits: planLimits(plan),
+      });
+      pushAudit({ actor: { accountId: guarded.account.id, role: guarded.account.role }, action: 'billing.plan_set', summary: `Plan ${plan} asignado a mano por ${periodDays} día(s) (sin cobro).`, resource: { type: 'billing', id: tenantId, tenantId }, reason });
+      return { status: 200, body: next };
+    });
+  }),
+
+  http.post(`${BASE}/tenants/:tenantId/billing/grants`, async ({ request, params }) => {
+    const guarded = await guard(request, 'billing:write');
+    if (!isGuarded(guarded)) return guarded;
+    const key = readKey(request);
+    if (key instanceof Response) return key;
+    const body = await jsonBody(request);
+    const reason = cleanReason(body['reason']);
+    if (reason instanceof Response) return reason;
+    const limitKey = typeof body['limitKey'] === 'string' && body['limitKey'] in planLimits('free') ? body['limitKey'] : null;
+    const extra = Number(body['extra']);
+    const expiresAt = typeof body['expiresAt'] === 'string' ? new Date(body['expiresAt']) : null;
+    const problems: FieldProblem[] = [];
+    if (limitKey === null) problems.push({ field: 'limitKey', error: 'Límite desconocido.' });
+    if (!Number.isInteger(extra) || extra < 1) problems.push({ field: 'extra', error: 'El cupo extra es un entero desde 1.' });
+    if (!expiresAt || Number.isNaN(expiresAt.getTime()) || expiresAt.getTime() <= Date.now() || expiresAt.getTime() > Date.now() + 366 * 86_400_000) problems.push({ field: 'expiresAt', error: 'La fecha debe ser futura y dentro de 366 días.' });
+    if (problems.length > 0 || limitKey === null || !expiresAt) return validationFail(problems);
+    const tenantId = String(params['tenantId']);
+    if (!allTenants().some((tenant) => tenant.id === tenantId)) return notFoundFail();
+    const current = billingOf(tenantId);
+    const known = (value: string): value is keyof typeof current.limits => value in current.limits;
+    return idempotent(guarded.account, 'grant', key, JSON.stringify([tenantId, limitKey, extra, expiresAt.toISOString(), reason]), () => {
+      if (!known(limitKey)) return notFoundFail();
+      const grant = { id: `qg_${Math.random().toString(36).slice(2, 8)}`, limitKey, extra, expiresAt: expiresAt.toISOString(), reason, grantedByRole: guarded.account.role, createdAt: new Date().toISOString(), active: true };
+      const next = saveBilling({ ...current, limits: { ...current.limits, [limitKey]: current.limits[limitKey] + extra }, grants: [grant, ...current.grants] });
+      pushAudit({ actor: { accountId: guarded.account.id, role: guarded.account.role }, action: 'billing.quota_grant', summary: `Cupo extra: +${extra} en ${limitKey}.`, resource: { type: 'billing', id: grant.id, tenantId }, reason });
+      return { status: 201, body: next };
+    });
+  }),
+
+  http.post(`${BASE}/tenants/:tenantId/billing/grants/:grantId/revoke`, async ({ request, params }) => {
+    const guarded = await guard(request, 'billing:write');
+    if (!isGuarded(guarded)) return guarded;
+    const key = readKey(request);
+    if (key instanceof Response) return key;
+    const reason = cleanReason((await jsonBody(request))['reason']);
+    if (reason instanceof Response) return reason;
+    const tenantId = String(params['tenantId']);
+    if (!allTenants().some((tenant) => tenant.id === tenantId)) return notFoundFail();
+    const current = billingOf(tenantId);
+    const grant = current.grants.find((item) => item.id === String(params['grantId']));
+    return idempotent(guarded.account, 'revoke', key, JSON.stringify([tenantId, params['grantId'], reason]), () => {
+      if (!grant || !grant.active) return fail(409, 'grant_not_active', 'Ese cupo extra ya estaba retirado o vencido.');
+      const next = saveBilling({ ...current, limits: { ...current.limits, [grant.limitKey]: current.limits[grant.limitKey] - grant.extra }, grants: current.grants.map((item) => (item.id === grant.id ? { ...item, active: false } : item)) });
+      pushAudit({ actor: { accountId: guarded.account.id, role: guarded.account.role }, action: 'billing.quota_revoke', summary: 'Cupo extra retirado.', resource: { type: 'billing', id: grant.id, tenantId }, reason });
+      return { status: 200, body: next };
     });
   }),
 
