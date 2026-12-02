@@ -11,6 +11,7 @@ import { StoreFooter } from '@/shared/ui/commerce/organisms/StoreFooter';
 import { StoreAnnouncementBar } from '@/shared/ui/commerce/molecules/StoreAnnouncementBar';
 import { StoreHeader } from '@/shared/ui/commerce/organisms/StoreHeader';
 import { CookieConsentManager } from '@/shared/consent/CookieConsentManager';
+import { useConsent } from '@/shared/consent';
 import { Link, matchPath, useLocation, useMatch, useNavigate, Outlet } from 'react-router-dom';
 import { StoreCheckoutHeader } from './StoreCheckoutHeader';
 import { APP_CONTAINER_CLASSES } from '@/shared/ui/responsive.constants';
@@ -26,6 +27,7 @@ interface StorefrontRootProps {
 
 export const StorefrontRoot: React.FC<StorefrontRootProps> = ({ children, assistantSlot }) => {
   const { t } = useTranslation();
+  const { openPreferences } = useConsent();
   const { data: config, error: configError } = useStoreConfig();
   const { data: categories = [] } = useCategories();
   const { cart } = useCart();
@@ -110,7 +112,7 @@ export const StorefrontRoot: React.FC<StorefrontRootProps> = ({ children, assist
         {!isCheckout && assistantSlot}
         
         {/* Footer */}
-        <StoreFooter />
+        <StoreFooter onManageCookies={openPreferences} />
 
         {/* Cookies (T6): no en la vista previa del editor, que ni navega ni mide. */}
         {!isPreview && (

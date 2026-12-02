@@ -1,6 +1,6 @@
 import React from 'react';
 import { Badge, Icon, type IconName } from '@/shared/ui';
-import { useTranslation } from '@/shared/i18n';
+import { translateKey } from '@/shared/i18n';
 import { BOOKING_STATUS_LABEL } from '@/shared/commerce/bookingLabels';
 import type { BookingStatus } from '../api/bookings.constants';
 
@@ -18,12 +18,11 @@ const STATUS_CONFIG: Record<BookingStatus, { icon: IconName; variant: Variant }>
 
 /** El estado se comunica con texto e icono, no solo con color. */
 export const BookingStatusBadge: React.FC<{ status: BookingStatus }> = ({ status }) => {
-  const { t } = useTranslation();
   const config = STATUS_CONFIG[status];
   return (
     <Badge variant={config.variant} className="inline-flex items-center gap-1 font-medium">
       <Icon name={config.icon} size={12} />
-      <span>{t(BOOKING_STATUS_LABEL[status])}</span>
+      <span>{translateKey(BOOKING_STATUS_LABEL[status])}</span>
     </Badge>
   );
 };

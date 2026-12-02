@@ -1,6 +1,6 @@
 import React, { useId } from 'react';
 import { useTranslation } from '@/shared/i18n';
-import { storePath } from '@/shared/navigation';
+import { storePath } from '@/shared/navigation/storePaths';
 import { Icon } from '@/shared/ui/atoms/Icon';
 import { LinkButton } from '@/shared/ui/atoms/LinkButton';
 import { ACCENT_RULE_CLASS } from '@/shared/ui/commerce/atoms/appearanceImage.constants';

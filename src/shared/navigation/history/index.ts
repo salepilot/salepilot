@@ -1,3 +1,1 @@
-export * from './historyStack';
-export * from './NavigationHistory';
-export * from './useHistoryScrollRestoration';
+export * from '@salepilot/ui/navigation/history/index';

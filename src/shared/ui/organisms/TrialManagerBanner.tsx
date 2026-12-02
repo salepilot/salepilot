@@ -1,5 +1,5 @@
 import React from 'react';
-import { BANNER_IDS, useDismissedBanner } from '@/shared/hooks';
+import { BANNER_IDS, useDismissedBanner } from '@/shared/hooks/useDismissedBanner';
 import { AlertTriangle, ArrowRight, CreditCard, RefreshCw, Sparkles } from 'lucide-react';
 import { useTrial, useCan, PLANS_PATH, PLAN_EVENTS } from '@/shared/entitlements';
 import { analytics } from '@/shared/analytics';

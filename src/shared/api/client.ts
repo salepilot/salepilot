@@ -1,3 +1,4 @@
+import { setUiErrorReader } from '@salepilot/ui/errors/errorReader';
 /* eslint-disable i18next/no-literal-string, @typescript-eslint/no-explicit-any */
 import createClient, { type Middleware } from 'openapi-fetch';
 import { z } from 'zod';
@@ -57,6 +58,12 @@ export class ApiError extends Error {
     }
   }
 }
+
+// Los componentes compartidos (`packages/ui`) leen el estado y el id de solicitud de un error de la API con este lector.
+setUiErrorReader({
+  status: (error) => (error instanceof ApiError ? error.status : undefined),
+  requestId: (error) => (error instanceof ApiError ? error.requestId : undefined),
+});
 
 const getApiOrigin = (): string => {
   if (typeof window !== 'undefined' && window.location?.origin && !window.location.origin.includes('null')) {

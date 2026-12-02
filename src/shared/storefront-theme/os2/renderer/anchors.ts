@@ -1,2 +1,1 @@
-/** Ancla del bloque de contacto: el botón «Contactar» de la portada baja hasta aquí. */
-export const STORE_CONTACT_ANCHOR = 'store-contact';
+export * from '@salepilot/ui/storefront-theme/os2/renderer/anchors';

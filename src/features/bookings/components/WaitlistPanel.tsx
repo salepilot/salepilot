@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ApiError } from '@/shared/api';
 import { AlertBanner, Badge, Button, Card, Dialog, EmptyState, ErrorState, Icon, IconButton, Select, Skeleton } from '@/shared/ui';
-import { useTranslation } from '@/shared/i18n';
+import { useTranslation, translateKey } from '@/shared/i18n';
 import { formatTime, formatWhen } from '@/shared/commerce/bookingTime';
 import { WAITLIST_STATUS_LABEL } from '@/shared/commerce/bookingLabels';
 import { panelPath } from '@/shared/navigation';
@@ -81,7 +81,7 @@ export const WaitlistPanel: React.FC<WaitlistPanelProps> = ({ canEdit }) => {
           value={status ?? ''}
           onChange={(event) => setStatus(event.target.value)}
           aria-label={t('bookingsWaitlist.statusFilter')}
-          options={[{ label: t('bookingsWaitlist.allStatuses'), value: '' }, ...STATUSES.map((value) => ({ label: t(WAITLIST_STATUS_LABEL[value]), value }))]}
+          options={[{ label: t('bookingsWaitlist.allStatuses'), value: '' }, ...STATUSES.map((value) => ({ label: translateKey(WAITLIST_STATUS_LABEL[value]), value }))]}
         />
       </div>
 
@@ -115,7 +115,7 @@ export const WaitlistPanel: React.FC<WaitlistPanelProps> = ({ canEdit }) => {
                       {entry.contactName}
                     </h3>
                     <Badge variant={BADGE_VARIANT[entry.status]} className="shrink-0 font-medium">
-                      {t(WAITLIST_STATUS_LABEL[entry.status])}
+                      {translateKey(WAITLIST_STATUS_LABEL[entry.status])}
                     </Badge>
                   </div>
                   <p className="text-xs text-[var(--color-text-muted)]">{entry.serviceName}</p>

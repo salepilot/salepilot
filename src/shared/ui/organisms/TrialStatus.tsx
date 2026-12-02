@@ -8,7 +8,7 @@ import type { TranslationKey } from '@/shared/i18n/types';
 import { useTrial, useCan, PLANS_PATH, PLAN_EVENTS } from '@/shared/entitlements';
 import { analytics } from '@/shared/analytics';
 import { useTranslation, formatDate } from '@/shared/i18n';
-import { usePersistentSelection } from '@/shared/hooks';
+import { usePersistentSelection } from '@/shared/hooks/usePersistentSelection';
 import { BANNER_ACTION } from './trialBanner.styles';
 
 interface TrialStatusProps {

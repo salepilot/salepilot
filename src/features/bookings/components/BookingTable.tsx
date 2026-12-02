@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Icon, IconButton, MoneyText, SortableTableHead, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui';
 import { useTableSort } from '@/shared/hooks';
-import { useTranslation } from '@/shared/i18n';
+import { useTranslation, translateKey } from '@/shared/i18n';
 import { formatWhen } from '@/shared/commerce/bookingTime';
 import { BOOKING_PAYMENT_LABEL, BOOKING_STATUS_LABEL } from '@/shared/commerce/bookingLabels';
 import { panelPath } from '@/shared/navigation';
@@ -45,7 +45,7 @@ export const BookingTable: React.FC<BookingTableProps> = ({ bookings, serverSort
     [SORT_KEYS.customer]: (booking) => booking.contactName,
     [SORT_KEYS.service]: (booking) => booking.serviceName,
     ...(serverSort ? {} : { [SORT_KEYS.when]: (booking: Booking) => booking.startsAt }),
-    [SORT_KEYS.status]: (booking) => t(BOOKING_STATUS_LABEL[booking.status]),
+    [SORT_KEYS.status]: (booking) => translateKey(BOOKING_STATUS_LABEL[booking.status]),
   });
 
   return (
@@ -103,7 +103,7 @@ export const BookingTable: React.FC<BookingTableProps> = ({ bookings, serverSort
             <TableCell className={`${COMPACT_COL} text-right`}>
               <MoneyText amount={booking.totalCop} size="sm" className="font-bold" />
               {booking.paymentStatus !== 'not_required' && (
-                <span className="block text-xs text-[var(--color-text-muted)]">{t(BOOKING_PAYMENT_LABEL[booking.paymentStatus])}</span>
+                <span className="block text-xs text-[var(--color-text-muted)]">{translateKey(BOOKING_PAYMENT_LABEL[booking.paymentStatus])}</span>
               )}
             </TableCell>
             <TableCell className="text-right">

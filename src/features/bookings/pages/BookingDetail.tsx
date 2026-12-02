@@ -4,7 +4,7 @@ import { ApiError } from '@/shared/api';
 import { useRBAC } from '@/shared/entitlements';
 import { Badge, DetailHeader, Button, Card, ErrorState, Icon, LinkButton, MoneyText, Skeleton } from '@/shared/ui';
 import { MaskedValue } from '@/shared/ui/molecules';
-import { useTranslation } from '@/shared/i18n';
+import { useTranslation, translateKey } from '@/shared/i18n';
 import { formatDate } from '@/shared/i18n/formatters';
 import { formatWhen } from '@/shared/commerce/bookingTime';
 import { BOOKING_PAYMENT_LABEL, BOOKING_PAYMENT_MODE_LABEL, BOOKING_SOURCE_LABEL } from '@/shared/commerce/bookingLabels';
@@ -105,7 +105,7 @@ export const BookingDetail: React.FC = () => {
             <BookingStatusBadge status={booking.status} />
             {booking.paymentStatus === 'pending' || booking.paymentStatus === 'deposit_pending' ? (
               <Badge variant="warning" className="font-medium">
-                {t(BOOKING_PAYMENT_LABEL[booking.paymentStatus])}
+                {translateKey(BOOKING_PAYMENT_LABEL[booking.paymentStatus])}
               </Badge>
             ) : null}
           </>
@@ -194,15 +194,15 @@ export const BookingDetail: React.FC = () => {
                   <MoneyText amount={booking.refundedCop} mode="exact" size="md" />
                 </Row>
               )}
-              <Row label={t('bookingsDetail.paymentMode')}>{t(BOOKING_PAYMENT_MODE_LABEL[booking.paymentMode])}</Row>
-              <Row label={t('bookingsDetail.paymentStatus')}>{t(BOOKING_PAYMENT_LABEL[booking.paymentStatus])}</Row>
+              <Row label={t('bookingsDetail.paymentMode')}>{translateKey(BOOKING_PAYMENT_MODE_LABEL[booking.paymentMode])}</Row>
+              <Row label={t('bookingsDetail.paymentStatus')}>{translateKey(BOOKING_PAYMENT_LABEL[booking.paymentStatus])}</Row>
             </dl>
           </Card>
 
           <Card className="space-y-3 p-5">
             <SectionTitle icon="Route">{t('bookingsDetail.originSection')}</SectionTitle>
             <dl className="space-y-3 text-sm">
-              <Row label={t('bookingsDetail.source')}>{t(BOOKING_SOURCE_LABEL[booking.source])}</Row>
+              <Row label={t('bookingsDetail.source')}>{translateKey(BOOKING_SOURCE_LABEL[booking.source])}</Row>
               {booking.seriesId && booking.seriesIndex && booking.seriesTotal && (
                 <Row label={t('bookingsDetail.seriesSection')}>{t('bookingsDetail.seriesPosition', { index: booking.seriesIndex, total: booking.seriesTotal })}</Row>
               )}

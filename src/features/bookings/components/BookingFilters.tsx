@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Button, FilterSheet, FormField, Icon, Input, Select, type FilterSheetChip } from '@/shared/ui';
-import { useTranslation } from '@/shared/i18n';
+import { useTranslation, translateKey } from '@/shared/i18n';
 import { useDebounce, useMediaQuery } from '@/shared/hooks';
 import { BOOKING_STATUS_LABEL } from '@/shared/commerce/bookingLabels';
 import { DESKTOP_FILTERS_MEDIA_QUERY, RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
@@ -91,7 +91,7 @@ export const BookingFilters: React.FC<BookingFiltersProps> = ({ scope, onScopeCh
 
   const statusOptions = [
     { label: t('bookings.filters.allStatuses'), value: '' },
-    ...BOOKING_STATUSES.map((status) => ({ label: t(BOOKING_STATUS_LABEL[status]), value: status })),
+    ...BOOKING_STATUSES.map((status) => ({ label: translateKey(BOOKING_STATUS_LABEL[status]), value: status })),
   ];
   const professionalOptions = [
     { label: t('bookings.filters.allProfessionals'), value: '' },

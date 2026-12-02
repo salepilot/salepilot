@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ApiError } from '@/shared/api';
 import { AlertBanner, Button, Card, Dialog, ErrorState, Icon, Skeleton } from '@/shared/ui';
 import { MoneyText } from '@/shared/ui/molecules/MoneyText';
-import { useTranslation } from '@/shared/i18n';
+import { useTranslation, translateKey } from '@/shared/i18n';
 import type { TranslationKey } from '@/shared/i18n/types';
 import { addDaysToKey, formatWhen, todayKey } from '@/shared/commerce/bookingTime';
 import { BOOKING_PAYMENT_MODE_LABEL } from '@/shared/commerce/bookingLabels';
@@ -249,7 +249,7 @@ export const BookingPage: React.FC = () => {
           <DetailRow label={t('storefront.bookingPage.total')}>
             <MoneyText amount={booking.totalCop} mode="exact" size="md" />
           </DetailRow>
-          <DetailRow label={t('storefront.bookingPage.paymentMode')}>{t(BOOKING_PAYMENT_MODE_LABEL[booking.paymentMode])}</DetailRow>
+          <DetailRow label={t('storefront.bookingPage.paymentMode')}>{translateKey(BOOKING_PAYMENT_MODE_LABEL[booking.paymentMode])}</DetailRow>
           {booking.depositCop > 0 && (
             <DetailRow label={t('storefront.bookingPage.paidOnline')}>
               <MoneyText amount={booking.depositCop} mode="exact" size="md" />

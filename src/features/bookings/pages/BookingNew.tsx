@@ -6,7 +6,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { useNavigate } from 'react-router-dom';
 import { ApiError } from '@/shared/api';
 import { AlertBanner, Button, DetailHeader, Card, EmptyState, ErrorState, FormField, Icon, Input, MoneyText, SegmentedControl, Select, Skeleton, Textarea, type SegmentedOption } from '@/shared/ui';
-import { useTranslation } from '@/shared/i18n';
+import { useTranslation, translateKey } from '@/shared/i18n';
 import { addDaysToKey, formatWhen, todayKey } from '@/shared/commerce/bookingTime';
 import { BOOKING_EMAIL, BOOKING_NOTES_MAX, isValidBookingPhone, normalizePhone } from '@/shared/commerce/bookingCustomer';
 import { BOOKING_PAYMENT_MODE_LABEL } from '@/shared/commerce/bookingLabels';
@@ -244,7 +244,7 @@ export const BookingNew: React.FC = () => {
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-[var(--color-text-muted)]">{t('bookingsNew.paymentMode')}</span>
-              <span className="font-medium text-[var(--color-text)]">{t(BOOKING_PAYMENT_MODE_LABEL[service.paymentMode])}</span>
+              <span className="font-medium text-[var(--color-text)]">{translateKey(BOOKING_PAYMENT_MODE_LABEL[service.paymentMode])}</span>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
               <span className="font-medium text-[var(--color-text)]">{t('bookingsNew.estimatedTotal')}</span>

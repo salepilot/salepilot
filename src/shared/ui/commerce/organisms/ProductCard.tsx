@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { storePath } from '@/shared/navigation';
+import { storePath } from '@/shared/navigation/storePaths';
 import { Link, useNavigate } from 'react-router-dom';
 import { ProductSummary } from '../../../commerce/types';
 import { Price } from '../atoms/Price';

@@ -22,7 +22,7 @@ const uiFiles = (): Array<{ rel: string; abs: string }> => {
   const own = listFiles(join(SRC, 'shared', 'ui')).filter((abs) => !isShim(abs)).map((abs) => ({ rel: toPosix(relative(join(SRC, 'shared', 'ui'), abs)), abs }));
   const shared = listFiles(PKG)
     .map((abs) => ({ rel: toPosix(relative(PKG, abs)), abs }))
-    .filter(({ rel }) => !/^(i18n|icons)\//.test(rel) && !/(^|\/)index\.ts$/.test(rel));
+    .filter(({ rel }) => /^(atoms|molecules|organisms|templates|commerce)\//.test(rel) && !/(^|\/)index\.ts$/.test(rel));
   const seen = new Set(own.map(({ rel }) => rel));
   return [...own, ...shared.filter(({ rel }) => !seen.has(rel))];
 };

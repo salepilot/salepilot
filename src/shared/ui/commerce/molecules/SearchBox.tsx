@@ -3,7 +3,7 @@ import { Icon } from '../../atoms/Icon';
 import React, { useState, useEffect, useRef } from 'react';
 import { useSearchSuggestions } from '../../../commerce/hooks';
 import { Input } from '../../atoms/Input';
-import { useDebounce } from '@/shared/hooks';
+import { useDebounce } from '@/shared/hooks/useDebounce';
 
 interface SearchBoxProps {
   onSearch: (query: string) => void;

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Icon, TextLink } from '@/shared/ui';
-import { formatDateTime, useTranslation } from '@/shared/i18n';
+import { formatDateTime, useTranslation, translateKey } from '@/shared/i18n';
 import { LOCALE } from '@/shared/i18n/format.constants';
 import { formatTime, formatWhen } from '@/shared/commerce/bookingTime';
 import { BOOKING_STATUS_LABEL } from '@/shared/commerce/bookingLabels';
@@ -30,8 +30,8 @@ export const BookingEventNotice: React.FC<NoticeProps> = ({ message }) => {
   const event = message.bookingEvent;
   if (!event) return null;
 
-  const status = t(BOOKING_STATUS_LABEL[event.status]).toLocaleLowerCase(LOCALE);
-  const previous = event.previousStatus ? t(BOOKING_STATUS_LABEL[event.previousStatus]).toLocaleLowerCase(LOCALE) : null;
+  const status = translateKey(BOOKING_STATUS_LABEL[event.status]).toLocaleLowerCase(LOCALE);
+  const previous = event.previousStatus ? translateKey(BOOKING_STATUS_LABEL[event.previousStatus]).toLocaleLowerCase(LOCALE) : null;
   const when = formatWhen(event.startsAt);
 
   const text =

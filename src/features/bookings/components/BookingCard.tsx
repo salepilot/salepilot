@@ -1,6 +1,6 @@
 import React from 'react';
 import { Card, Icon, IconButton, MoneyText } from '@/shared/ui';
-import { useTranslation } from '@/shared/i18n';
+import { useTranslation, translateKey } from '@/shared/i18n';
 import { formatWhen } from '@/shared/commerce/bookingTime';
 import { BOOKING_PAYMENT_LABEL } from '@/shared/commerce/bookingLabels';
 import type { Booking } from '../api/bookings.constants';
@@ -48,7 +48,7 @@ export const BookingCard: React.FC<BookingCardProps> = ({ booking, onSelect }) =
           <span className="block text-xs text-[var(--color-text-subtle)]">{t('bookings.columns.total')}</span>
           <MoneyText amount={booking.totalCop} size="md" className="font-bold" />
           {booking.paymentStatus !== 'not_required' && (
-            <span className="block text-xs text-[var(--color-text-muted)]">{t(BOOKING_PAYMENT_LABEL[booking.paymentStatus])}</span>
+            <span className="block text-xs text-[var(--color-text-muted)]">{translateKey(BOOKING_PAYMENT_LABEL[booking.paymentStatus])}</span>
           )}
         </div>
         <IconButton variant="outline" onClick={() => onSelect(booking)} aria-label={label} title={label}>

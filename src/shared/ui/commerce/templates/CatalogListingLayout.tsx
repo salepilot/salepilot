@@ -8,7 +8,7 @@ import { ProductGrid } from '../organisms/ProductGrid';
 import { ResultStates } from '../organisms/ResultStates';
 import { SortSelect } from '../organisms/SortSelect';
 import { useTranslation } from '@/shared/i18n';
-import { useGridDensity } from '@/shared/hooks';
+import { useGridDensity } from '@/shared/hooks/useGridDensity';
 import { ViewModeToggle } from '../../molecules/ViewModeToggle';
 import type { ProductSummary } from '../../../commerce/types';
 

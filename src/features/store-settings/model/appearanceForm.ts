@@ -1,3 +1,4 @@
+import { translateKey } from '@/shared/i18n';
 import * as z from 'zod';
 import type { components } from '@/shared/api';
 import type { TranslationKey } from '@/shared/i18n/types';
@@ -175,7 +176,7 @@ export const createAppearanceFormSchema = (t: Translate) => {
         const path = issue.path
           .split('.')
           .map((segment) => (/^\d+$/.test(segment) ? Number(segment) : segment));
-        ctx.addIssue({ code: 'custom', path: [...DOCUMENT_ZOD_PATH, ...path], message: t(issueMessageKey(issue.code)) });
+        ctx.addIssue({ code: 'custom', path: [...DOCUMENT_ZOD_PATH, ...path], message: translateKey(issueMessageKey(issue.code)) });
       }
     });
 };

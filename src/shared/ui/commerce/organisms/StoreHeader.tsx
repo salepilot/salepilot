@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { StoreAppearanceImage } from '@/shared/storefront-theme';
+import type { StoreAppearanceImage } from '@/shared/storefront-theme/appearance.constants';
 import { Icon } from '../../atoms/Icon';
 import { IconButton } from '../../molecules/IconButton';
 import { Sheet } from '../../organisms/Sheet';

@@ -4,7 +4,7 @@ import { Check, CreditCard } from 'lucide-react';
 import { Button, Badge, Skeleton } from '../atoms';
 import { Dialog } from './Dialog';
 import { usePlanCatalog, PLAN_ID_PREFIX, REQUIRED_PLAN, type PaidPlanKey } from '@/shared/entitlements';
-import { useTranslation, formatCurrencyCOP } from '@/shared/i18n';
+import { useTranslation, formatCurrencyCOP, translateKey } from '@/shared/i18n';
 import { PaymentCheckoutModal } from './PaymentCheckoutModal';
 import { PLAN_LIMIT_KEYS, PLAN_FEATURE_KEYS } from './planLabels.constants';
 
@@ -73,14 +73,14 @@ export const PlanGateModal: React.FC<PlanGateModalProps> = ({ isOpen, onClose, r
                   <li key={key.metric} className="flex items-center gap-2">
                     <Check size={14} aria-hidden="true" className="text-[var(--color-success-text)] shrink-0" />
                     <span>
-                      {t(key.label)}: {target.limits[key.metric]}
+                      {translateKey(key.label)}: {target.limits[key.metric]}
                     </span>
                   </li>
                 ))}
                 {PLAN_FEATURE_KEYS.filter((key) => target.features[key.feature]).map((key) => (
                   <li key={key.feature} className="flex items-center gap-2">
                     <Check size={14} aria-hidden="true" className="text-[var(--color-success-text)] shrink-0" />
-                    <span>{t(key.label)}</span>
+                    <span>{translateKey(key.label)}</span>
                   </li>
                 ))}
               </ul>

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Button, Card, ErrorState, Icon, IconButton, Skeleton } from '@/shared/ui';
 import { useMediaQuery } from '@/shared/hooks';
 import { WIDE_DESKTOP_MEDIA_QUERY } from '@/shared/ui/responsive.constants';
-import { useTranslation } from '@/shared/i18n';
+import { useTranslation, translateKey } from '@/shared/i18n';
 import { addDaysToKey, dateKeyOf, formatDayLong, formatDayNumber, formatHour, formatMonthDay, formatTime, formatWeekday, minutesOfDay, todayKey, weekKeys } from '@/shared/commerce/bookingTime';
 import { BOOKING_STATUS_LABEL } from '@/shared/commerce/bookingLabels';
 import { panelPath } from '@/shared/navigation';
@@ -46,13 +46,13 @@ const CalendarBookingLink: React.FC<{ booking: Booking }> = ({ booking }) => {
               service: booking.serviceName,
               customer: booking.contactName,
               professional: booking.professionalName,
-              status: t(BOOKING_STATUS_LABEL[booking.status]),
+              status: translateKey(BOOKING_STATUS_LABEL[booking.status]),
             })
           : t('bookingsCalendar.item', {
               time,
               service: booking.serviceName,
               customer: booking.contactName,
-              status: t(BOOKING_STATUS_LABEL[booking.status]),
+              status: translateKey(BOOKING_STATUS_LABEL[booking.status]),
             })
       }
       className={`flex min-h-11 flex-col items-start gap-2 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 text-left transition-colors hover:border-[var(--color-primary)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${

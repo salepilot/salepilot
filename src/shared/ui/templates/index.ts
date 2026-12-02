@@ -1,3 +1,1 @@
-export * from './PageShell';
-export * from './EditorShell';
-export * from './EditorTaskPanel';
+export * from '@salepilot/ui/templates/index';
