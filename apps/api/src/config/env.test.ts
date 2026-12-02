@@ -35,6 +35,14 @@ describe('loadConfig', () => {
     expect(captureConfigError({ ...VALID, LLM_TIMEOUT_MS: '10' }).invalidKeys).toEqual(['LLM_TIMEOUT_MS']);
   });
 
+  it('la cuenta de Wompi de la plataforma va completa o no va, y la llave pública fija el modo', () => {
+    const platform = { WOMPI_PLATFORM_PUBLIC_KEY: 'pub_test_abc123', WOMPI_PLATFORM_INTEGRITY_SECRET: 'integridad-secreta', WOMPI_PLATFORM_EVENTS_SECRET: 'eventos-secreto' };
+    expect(loadConfig(VALID).WOMPI_PLATFORM_PUBLIC_KEY).toBeUndefined();
+    expect(loadConfig({ ...VALID, ...platform }).WOMPI_PLATFORM_PUBLIC_KEY).toBe('pub_test_abc123');
+    expect(captureConfigError({ ...VALID, WOMPI_PLATFORM_PUBLIC_KEY: 'pub_test_abc123' }).invalidKeys).toEqual(['WOMPI_PLATFORM_INTEGRITY_SECRET', 'WOMPI_PLATFORM_EVENTS_SECRET']);
+    expect(captureConfigError({ ...VALID, ...platform, WOMPI_PLATFORM_PUBLIC_KEY: 'no_es_una_llave' }).invalidKeys).toEqual(['WOMPI_PLATFORM_PUBLIC_KEY']);
+  });
+
   it('falla rápido y nombra cada variable que falta', () => {
     const error = captureConfigError({});
     expect(error.invalidKeys).toEqual(expect.arrayContaining(['MONGODB_URI', 'MONGODB_DB_NAME']));

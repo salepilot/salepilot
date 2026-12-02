@@ -511,9 +511,9 @@ export const composeApp = async (
     ...plansDeps,
     charges: createMongoChargeStore(mongo.db),
     gateway: createWompiBilling({
-      publicKey: config.WOMPI_BILLING_PUBLIC_KEY,
-      integritySecret: config.WOMPI_BILLING_INTEGRITY_SECRET,
-      eventsSecret: config.WOMPI_BILLING_EVENTS_SECRET,
+      publicKey: config.WOMPI_PLATFORM_PUBLIC_KEY,
+      integritySecret: config.WOMPI_PLATFORM_INTEGRITY_SECRET,
+      eventsSecret: config.WOMPI_PLATFORM_EVENTS_SECRET,
       sandboxApiUrl: config.WOMPI_SANDBOX_API_URL,
       liveApiUrl: config.WOMPI_LIVE_API_URL,
       checkoutBaseUrl: config.WOMPI_CHECKOUT_URL,

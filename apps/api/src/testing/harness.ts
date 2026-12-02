@@ -454,7 +454,7 @@ export const startHarness = async (options: HarnessOptions = {}): Promise<Harnes
     LLM_RETRIES: '0',
     ...(options.wompi === 'real' ? {} : { WOMPI_SANDBOX_API_URL: sim.url, WOMPI_LIVE_API_URL: sim.url }),
     ...(options.billing === true
-      ? { WOMPI_BILLING_PUBLIC_KEY: BILLING_KEYS.publicKey, WOMPI_BILLING_INTEGRITY_SECRET: BILLING_KEYS.integritySecret, WOMPI_BILLING_EVENTS_SECRET: BILLING_KEYS.eventsSecret }
+      ? { WOMPI_PLATFORM_PUBLIC_KEY: BILLING_KEYS.publicKey, WOMPI_PLATFORM_INTEGRITY_SECRET: BILLING_KEYS.integritySecret, WOMPI_PLATFORM_EVENTS_SECRET: BILLING_KEYS.eventsSecret }
       : {}),
     JOBS_SECRET: 'j'.repeat(32),
     UPSTREAM_RETRIES: '0',

@@ -127,9 +127,9 @@ const envSchema = z.object({
   // Suscripciones de SalePilot: la cuenta de Wompi de la PLATAFORMA (no la de cada negocio). Las tres variables van juntas o ninguna;
   // sin ellas contratar, renovar y subir de plan responden 503 y nada se simula. Modo (sandbox o producción) por el prefijo de la
   // llave pública. El secreto de eventos firma el webhook `/webhooks/suscripciones`; el de integridad firma el enlace de cobro.
-  WOMPI_BILLING_PUBLIC_KEY: z.string().regex(/^pub_(test|prod)_\S+$/).optional(),
-  WOMPI_BILLING_INTEGRITY_SECRET: z.string().min(8).optional(),
-  WOMPI_BILLING_EVENTS_SECRET: z.string().min(8).optional(),
+  WOMPI_PLATFORM_PUBLIC_KEY: z.string().regex(/^pub_(test|prod)_\S+$/).optional(),
+  WOMPI_PLATFORM_INTEGRITY_SECRET: z.string().min(8).optional(),
+  WOMPI_PLATFORM_EVENTS_SECRET: z.string().min(8).optional(),
   // Meta (WhatsApp Business, Instagram y Messenger) en una sola app. Sin `META_APP_ID` y `META_APP_SECRET` la conexión de
   // canales responde 502 `provider_error` y el webhook rechaza todo (no hay con qué verificar la firma). El App Secret firma los
   // eventos (X-Hub-Signature-256) y cambia el código de autorización por un token; `META_VERIFY_TOKEN` responde el desafío GET del
@@ -251,6 +251,13 @@ const envSchema = z.object({
     need('R2_ACCOUNT_ID', config.R2_ACCOUNT_ID !== undefined || config.R2_ENDPOINT !== undefined);
     // El bucket es privado: las imágenes públicas salen por el CDN o por un dominio propio.
     need('FILE_PUBLIC_BASE_URL', config.FILE_PUBLIC_BASE_URL !== undefined);
+  }
+  // La cuenta de Wompi de la plataforma va completa o no va: media configuración dejaría cobros que no se pueden firmar o confirmar.
+  const platformKeys = [config.WOMPI_PLATFORM_PUBLIC_KEY, config.WOMPI_PLATFORM_INTEGRITY_SECRET, config.WOMPI_PLATFORM_EVENTS_SECRET];
+  if (platformKeys.some((value) => value !== undefined)) {
+    need('WOMPI_PLATFORM_PUBLIC_KEY', config.WOMPI_PLATFORM_PUBLIC_KEY !== undefined);
+    need('WOMPI_PLATFORM_INTEGRITY_SECRET', config.WOMPI_PLATFORM_INTEGRITY_SECRET !== undefined);
+    need('WOMPI_PLATFORM_EVENTS_SECRET', config.WOMPI_PLATFORM_EVENTS_SECRET !== undefined);
   }
   if (config.ENCRYPTION_MASTER_KEY !== undefined) {
     need('ENCRYPTION_MASTER_KEY', isKeyOf32Bytes(config.ENCRYPTION_MASTER_KEY));

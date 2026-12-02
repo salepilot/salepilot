@@ -86,7 +86,7 @@ Una respuesta `HTTP 200` con `"status":"completed"` es éxito; 401 = secreto equ
 
 - **Meta:** `https://<api>/webhooks/canales/meta`; token de verificación = `META_VERIFY_TOKEN`; el App Secret firma los eventos.
 - **Wompi:** `https://<api>/webhooks/pagos/<tenantId>` por negocio (el panel muestra la dirección); el secreto de eventos lo pega cada negocio.
-- **Wompi, suscripciones (cuenta de la plataforma):** `https://<api>/webhooks/suscripciones` en el panel de Wompi de SalePilot. Variables del API: `WOMPI_BILLING_PUBLIC_KEY`, `WOMPI_BILLING_INTEGRITY_SECRET` y `WOMPI_BILLING_EVENTS_SECRET` (todas o ninguna; llaves `pub_test_…` = sandbox, `pub_prod_…` = producción). Sin ellas, contratar y renovar responden 503. Los dos servicios de cron nuevos (`billing-expire-charges`, `billing-renewal-notices`) llevan `JOBS_SECRET=${{api.JOBS_SECRET}}` y `API_PUBLIC_URL=${{api.API_PUBLIC_URL}}`.
+- **Wompi, suscripciones (cuenta de la plataforma):** `https://<api>/webhooks/suscripciones` en el panel de Wompi de SalePilot. Variables del API: `WOMPI_PLATFORM_PUBLIC_KEY`, `WOMPI_PLATFORM_INTEGRITY_SECRET` y `WOMPI_PLATFORM_EVENTS_SECRET` (todas o ninguna; llaves `pub_test_…` = sandbox, `pub_prod_…` = producción). Sin ellas, contratar y renovar responden 503. Los dos servicios de cron nuevos (`billing-expire-charges`, `billing-renewal-notices`) llevan `JOBS_SECRET=${{api.JOBS_SECRET}}` y `API_PUBLIC_URL=${{api.API_PUBLIC_URL}}`.
 - **Google:** el callback de OAuth es `GOOGLE_REDIRECT_URI`.
 
 ## 5. Validación con proveedores reales
