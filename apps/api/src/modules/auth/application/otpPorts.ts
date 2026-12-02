@@ -5,6 +5,8 @@ export interface MailPort {
   sendOrderReceipt(input: { to: string; subject: string; text: string }): Promise<void>;
   /** Aviso de una tienda a quien compra o reserva. El texto lo compone el servidor sin datos escritos por esa persona. */
   sendStoreNotice(input: { to: string; subject: string; text: string }): Promise<void>;
+  /** Aviso de la plataforma a quien administra un negocio (renovación del plan). El texto lo compone el servidor. */
+  sendPlatformNotice(input: { to: string; subject: string; text: string }): Promise<void>;
   sendLoginCode(input: { to: string; code: string; expiresInMinutes: number }): Promise<void>;
   sendSignupCode(input: { to: string; code: string; expiresInMinutes: number }): Promise<void>;
   sendPasswordReset(input: { to: string; code: string; resetUrl: string; expiresInMinutes: number }): Promise<void>;

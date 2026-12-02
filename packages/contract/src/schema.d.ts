@@ -2414,25 +2414,15 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Crear sesión de pago alojado para contratar o cambiar plan */
+        /**
+         * Crear sesión de pago alojado para contratar o renovar el plan
+         * @description PROPUESTA 0.4.12 (2026-12-02). Cobra UN periodo (mensual o anual) en la pasarela alojada de la plataforma; el front nunca recibe datos de tarjeta. Sirve
+         *     para contratar desde la prueba o el plan gratuito y para renovar (también con el periodo vencido). Quien ya paga otro plan
+         *     usa `change-plan`. El acceso lo activa el webhook de la pasarela, nunca el regreso del navegador. Con la misma
+         *     `Idempotency-Key` y los mismos datos devuelve la sesión ya creada; con otros datos, 409 `idempotency_key_reused`.
+         *     Responde 503 mientras la plataforma no tenga conectada su cuenta de la pasarela.
+         */
         post: operations["createBillingCheckoutSession"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/billing/portal-sessions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Crear sesión para el portal de facturación */
-        post: operations["createBillingPortalSession"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8014,10 +8004,11 @@ export interface components {
             /** @example 91000 */
             amountCop: number;
             /**
+             * @description `open` = esperando el pago; `failed` = rechazado o con error; `refunded` = la pasarela anuló el cobro.
              * @example paid
              * @enum {string}
              */
-            status: "paid" | "open" | "failed";
+            status: "paid" | "open" | "failed" | "refunded";
             /** @description Comprobante descargable emitido por el servidor; null si aún no existe. */
             documentUrl?: string | null;
         };
@@ -13730,30 +13721,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        /** @example https://pasarela.ejemplo.co/checkout/chk_session_12345 */
-                        url: string;
-                    };
-                };
-            };
-        };
-    };
-    createBillingPortalSession: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description URL del portal */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        /** @example https://pasarela.ejemplo.co/portal/usr_session_9988 */
+                        /** @example https://checkout.wompi.co/p/?reference=SP-1a2b3c4d5e6f7a8b */
                         url: string;
                     };
                 };
@@ -13845,10 +13813,23 @@ export interface operations {
                         mode: "immediate" | "period_end";
                         /** @example 2026-11-22T23:59:59Z */
                         effectiveAt: string;
+                        /**
+                         * @description Solo en una subida: pago alojado por la diferencia del periodo en curso. El plan nuevo rige cuando la pasarela
+                         *     confirma el pago (webhook). `null` en una bajada (rige al final del periodo, sin cobro) o si no hay diferencia.
+                         */
+                        checkoutUrl?: string | null;
+                        /**
+                         * @description Diferencia en COP que se cobra por `checkoutUrl`; `null` si no hay cobro.
+                         * @example 142500
+                         */
+                        amountCop?: number | null;
                     };
                 };
             };
-            /** @description El plan de destino no admite el uso actual (código `plan_limit_reached`). */
+            /**
+             * @description El plan de destino no admite el uso actual (`plan_limit_reached`), no hay suscripción de pago que cambiar
+             *     (`no_paid_subscription`) o la clave de idempotencia se usó con otros datos (`idempotency_key_reused`).
+             */
             409: {
                 headers: {
                     [name: string]: unknown;

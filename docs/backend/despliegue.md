@@ -43,13 +43,15 @@ curl -fsS -X POST -H "Authorization: Bearer $JOBS_SECRET" "$API_PUBLIC_URL/inter
 | `bot-recover-unanswered` | Retoma mensajes que el bot no respondió (turno cortado por un reinicio) | cada 5 min |
 | `payments-expire-attempts` | Cierra cobros de Wompi vencidos | cada 15 min |
 | `orders-cancel-unpaid` | Cancela pedidos sin pago vencidos y devuelve su inventario | cada 60 min |
+| `billing-expire-charges` | Cierra los enlaces de cobro de suscripción vencidos | cada 15 min |
+| `billing-renewal-notices` | Avisa por correo la renovación del plan (un correo por vencimiento) | 1 vez al día (13:00 UTC) |
 | `payments-verify-providers` | Revisa las llaves de Wompi de cada negocio | 1 vez al día |
 | `conversations-expire-media` | Borra adjuntos con más de 90 días (decisión 18) | 1 vez al día |
 | `catalog-orphan-images` | Borra imágenes sin referencias | 1 vez al día |
 
 Cada llamada responde `{ name, status, result }`; un 401 es el secreto equivocado y un 404 un nombre que no existe. Los trabajos son idempotentes: repetir uno no duplica nada.
 
-**Cómo se programan en Railway (IaC, recomendado).** Los 7 servicios de cron están declarados en `.railway/railway.ts` (imagen `curlimages/curl`, comando, programación UTC y `restartPolicyType: NEVER`). Las variables no se gestionan desde código (`managed: false`): cada servicio lleva `JOBS_SECRET=${{api.JOBS_SECRET}}` y `API_PUBLIC_URL=${{api.API_PUBLIC_URL}}`, referencias al servicio `api`.
+**Cómo se programan en Railway (IaC, recomendado).** Los 9 servicios de cron están declarados en `.railway/railway.ts` (imagen `curlimages/curl`, comando, programación UTC y `restartPolicyType: NEVER`). Las variables no se gestionan desde código (`managed: false`): cada servicio lleva `JOBS_SECRET=${{api.JOBS_SECRET}}` y `API_PUBLIC_URL=${{api.API_PUBLIC_URL}}`, referencias al servicio `api`.
 
 ```
 npm install --no-save railway        # SDK oficial; no entra al package.json
@@ -84,6 +86,7 @@ Una respuesta `HTTP 200` con `"status":"completed"` es éxito; 401 = secreto equ
 
 - **Meta:** `https://<api>/webhooks/canales/meta`; token de verificación = `META_VERIFY_TOKEN`; el App Secret firma los eventos.
 - **Wompi:** `https://<api>/webhooks/pagos/<tenantId>` por negocio (el panel muestra la dirección); el secreto de eventos lo pega cada negocio.
+- **Wompi, suscripciones (cuenta de la plataforma):** `https://<api>/webhooks/suscripciones` en el panel de Wompi de SalePilot. Variables del API: `WOMPI_BILLING_PUBLIC_KEY`, `WOMPI_BILLING_INTEGRITY_SECRET` y `WOMPI_BILLING_EVENTS_SECRET` (todas o ninguna; llaves `pub_test_…` = sandbox, `pub_prod_…` = producción). Sin ellas, contratar y renovar responden 503. Los dos servicios de cron nuevos (`billing-expire-charges`, `billing-renewal-notices`) llevan `JOBS_SECRET=${{api.JOBS_SECRET}}` y `API_PUBLIC_URL=${{api.API_PUBLIC_URL}}`.
 - **Google:** el callback de OAuth es `GOOGLE_REDIRECT_URI`.
 
 ## 5. Validación con proveedores reales

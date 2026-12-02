@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Button, Dialog, MoneyText, PaymentCheckoutModal, useToast, Icon } from '@/shared/ui';
 import { newIdempotencyKey } from '@/shared/api';
+import { isAllowedCheckoutUrl } from '@/shared/entitlements';
 import { withRequestId } from '@/shared/api/errors';
 import { useTranslation, formatDate } from '@/shared/i18n';
 import type { BillingInterval, PlanViewModel } from '../api/mappers';
@@ -46,7 +47,17 @@ export const ChangePlanButton: React.FC<ChangePlanButtonProps> = ({ target, inte
     changePlan.mutate(
       { planId, idempotencyKey: idempotencyKey.current },
       {
-        onSuccess: ({ mode: appliedMode, effectiveAt }) => {
+        onSuccess: ({ mode: appliedMode, effectiveAt, checkoutUrl }) => {
+          if (checkoutUrl) {
+            // Subida: la diferencia se paga en la pasarela alojada y el plan rige cuando el servidor confirma el pago.
+            if (!isAllowedCheckoutUrl(checkoutUrl)) {
+              showError(t('billing.checkout.domainError'));
+              return;
+            }
+            showSuccess(t('billing.change.redirecting'));
+            window.location.assign(checkoutUrl);
+            return;
+          }
           setIsOpen(false);
           showSuccess(appliedMode === 'immediate' ? t('billing.change.doneNow', { plan: target.name }) : t('billing.change.doneLater', { plan: target.name, date: formatDate(effectiveAt) }));
         },

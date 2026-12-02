@@ -207,6 +207,11 @@ import { billingOverview, extendTrial, grantQuota, revokeQuota, setManualPlan, t
 import { createEntitlementGuards, type EntitlementGuards, type PlansDeps } from './modules/plans/application/service.js';
 import { createPlansRoutes } from './modules/plans/http/routes.js';
 import { createMongoQuotaGrantStore, createMongoSubscriptionStore, ensurePlansIndexes } from './modules/plans/infrastructure/mongoSubscriptionStore.js';
+import { createMongoChargeStore, ensureBillingIndexes } from './modules/plans/infrastructure/mongoChargeStore.js';
+import { createWompiBilling } from './modules/plans/infrastructure/wompiBilling.js';
+import { expireStaleCharges, sendRenewalNotices, type BillingDeps } from './modules/plans/application/billingService.js';
+import { BILLING_WEBHOOK_RATE_LIMIT } from './modules/plans/domain/billing.js';
+import { composeRenewalNotice } from './modules/plans/domain/notices.js';
 import { createInviteTokens } from './modules/team/infrastructure/crypto.js';
 import {
   createMongoInvitationStore,
@@ -347,6 +352,7 @@ export const composeApp = async (
   await ensurePasskeyIndexes(mongo.db);
   await ensureTeamIndexes(mongo.db);
   await ensurePlansIndexes(mongo.db);
+  await ensureBillingIndexes(mongo.db);
   await ensureCatalogProductIndexes(mongo.db);
   await ensureCatalogTaxonomyIndexes(mongo.db);
   await ensureStoreSettingsIndexes(mongo.db);
@@ -471,7 +477,6 @@ export const composeApp = async (
   };
   // Facturación por negocio desde el Control Plane: el módulo de planes es dueño de las suscripciones y de los cupos.
   const billingAdminDeps: BillingAdminDeps = { ...plansDeps, grants: createMongoQuotaGrantStore(mongo.db) };
-  const plansRoutes = createPlansRoutes(plansDeps);
 
   const codes = createMongoCodeStore(mongo.db);
   // Tope diario de correos compartido: los códigos de acceso y las invitaciones salen por el mismo Resend.
@@ -499,6 +504,36 @@ export const composeApp = async (
 
   // Un solo limitador de frecuencia (cuenta con el HMAC de la IP, nunca la IP): acceso, carrito y webhook de pagos.
   const limiter = createMongoRateLimiter({ db: mongo.db, clock, secret: config.CODE_HASH_SECRET });
+
+  // Cobro de suscripciones con la cuenta de Wompi de la plataforma (sin llaves: contratar, renovar y subir responden 503). Cada
+  // periodo se paga por la pasarela alojada; el webhook (/webhooks/suscripciones) es quien activa el acceso.
+  const billingDeps: BillingDeps = {
+    ...plansDeps,
+    charges: createMongoChargeStore(mongo.db),
+    gateway: createWompiBilling({
+      publicKey: config.WOMPI_BILLING_PUBLIC_KEY,
+      integritySecret: config.WOMPI_BILLING_INTEGRITY_SECRET,
+      eventsSecret: config.WOMPI_BILLING_EVENTS_SECRET,
+      sandboxApiUrl: config.WOMPI_SANDBOX_API_URL,
+      liveApiUrl: config.WOMPI_LIVE_API_URL,
+      checkoutBaseUrl: config.WOMPI_CHECKOUT_URL,
+      http: httpFor('Wompi'),
+    }),
+    returnUrl: `${config.APP_BASE_URL.replace(/\/+$/, '')}/subscription`,
+    confirmTransactions: config.WOMPI_CONFIRM_TRANSACTIONS,
+    webhookLimiter: { hit: (ip) => enforceRateLimit(limiter, BILLING_WEBHOOK_RATE_LIMIT, ip) },
+    notifier: {
+      notify: async (tenantId, notice) => {
+        const [people, businessName] = await Promise.all([members.list(tenantId), members.tenantName(tenantId)]);
+        const { subject, text } = composeRenewalNotice({ businessName: businessName ?? 'tu negocio', ...notice });
+        // Quienes pagan el plan: dueños y administradores activos.
+        for (const person of people.filter((member) => member.status === 'active' && (member.role === 'owner' || member.role === 'admin'))) {
+          await mail.sendPlatformNotice({ to: person.email, subject, text });
+        }
+      },
+    },
+  };
+  const plansRoutes = createPlansRoutes(billingDeps);
 
   const authStore = createMongoAuthStore(mongo.db);
 
@@ -1394,6 +1429,9 @@ export const composeApp = async (
   });
   // Cobros: Wompi no avisa cuando vence una dirección de cobro, así que el servidor la cierra; y revisa las llaves cada día.
   jobs.registry.scheduled('payments-expire-attempts', async () => ({ ...(await expireStaleAttempts(paymentDeps)) }));
+  // Suscripciones: Wompi no avisa cuando vence un enlace de cobro, así que el servidor lo cierra; y avisa la renovación por correo.
+  jobs.registry.scheduled('billing-expire-charges', async () => ({ ...(await expireStaleCharges(billingDeps)) }));
+  jobs.registry.scheduled('billing-renewal-notices', async () => ({ ...(await sendRenewalNotices(billingDeps)) }));
   // Pedidos: los que no se pagaron a tiempo se cancelan y devuelven el inventario que retenían.
   jobs.registry.scheduled('orders-cancel-unpaid', async () => ({ ...(await cancelUnpaidOrders(orderDeps)) }));
   jobs.registry.scheduled('payments-verify-providers', async () => ({ ...(await verifyConnectedProviders(paymentDeps)) }));

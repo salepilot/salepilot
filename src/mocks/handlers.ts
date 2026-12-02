@@ -232,10 +232,10 @@ export const handlers = [
     const periodEnd = new Date(Date.now() + 9 * 86400000).toISOString();
     if (target === 'pro' && db.billingSubscription.plan === 'business') {
       db.billingSubscription = { ...db.billingSubscription, pendingPlan: 'pro', pendingChangeAt: periodEnd };
-      return HttpResponse.json({ mode: 'period_end', effectiveAt: periodEnd });
+      return HttpResponse.json({ mode: 'period_end', effectiveAt: periodEnd, checkoutUrl: null, amountCop: null });
     }
     db.billingSubscription = { ...db.billingSubscription, plan: target, pendingPlan: null, pendingChangeAt: null };
-    return HttpResponse.json({ mode: 'immediate', effectiveAt: new Date().toISOString() });
+    return HttpResponse.json({ mode: 'immediate', effectiveAt: new Date().toISOString(), checkoutUrl: null, amountCop: null });
   }),
 
   // POST /exports: sin exportación tras vencer la prueba (decisión 2026-10-29).
@@ -332,11 +332,6 @@ export const handlers = [
     const applied = { ...job, status: 'completed' as const, appliedRows };
     db.importJobs = db.importJobs.map((item) => (item.id === job.id ? applied : item));
     return HttpResponse.json(applied, { status: 202 });
-  }),
-
-  // 38. POST /billing/portal-sessions
-  http.post('/api/v1/billing/portal-sessions', () => {
-    return HttpResponse.json({ url: 'https://billing.salepilot.co/portal_session_123' });
   }),
 
   // 39. POST /billing/subscription/cancel

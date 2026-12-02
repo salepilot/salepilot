@@ -124,6 +124,12 @@ const envSchema = z.object({
     .enum(['true', 'false'])
     .default('true')
     .transform((value) => value === 'true'),
+  // Suscripciones de SalePilot: la cuenta de Wompi de la PLATAFORMA (no la de cada negocio). Las tres variables van juntas o ninguna;
+  // sin ellas contratar, renovar y subir de plan responden 503 y nada se simula. Modo (sandbox o producción) por el prefijo de la
+  // llave pública. El secreto de eventos firma el webhook `/webhooks/suscripciones`; el de integridad firma el enlace de cobro.
+  WOMPI_BILLING_PUBLIC_KEY: z.string().regex(/^pub_(test|prod)_\S+$/).optional(),
+  WOMPI_BILLING_INTEGRITY_SECRET: z.string().min(8).optional(),
+  WOMPI_BILLING_EVENTS_SECRET: z.string().min(8).optional(),
   // Meta (WhatsApp Business, Instagram y Messenger) en una sola app. Sin `META_APP_ID` y `META_APP_SECRET` la conexión de
   // canales responde 502 `provider_error` y el webhook rechaza todo (no hay con qué verificar la firma). El App Secret firma los
   // eventos (X-Hub-Signature-256) y cambia el código de autorización por un token; `META_VERIFY_TOKEN` responde el desafío GET del

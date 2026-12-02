@@ -10,6 +10,8 @@ const JOBS = [
   { name: "bot-recover-unanswered", cron: "*/5 * * * *" },
   { name: "payments-expire-attempts", cron: "*/15 * * * *" },
   { name: "orders-cancel-unpaid", cron: "0 * * * *" },
+  { name: "billing-expire-charges", cron: "*/15 * * * *" },
+  { name: "billing-renewal-notices", cron: "0 13 * * *" },
   { name: "payments-verify-providers", cron: "0 6 * * *" },
   { name: "conversations-expire-media", cron: "15 6 * * *" },
   { name: "catalog-orphan-images", cron: "30 6 * * *" },

@@ -30,6 +30,7 @@ export const INVOICE_STATUS_LABEL: Record<InvoiceViewModel['status'], Translatio
   paid: 'billing.invoices.status.paid',
   open: 'billing.invoices.status.open',
   failed: 'billing.invoices.status.failed',
+  refunded: 'billing.invoices.status.refunded',
 };
 
 export const STATUS_LABEL: Record<SubscriptionViewModel['status'], TranslationKey> = {
@@ -72,6 +73,23 @@ export const UPGRADE_TARGETS: Partial<Record<SubscriptionViewModel['plan'], read
   pro: ['business'],
   business: ['pro'],
 };
+
+/** Planes de pago: a todos se puede pasar cuando no hay una suscripción activa que cambiar. */
+export const ALL_PAID_TARGETS: readonly SubscriptionViewModel['plan'][] = ['pro', 'business'];
+
+/**
+ * Días antes del vencimiento desde los que se ofrece renovar. Solo guía de interfaz: el servidor decide si toca renovar
+ * (`BILLING_POLICY.renewalWindowDays`, 409 `renewal_not_due`).
+ */
+export const RENEWAL_WINDOW_DAYS = 7;
+export const DAY_MS = 86_400_000;
+
+/** Cuánto espera la pantalla la confirmación del pago tras volver de la pasarela. */
+export const CHECKOUT_RETURN_POLL_MS = 3_000;
+export const CHECKOUT_RETURN_MAX_WAIT_MS = 60_000;
+/** Resultado del último cobro al volver de la pasarela → tono del aviso. */
+export const CHECKOUT_RETURN_TONE = { confirming: 'info', paid: 'success', failed: 'danger', pending: 'warning' } as const;
+export type CheckoutReturnState = keyof typeof CHECKOUT_RETURN_TONE;
 
 /** Periodo de cobro. El valor viaja al contrato (`interval` del checkout). */
 export const INTERVAL = { month: 'month', year: 'year' } as const;

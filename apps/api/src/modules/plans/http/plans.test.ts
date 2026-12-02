@@ -147,14 +147,21 @@ describe('planes, prueba gratuita y accesos (API completa, Mongo en memoria)', {
       expect((await subscriptionDoc(t))?.['cancelAtPeriodEnd']).toBe(false);
     });
 
-    it('los cobros con la pasarela aún no existen: 503 claro, sin simular, y solo owner y admin llegan a ellos', async () => {
+    it('sin la cuenta de la pasarela de la plataforma, contratar y subir de plan responden 503 claro (sin simular) y el webhook rechaza todo', async () => {
       const t = await h.newTenant();
-      for (const path of ['/billing/checkout-sessions', '/billing/portal-sessions', '/billing/subscription/change-plan']) {
-        const response = await h.api(t, 'owner', 'POST', path, { plan: 'pro', interval: 'month' });
-        expect([422, 503]).toContain(response.status);
-        if (response.status === 503) expect(response.body['code']).toBe('service_unavailable');
-      }
-      expect((await h.api(t, 'viewer', 'POST', '/billing/checkout-sessions', { plan: 'pro', interval: 'month' })).status).toBe(403);
+      const headers = { 'Idempotency-Key': 'idem_sin_pasarela' };
+      const checkout = await h.api(t, 'owner', 'POST', '/billing/checkout-sessions', { planId: 'plan_pro', interval: 'month' }, headers);
+      expect(checkout.status).toBe(503);
+      expect(checkout.body['code']).toBe('service_unavailable');
+      // La bajada de un plan activo no necesita pasarela; solo la subida y el primer pago la necesitan.
+      expect((await h.api(t, 'owner', 'POST', '/billing/subscription/change-plan', { planId: 'plan_pro' }, headers)).status).toBe(409);
+      expect((await h.billingWebhook({ transactionId: 'tx_1', status: 'APPROVED', reference: 'SP-1', amountCents: 100 })).status).toBe(401);
+      expect((await h.api(t, 'viewer', 'POST', '/billing/checkout-sessions', { planId: 'plan_pro', interval: 'month' }, headers)).status).toBe(403);
+    });
+
+    it('el portal de facturación ya no existe en el contrato: Wompi no lo ofrece', async () => {
+      const t = await h.newTenant();
+      expect((await h.api(t, 'owner', 'POST', '/billing/portal-sessions')).status).toBe(404);
     });
 
     it('las facturas están vacías (de verdad) y solo owner y admin las ven', async () => {

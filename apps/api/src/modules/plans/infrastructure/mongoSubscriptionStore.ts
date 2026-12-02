@@ -25,6 +25,8 @@ interface SubscriptionDoc {
   createdAt: Date;
   manual?: boolean;
   trialExtensions?: number;
+  lastChargeId?: string | null;
+  renewalNoticeFor?: Date | null;
 }
 
 interface GrantDoc {
@@ -70,6 +72,8 @@ const toRecord = (doc: SubscriptionDoc, limitBonus: Partial<Limits> = {}): Subsc
   manual: doc.manual === true,
   trialExtensions: doc.trialExtensions ?? 0,
   limitBonus,
+  lastChargeId: doc.lastChargeId ?? null,
+  renewalNoticeFor: doc.renewalNoticeFor ?? null,
 });
 
 const toGrant = (doc: GrantDoc): QuotaGrantRecord => ({
@@ -145,6 +149,60 @@ export const createMongoSubscriptionStore = (db: Db): SubscriptionStore => {
     },
 
     tenantCreatedAt: async (tenantId) => (await tenants.findOne({ _id: tenantId }))?.createdAt ?? null,
+
+    applyPaidPeriod: async (tenantId, chargeId, period) => {
+      // Compare-and-set por cobro: un evento repetido o simultáneo del mismo cobro no extiende el periodo dos veces.
+      const result = await subscriptions.updateOne(
+        { tenantId, lastChargeId: { $ne: chargeId } },
+        {
+          $set: {
+            planId: period.planId,
+            status: 'active',
+            billingInterval: period.billingInterval,
+            subscribedAt: period.subscribedAt,
+            currentPeriodEnd: period.currentPeriodEnd,
+            cancelAtPeriodEnd: false,
+            trialEndsAt: null,
+            manual: false,
+            pendingPlan: null,
+            pendingChangeAt: null,
+            lastChargeId: chargeId,
+          },
+        },
+      );
+      return result.modifiedCount === 1;
+    },
+
+    revokeCharge: async (tenantId, chargeId, now) => {
+      // La pasarela anuló el cobro que dio el último periodo: la suscripción termina ahora (solo lectura).
+      const result = await subscriptions.updateOne(
+        { tenantId, lastChargeId: chargeId },
+        { $set: { status: 'canceled', currentPeriodEnd: now, cancelAtPeriodEnd: false, pendingPlan: null, pendingChangeAt: null } },
+      );
+      return result.modifiedCount === 1;
+    },
+
+    setPendingPlan: async (tenantId, pendingPlan, pendingChangeAt) => {
+      await subscriptions.updateOne({ tenantId }, { $set: { pendingPlan, pendingChangeAt } });
+    },
+
+    markRenewalNotice: async (tenantId, periodEnd) => {
+      // Una vez por vencimiento: solo si aún no se avisó de ESTE fin de periodo (atómico entre instancias).
+      const result = await subscriptions.updateOne(
+        { tenantId, currentPeriodEnd: periodEnd, renewalNoticeFor: { $ne: periodEnd } },
+        { $set: { renewalNoticeFor: periodEnd } },
+      );
+      return result.modifiedCount === 1;
+    },
+
+    listRenewalCandidates: async (from, to, limit) =>
+      (
+        await subscriptions
+          .find({ status: { $in: ['active', 'past_due'] }, manual: { $ne: true }, cancelAtPeriodEnd: false, currentPeriodEnd: { $gte: from, $lt: to } })
+          .sort({ currentPeriodEnd: 1 })
+          .limit(limit)
+          .toArray()
+      ).map((doc) => toRecord(doc)),
 
     setCancelAtPeriodEnd: async (tenantId, value) => {
       await subscriptions.updateOne({ tenantId }, { $set: { cancelAtPeriodEnd: value } });

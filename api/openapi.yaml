@@ -5148,9 +5148,15 @@ paths:
 
   /billing/checkout-sessions:
     post:
-      summary: Crear sesión de pago alojado para contratar o cambiar plan
+      summary: Crear sesión de pago alojado para contratar o renovar el plan
       operationId: createBillingCheckoutSession
       x-roles: [owner, admin]
+      description: |
+        PROPUESTA 0.4.12 (2026-12-02). Cobra UN periodo (mensual o anual) en la pasarela alojada de la plataforma; el front nunca recibe datos de tarjeta. Sirve
+        para contratar desde la prueba o el plan gratuito y para renovar (también con el periodo vencido). Quien ya paga otro plan
+        usa `change-plan`. El acceso lo activa el webhook de la pasarela, nunca el regreso del navegador. Con la misma
+        `Idempotency-Key` y los mismos datos devuelve la sesión ya creada; con otros datos, 409 `idempotency_key_reused`.
+        Responde 503 mientras la plataforma no tenga conectada su cuenta de la pasarela.
       parameters:
         - name: Idempotency-Key
           in: header
@@ -5186,25 +5192,7 @@ paths:
                 properties:
                   url:
                     type: string
-                    example: https://pasarela.ejemplo.co/checkout/chk_session_12345
-
-  /billing/portal-sessions:
-    post:
-      summary: Crear sesión para el portal de facturación
-      operationId: createBillingPortalSession
-      x-roles: [owner, admin]
-      responses:
-        '200':
-          description: URL del portal
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [url]
-                properties:
-                  url:
-                    type: string
-                    example: https://pasarela.ejemplo.co/portal/usr_session_9988
+                    example: https://checkout.wompi.co/p/?reference=SP-1a2b3c4d5e6f7a8b
 
   /billing/subscription/cancel:
     post:
@@ -5292,8 +5280,19 @@ paths:
                   effectiveAt:
                     type: string
                     example: "2026-11-22T23:59:59Z"
+                  checkoutUrl:
+                    type: [string, "null"]
+                    description: |
+                      Solo en una subida: pago alojado por la diferencia del periodo en curso. El plan nuevo rige cuando la pasarela
+                      confirma el pago (webhook). `null` en una bajada (rige al final del periodo, sin cobro) o si no hay diferencia.
+                  amountCop:
+                    type: [integer, "null"]
+                    description: Diferencia en COP que se cobra por `checkoutUrl`; `null` si no hay cobro.
+                    example: 142500
         '409':
-          description: El plan de destino no admite el uso actual (código `plan_limit_reached`).
+          description: |
+            El plan de destino no admite el uso actual (`plan_limit_reached`), no hay suscripción de pago que cambiar
+            (`no_paid_subscription`) o la clave de idempotencia se usó con otros datos (`idempotency_key_reused`).
 
   /billing/invoices:
     get:
@@ -15042,7 +15041,8 @@ components:
           example: 91000
         status:
           type: string
-          enum: [paid, open, failed]
+          enum: [paid, open, failed, refunded]
+          description: "`open` = esperando el pago; `failed` = rechazado o con error; `refunded` = la pasarela anuló el cobro."
           example: paid
         documentUrl:
           type: [string, "null"]

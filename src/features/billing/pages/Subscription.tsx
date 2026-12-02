@@ -6,9 +6,9 @@ import { can } from '@/shared/permissions';
 import { useTranslation } from '@/shared/i18n';
 import { useSubscription, usePlans, useEntitlements } from '../api/useBilling';
 import type { BillingInterval } from '../api/mappers';
-import { CHANGE_MODE, DEFAULT_INTERVAL, INTERVAL, UPGRADE_TARGETS } from '../api/billing.constants';
+import { ALL_PAID_TARGETS, CHANGE_MODE, DEFAULT_INTERVAL, INTERVAL, UPGRADE_TARGETS } from '../api/billing.constants';
 import { BannerLine, useLandingBanners } from '@/shared/marketing';
-import { BillingIntervalToggle, CurrentPlanSummary, InvoiceList, PlanCard } from '../components';
+import { BillingIntervalToggle, CheckoutReturnBanner, CurrentPlanSummary, InvoiceList, PlanCard } from '../components';
 
 export const SubscriptionPage = () => {
   const { t } = useTranslation();
@@ -79,12 +79,22 @@ export const SubscriptionPage = () => {
   const isChange = changeMode === CHANGE_MODE.change;
   const shownInterval = isChange ? (subscription.billingInterval ?? DEFAULT_INTERVAL) : interval;
   const currentPlan = plans.find((plan) => plan.id === subscription.plan);
-  const upgradeTargets = UPGRADE_TARGETS[subscription.plan] ?? [];
+  // Con un plan de pago activo se ofrece cambiar; con el periodo vencido (gracia) solo renovar el que sigue; sin suscripción vigente
+  // (prueba, gratuito, terminada) se puede contratar cualquiera de pago.
+  const renewTarget = subscription.pendingPlan ?? subscription.plan;
+  const upgradeTargets =
+    subscription.plan !== 'free' && subscription.status === 'active'
+      ? (UPGRADE_TARGETS[subscription.plan] ?? [])
+      : subscription.status === 'past_due'
+        ? [renewTarget]
+        : ALL_PAID_TARGETS;
   const paidPlans = plans.filter((plan) => plan.priceMonthly.amount > 0);
 
   return (
     <div className={`${PAGE_WIDTH_CLASSES.wide} space-y-8 pb-24`}>
       <PageHeader title={t('billing.title')} description={t('billing.subtitle')} />
+
+      <CheckoutReturnBanner />
 
       {pricingBanners.data?.map((banner) => (
         <BannerLine key={banner.id} banner={banner} className="rounded-xl" />

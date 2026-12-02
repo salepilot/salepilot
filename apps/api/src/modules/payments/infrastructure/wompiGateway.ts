@@ -1,5 +1,5 @@
 import { UpstreamError, type HttpClient } from '../../../shared/http/httpClient.js';
-import { z } from 'zod';
+import { fetchWompiTransaction, trimSlash } from '../../../shared/wompi/transactions.js';
 import type { WompiGateway } from '../application/ports.js';
 
 export interface WompiGatewayOptions {
@@ -7,12 +7,6 @@ export interface WompiGatewayOptions {
   liveApiUrl: string;
   http: HttpClient;
 }
-
-const transactionResponse = z.object({
-  data: z.object({ status: z.string(), reference: z.string(), amount_in_cents: z.number().int(), currency: z.string() }),
-});
-
-const trimSlash = (url: string): string => url.replace(/\/+$/, '');
 
 /**
  * Wompi por el cliente HTTP común. Implementada, sin validar contra el proveedor.
@@ -34,15 +28,7 @@ export const createWompiGateway = (options: WompiGatewayOptions): WompiGateway =
 
   // `GET /transactions/{id}` es público en Wompi (sin llave). Se usa para no creer solo en el evento: el estado, la referencia y
   // el monto que cuentan son los que la pasarela confirma al consultarla.
-  fetchTransaction: async (mode, transactionId) => {
-    const response = await options.http.request({ method: 'GET', url: `${baseOf(mode)}/transactions/${encodeURIComponent(transactionId)}` });
-    if (response.status === 429 || response.status >= 500) throw new UpstreamError('Wompi', 'status', response.status);
-    if (!response.ok) return null;
-    const parsed = transactionResponse.safeParse(response.json());
-    if (!parsed.success) throw new UpstreamError('Wompi', 'invalid_response', response.status);
-    const { status, reference, amount_in_cents, currency } = parsed.data.data;
-    return { status, reference, amountCents: amount_in_cents, currency };
-  },
+  fetchTransaction: (mode, transactionId) => fetchWompiTransaction(options.http, baseOf(mode), transactionId),
 
   // `POST /transactions/{id}/void` con la llave privada del negocio. Un POST no se reintenta: repetirlo podría anular dos veces.
   voidTransaction: async (mode, privateKey, transactionId, amountCents) => {

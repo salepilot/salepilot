@@ -29,6 +29,13 @@ import { createEventBus, type EventBus } from '../modules/conversations/infrastr
 export type Role = 'owner' | 'admin' | 'agent' | 'viewer';
 const ROLE_LIST: readonly Role[] = ['owner', 'admin', 'agent', 'viewer'];
 
+/** Llaves de la cuenta de Wompi de la plataforma en las pruebas de suscripciones (`startHarness({ billing: true })`). */
+export const BILLING_KEYS = {
+  publicKey: 'pub_test_billingplatform01',
+  integritySecret: 'test_integrity_billing_secret',
+  eventsSecret: 'test_events_billing_secret',
+} as const;
+
 export interface SimTransaction {
   status: string;
   reference: string;
@@ -204,6 +211,8 @@ export interface Harness {
   api(tenant: TestTenant, role: Role, method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown, headers?: Record<string, string>): Promise<ApiResult>;
   /** Evento de Wompi firmado con el secreto de eventos. */
   webhook(tenantId: string, event: SignedEventInput, options?: WebhookOptions): Promise<ApiResult>;
+  /** Evento de Wompi para un cobro de suscripción, firmado con el secreto de eventos de la cuenta de la plataforma (`billing: true`). */
+  billingWebhook(event: SignedEventInput, options?: WebhookOptions): Promise<ApiResult>;
   /** Dispara un trabajo programado como lo haría el cron de Railway. */
   runJob(name: string): Promise<ApiResult>;
   /** Tienda publicada del negocio con transferencia, contra entrega, un envío y un producto con inventario. */
@@ -267,12 +276,14 @@ export interface HarnessOptions {
   llm?: boolean;
   /** Arranca un Google simulado y configura el API para usarlo. */
   google?: boolean;
+  /** Conecta la cuenta de Wompi de la plataforma (suscripciones) con las llaves de `BILLING_KEYS`. Por omisión, sin conectar (503). */
+  billing?: boolean;
   /** Vida máxima (s) del flujo en vivo del asistente de la tienda; por omisión, la de producción. */
   assistantStreamSeconds?: number;
 }
 
 export interface SentMail {
-  kind: 'login' | 'signup' | 'reset' | 'invitation' | 'order-receipt' | 'store-notice';
+  kind: 'login' | 'signup' | 'reset' | 'invitation' | 'order-receipt' | 'store-notice' | 'platform-notice';
   to: string;
   subject?: string;
   text?: string;
@@ -442,6 +453,9 @@ export const startHarness = async (options: HarnessOptions = {}): Promise<Harnes
     LLM_TIMEOUT_MS: '1500',
     LLM_RETRIES: '0',
     ...(options.wompi === 'real' ? {} : { WOMPI_SANDBOX_API_URL: sim.url, WOMPI_LIVE_API_URL: sim.url }),
+    ...(options.billing === true
+      ? { WOMPI_BILLING_PUBLIC_KEY: BILLING_KEYS.publicKey, WOMPI_BILLING_INTEGRITY_SECRET: BILLING_KEYS.integritySecret, WOMPI_BILLING_EVENTS_SECRET: BILLING_KEYS.eventsSecret }
+      : {}),
     JOBS_SECRET: 'j'.repeat(32),
     UPSTREAM_RETRIES: '0',
     UPSTREAM_TIMEOUT_MS: options.wompi === 'real' ? '15000' : '3000',
@@ -505,6 +519,7 @@ export const startHarness = async (options: HarnessOptions = {}): Promise<Harnes
       sendTeamInvitation: async ({ to, acceptUrl, role }) => void mails.push({ kind: 'invitation', to, acceptUrl, role }),
       sendOrderReceipt: async ({ to, subject, text }) => void mails.push({ kind: 'order-receipt', to, subject, text }),
       sendStoreNotice: async ({ to, subject, text }) => void mails.push({ kind: 'store-notice', to, subject, text }),
+      sendPlatformNotice: async ({ to, subject, text }) => void mails.push({ kind: 'platform-notice', to, subject, text }),
     },
   });
   await app.ready();
@@ -768,6 +783,22 @@ export const startHarness = async (options: HarnessOptions = {}): Promise<Harnes
       const response = await app.inject({
         method: 'POST',
         url: `/webhooks/pagos/${tenantId}`,
+        headers: { 'content-type': 'application/json', ...(options.checksumHeader === undefined ? {} : { 'x-event-checksum': options.checksumHeader }) },
+        payload,
+        ...(options.remoteAddress === undefined ? {} : { remoteAddress: options.remoteAddress }),
+      });
+      return toResult(response.statusCode, response.body, response.headers);
+    },
+
+    billingWebhook: async (event, options = {}) => {
+      const timestamp = event.timestamp ?? Math.floor(clock.now().getTime() / 1000);
+      const data = { transaction: { id: event.transactionId, status: event.status, amount_in_cents: event.amountCents, reference: event.reference, currency: event.currency ?? 'COP' } };
+      const properties = ['transaction.id', 'transaction.status', 'transaction.amount_in_cents'];
+      const checksum = signEvent(data, properties, timestamp, event.eventsSecret ?? BILLING_KEYS.eventsSecret);
+      const payload = options.rawBody ?? JSON.stringify({ event: 'transaction.updated', data, signature: { properties, checksum }, timestamp });
+      const response = await app.inject({
+        method: 'POST',
+        url: '/webhooks/suscripciones',
         headers: { 'content-type': 'application/json', ...(options.checksumHeader === undefined ? {} : { 'x-event-checksum': options.checksumHeader }) },
         payload,
         ...(options.remoteAddress === undefined ? {} : { remoteAddress: options.remoteAddress }),

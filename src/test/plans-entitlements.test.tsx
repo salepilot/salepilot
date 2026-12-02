@@ -391,7 +391,7 @@ describe('Página de planes y consumo', { timeout: 30_000 }, () => {
 
     fireEvent.click(await screen.findByRole('button', { name: /pasar al plan business/i }));
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText(/rige ya y se cobra hoy la diferencia/i)).toBeInTheDocument();
+    expect(within(dialog).getByText(/se cobra hoy la diferencia del periodo actual/i)).toBeInTheDocument();
     expect(within(dialog).getByText(/390.000|136.500/)).toBeInTheDocument();
     expect(within(dialog).getByText(/se cobra al mes, igual que tu suscripción actual/i)).toBeInTheDocument();
   });

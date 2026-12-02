@@ -1,5 +1,5 @@
 import type { JsonResponse, RouteModule } from '../../../http/contract/routeKit.js';
-import { billingUnavailable, unauthenticated } from '../../../shared/errors.js';
+import { AppError, ERROR_CODES, unauthenticated, validationFailed } from '../../../shared/errors.js';
 import {
   FEATURE_KEYS,
   PLAN_CATALOG,
@@ -12,12 +12,12 @@ import {
   type PlanDefinition,
   type PriceBook,
 } from '../domain/catalog.js';
+import { changePlan, createCheckoutSession, handleBillingEvent, listInvoices, type BillingDeps } from '../application/billingService.js';
 import {
   cancelSubscription,
   getEntitlementsView,
   getSubscriptionView,
   reactivateSubscription,
-  type PlansDeps,
 } from '../application/service.js';
 
 const featureMap = (features: Features): Record<string, boolean> => {
@@ -63,8 +63,11 @@ const toPlan = (base: PlanDefinition, book: PriceBook): JsonResponse<'listBillin
   };
 };
 
+/** Tope del cuerpo de un evento de Wompi. */
+const WEBHOOK_BODY_LIMIT_BYTES = 64 * 1024;
+
 export const createPlansRoutes =
-  (deps: PlansDeps): RouteModule =>
+  (deps: BillingDeps): RouteModule =>
   (app, kit) => {
     /** El negocio sale del token, nunca del cuerpo ni de la ruta. */
     const tenantOf = (auth: { tenantId: string } | null): string => {
@@ -107,9 +110,7 @@ export const createPlansRoutes =
     });
 
     kit.define(app, 'listBillingInvoices', async (request) => {
-      // Sin pasarela no hay cobros: la lista está vacía de verdad, no simulada.
-      tenantOf(request.auth);
-      const body: JsonResponse<'listBillingInvoices', 200> = { items: [], nextCursor: null };
+      const body: JsonResponse<'listBillingInvoices', 200> = { items: await listInvoices(deps, tenantOf(request.auth)), nextCursor: null };
       return body;
     });
 
@@ -131,17 +132,41 @@ export const createPlansRoutes =
       return body;
     });
 
-    // Cobros con Wompi: fuera de B7. Responden 503 hasta que exista la pasarela; nada se simula.
+    /** Clave de idempotencia del intento: el contrato la exige; aquí se acota su forma. */
+    const keyOf = (header: string | string[] | undefined): string => {
+      if (typeof header !== 'string' || header.length < 1 || header.length > 200) {
+        throw validationFailed([{ field: 'Idempotency-Key', error: 'Envía una clave de idempotencia de 1 a 200 caracteres.' }]);
+      }
+      return header;
+    };
+
+    // Cobros con Wompi (cuenta de la plataforma): 503 mientras no estén conectadas las llaves; nada se simula.
     kit.define(app, 'createBillingCheckoutSession', async (request) => {
-      tenantOf(request.auth);
-      throw billingUnavailable();
-    });
-    kit.define(app, 'createBillingPortalSession', async (request) => {
-      tenantOf(request.auth);
-      throw billingUnavailable();
+      const body: JsonResponse<'createBillingCheckoutSession', 200> = await createCheckoutSession(
+        deps,
+        tenantOf(request.auth),
+        request.body,
+        keyOf(request.headers['idempotency-key']),
+      );
+      return body;
     });
     kit.define(app, 'changeSubscriptionPlan', async (request) => {
-      tenantOf(request.auth);
-      throw billingUnavailable();
+      const body: JsonResponse<'changeSubscriptionPlan', 200> = await changePlan(deps, tenantOf(request.auth), request.body, keyOf(request.headers['idempotency-key']));
+      return body;
+    });
+
+    // Webhook: contexto aparte para conservar el cuerpo crudo. La firma se verifica sobre lo que llegó, no sobre un objeto reescrito.
+    // Sin sesión: se autentica con la firma del evento (secreto de eventos de la cuenta de la plataforma).
+    void app.register(async (scope) => {
+      scope.addContentTypeParser('application/json', { parseAs: 'buffer', bodyLimit: WEBHOOK_BODY_LIMIT_BYTES }, (_request, body, done) => {
+        done(null, body);
+      });
+      scope.post('/webhooks/suscripciones', async (request, reply) => {
+        const raw: unknown = request.body;
+        if (!Buffer.isBuffer(raw)) throw new AppError(400, ERROR_CODES.badRequest, 'El evento no se pudo procesar.');
+        const header = request.headers['x-event-checksum'];
+        const result = await handleBillingEvent(deps, raw, typeof header === 'string' ? header : undefined, request.ip);
+        return reply.code(200).send({ received: true, result });
+      });
     });
   };

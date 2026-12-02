@@ -63,7 +63,7 @@ export const useUsage = () =>
   });
 
 /** Cobros de la suscripción, tal como los entrega el servidor. */
-export const useInvoices = (enabled: boolean) =>
+export const useInvoices = (enabled: boolean, refetchInterval: number | false = false) =>
   useQuery<InvoiceViewModel[], Error>({
     queryKey: billingKeys.invoices(),
     queryFn: async () => {
@@ -73,11 +73,15 @@ export const useInvoices = (enabled: boolean) =>
     },
     enabled,
     staleTime: ONE_MINUTE_MS,
+    refetchInterval,
   });
 
 export interface ChangePlanResult {
   mode: 'immediate' | 'period_end';
   effectiveAt: Date;
+  /** Solo en una subida: pago alojado por la diferencia; el plan rige cuando la pasarela lo confirma. */
+  checkoutUrl: string | null;
+  amountCop: number | null;
 }
 
 /** Cambia entre planes de pago. El servidor decide si rige ya o al final del periodo. */
@@ -90,7 +94,7 @@ export const useChangePlan = () => {
         body: { planId },
       });
       if (!data) throw new Error(EMPTY_BILLING_ERROR);
-      return { mode: data.mode, effectiveAt: new Date(data.effectiveAt) };
+      return { mode: data.mode, effectiveAt: new Date(data.effectiveAt), checkoutUrl: data.checkoutUrl ?? null, amountCop: data.amountCop ?? null };
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: billingKeys.all });

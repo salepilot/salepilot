@@ -160,6 +160,22 @@ export const LAUNCH_MONTHS = 3;
 /** Descuento por pagar el año por adelantado. */
 export const ANNUAL_DISCOUNT_PERCENT = 20;
 
+/**
+ * PROPUESTA (ajustable): política de cobro de las suscripciones. Se cambia aquí y en ninguna otra parte.
+ * Cada periodo se paga con un enlace de la pasarela alojada (el front nunca toca datos de tarjeta), así que no hay cobro
+ * automático: el servidor avisa antes de vencer y da una gracia con acceso completo antes de pasar a solo lectura.
+ */
+export const BILLING_POLICY = {
+  /** Vigencia de un enlace de cobro de suscripción. */
+  linkTtlMinutes: 60,
+  /** Tras vencer el periodo sin pago, el negocio sigue con acceso completo (`past_due`) este número de días. */
+  graceDays: 3,
+  /** Desde cuántos días antes del vencimiento se permite renovar (y se avisa por correo). Antes, el periodo ya está pagado. */
+  renewalWindowDays: 7,
+  /** Cobro mínimo en pesos: una diferencia menor al subir de plan se aplica sin cobro (la pasarela no cobra montos tan bajos). */
+  minChargeCop: 1_500,
+} as const;
+
 export interface PlanDefinition {
   id: PlanId;
   tier: PlanTier;

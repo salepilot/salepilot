@@ -75,6 +75,9 @@ export const ERROR_CODES = {
   featureNotInPlan: 'feature_not_in_plan',
   trialExpired: 'trial_expired',
   noPaidSubscription: 'no_paid_subscription',
+  renewalNotDue: 'renewal_not_due',
+  samePlan: 'same_plan',
+  planMismatch: 'plan_mismatch',
   invalidFile: 'invalid_file',
   slugTaken: 'slug_taken',
   skuTaken: 'sku_taken',
@@ -464,6 +467,22 @@ export const noPaidSubscription = (): AppError =>
 /** 503: los cobros dependen de la pasarela (Wompi), que aún no está conectada. */
 export const billingUnavailable = (): AppError =>
   new AppError(503, ERROR_CODES.unavailable, 'Los pagos aún no están habilitados. Inténtalo más adelante.');
+
+/** 409: aún no toca renovar; el periodo vigente está pagado y fuera de la ventana de renovación. */
+export const renewalNotDue = (): AppError =>
+  new AppError(409, ERROR_CODES.renewalNotDue, 'Tu plan está al día. Podrás renovarlo cuando se acerque el fin del periodo.');
+
+/** 409: ya está en ese plan y no hay un cambio programado que cancelar. */
+export const samePlan = (): AppError => new AppError(409, ERROR_CODES.samePlan, 'Ya estás en ese plan.');
+
+/** 409 del contrato: el plan de destino no admite el uso actual; `details` trae la métrica, el uso y el cupo del plan de destino. */
+export const planDowngradeBlocked = (details: { metric: string; currentUsage: number; planLimit: number }): AppError =>
+  new AppError(
+    409,
+    ERROR_CODES.planLimitReached,
+    'Tu uso actual supera los cupos de ese plan. Reduce el uso antes de cambiar.',
+    details,
+  );
 
 export const alreadyMember = (): AppError =>
   new AppError(409, ERROR_CODES.alreadyMember, 'Esa persona ya es integrante del equipo.');

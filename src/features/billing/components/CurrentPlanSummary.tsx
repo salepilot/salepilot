@@ -56,6 +56,9 @@ export const CurrentPlanSummary: React.FC<CurrentPlanSummaryProps> = ({ plan, su
           </p>
         )}
         {subscription.cancelAtPeriodEnd && <p className="text-sm text-[var(--color-warning-text)]">{t('billing.cancelScheduled')}</p>}
+        {subscription.status === 'past_due' && subscription.gracePeriodEndsAt && (
+          <p className="text-sm text-[var(--color-danger-text)]">{t('billing.pastDue', { date: formatDate(subscription.gracePeriodEndsAt) })}</p>
+        )}
       </div>
 
       <section aria-label={t('billing.limitsRegion', { plan: plan.name })} className="space-y-4">

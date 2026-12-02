@@ -8,19 +8,17 @@ import {
   TIER_OF,
   TRIAL_DATA_RETENTION_DAYS,
   TRIAL_DAYS,
-  priceCopYear,
-  regularPriceCopYear,
   type Features,
   type Limits,
   type PaidTier,
   type PlanId,
   type PlanTier,
 } from './catalog.js';
+import { graceEndsAtOf, lapsedStatusOf, periodPrice } from './billing.js';
+import { DAY_MS } from './periods.js';
 
 export type SubscriptionStatus = 'trialing' | 'active' | 'past_due' | 'canceled' | 'trial_expired';
 export type BillingInterval = 'month' | 'year';
-
-const DAY_MS = 86_400_000;
 
 /**
  * Suscripción de un negocio. El servidor es la fuente de verdad: el estado de pago lo escribirá el webhook
@@ -46,6 +44,10 @@ export interface SubscriptionRecord {
   trialExtensions: number;
   /** Suma de los cupos extra vigentes por límite (la pone el almacén al leer). */
   limitBonus: Partial<Limits>;
+  /** Último cobro aprobado aplicado a esta suscripción: aplicar dos veces el mismo cobro no extiende dos veces el periodo. */
+  lastChargeId: string | null;
+  /** Fin de periodo del que ya se avisó la renovación por correo: un aviso por periodo. */
+  renewalNoticeFor: Date | null;
 }
 
 export const trialEndsAtFrom = (startedAt: Date): Date => new Date(startedAt.getTime() + TRIAL_DAYS * DAY_MS);
@@ -59,7 +61,8 @@ export const effectiveStatus = (record: SubscriptionRecord, now: Date): Subscrip
   if (record.manual && record.status === 'active' && record.currentPeriodEnd !== null && record.currentPeriodEnd.getTime() <= now.getTime()) {
     return 'canceled';
   }
-  return record.status;
+  // Una suscripción cobrada por la pasarela vence por el reloj del servidor: sin pago, tras la gracia, pasa a solo lectura.
+  return lapsedStatusOf(record, now) ?? record.status;
 };
 
 /** Límites del plan más los cupos extra vigentes. */
@@ -101,12 +104,6 @@ export const accessOf = (record: SubscriptionRecord, now: Date, book: PriceBook 
   }
 };
 
-const addMonths = (from: Date, months: number): Date => {
-  const result = new Date(from.getTime());
-  result.setUTCMonth(result.getUTCMonth() + months);
-  return result;
-};
-
 const iso = (date: Date | null): string | null => (date ? date.toISOString() : null);
 
 export interface SubscriptionView {
@@ -139,18 +136,8 @@ const priceOf = (record: SubscriptionRecord, now: Date, book: PriceBook): PriceV
   if (!paid || record.billingInterval === null || record.subscribedAt === null) {
     return none;
   }
-  const plan = pricedPlan(PLAN_CATALOG[record.planId], book);
-  const { terms } = book;
-  if (record.billingInterval === 'month') {
-    const launchEnds = addMonths(record.subscribedAt, terms.launchMonths);
-    return now.getTime() < launchEnds.getTime()
-      ? { priceCop: plan.launchPriceCopMonth, nextPriceCop: plan.regularPriceCopMonth, priceChangesAt: launchEnds.toISOString() }
-      : { priceCop: plan.regularPriceCopMonth, nextPriceCop: null, priceChangesAt: null };
-  }
-  const firstYearEnds = addMonths(record.subscribedAt, 12);
-  return now.getTime() < firstYearEnds.getTime()
-    ? { priceCop: priceCopYear(plan, terms), nextPriceCop: regularPriceCopYear(plan, terms), priceChangesAt: firstYearEnds.toISOString() }
-    : { priceCop: regularPriceCopYear(plan, terms), nextPriceCop: null, priceChangesAt: null };
+  const price = periodPrice(pricedPlan(PLAN_CATALOG[record.planId], book), record.billingInterval, record.subscribedAt, now, book.terms);
+  return { priceCop: price.priceCop, nextPriceCop: price.nextPriceCop, priceChangesAt: iso(price.priceChangesAt) };
 };
 
 export const toSubscriptionView = (record: SubscriptionRecord, now: Date, book: PriceBook = defaultPriceBook()): SubscriptionView => {
@@ -165,7 +152,7 @@ export const toSubscriptionView = (record: SubscriptionRecord, now: Date, book: 
     trialEndsAt: iso(record.trialEndsAt),
     currentPeriodEnd: iso(record.currentPeriodEnd),
     cancelAtPeriodEnd: record.cancelAtPeriodEnd,
-    gracePeriodEndsAt: null,
+    gracePeriodEndsAt: status === 'past_due' ? iso(graceEndsAtOf(record)) : null,
     dataRetentionEndsAt: iso(retentionEnds),
     billingInterval: record.billingInterval,
     ...priceOf(record, now, book),

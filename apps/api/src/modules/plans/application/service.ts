@@ -15,6 +15,7 @@ import {
 } from '../domain/catalog.js';
 import {
   accessOf,
+  effectiveStatus,
   isPaid,
   toSubscriptionView,
   type Access,
@@ -142,10 +143,13 @@ export const createEntitlementGuards = (deps: PlansDeps): EntitlementGuards => {
   };
 };
 
+/** Una suscripción de pago ya terminada por el reloj del servidor (sin pago tras la gracia) no se cancela ni se reactiva: se vuelve a contratar. */
+const isCancellable = (record: SubscriptionRecord, now: Date): boolean => isPaid(record) && effectiveStatus(record, now) !== 'canceled';
+
 /** Cancelar es idempotente: repetirlo deja la cancelación programada. */
 export const cancelSubscription = async (deps: PlansDeps, tenantId: string): Promise<boolean> => {
   const record = await loadSubscription(deps, tenantId);
-  if (!isPaid(record)) {
+  if (!isCancellable(record, deps.clock.now())) {
     throw noPaidSubscription();
   }
   if (!record.cancelAtPeriodEnd) {
@@ -156,7 +160,7 @@ export const cancelSubscription = async (deps: PlansDeps, tenantId: string): Pro
 
 export const reactivateSubscription = async (deps: PlansDeps, tenantId: string): Promise<boolean> => {
   const record = await loadSubscription(deps, tenantId);
-  if (!isPaid(record)) {
+  if (!isCancellable(record, deps.clock.now())) {
     throw noPaidSubscription();
   }
   if (record.cancelAtPeriodEnd) {

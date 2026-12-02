@@ -5,3 +5,4 @@ export { PlanCard } from './PlanCard';
 export { CurrentPlanSummary } from './CurrentPlanSummary';
 export { BillingIntervalToggle } from './BillingIntervalToggle';
 export { InvoiceList } from './InvoiceList';
+export { CheckoutReturnBanner } from './CheckoutReturnBanner';
