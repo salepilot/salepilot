@@ -6,6 +6,7 @@ import { defineConfig, loadEnv } from 'vite';
 import { visualizer } from 'rollup-plugin-visualizer';
 import { resolveApiMocking } from './src/shared/config/mocking';
 import { buildSurfaceHosts, SURFACE_DOMAIN_DEFAULTS } from './src/shared/config/surface.defaults';
+import { parseMediaOrigin, withMediaOrigin } from './src/shared/config/csp';
 
 /**
  * Paquetes que toda superficie necesita al arrancar: van juntos y en caché larga. Se comparan por nombre exacto; lo
@@ -45,6 +46,18 @@ export default defineConfig(({ mode }) => {
             env.VITE_LOCAL_DOMAIN || SURFACE_DOMAIN_DEFAULTS.localDomain
           );
           return html.replace('__THEME_BOOT_HOSTS__', JSON.stringify([...panelHosts, ...marketingHosts]));
+        },
+      },
+      {
+        // Las imágenes del catálogo salen del CDN o del dominio del bucket: su origen entra a la CSP al construir (VITE_MEDIA_ORIGIN).
+        name: 'csp-media-origin',
+        transformIndexHtml(html: string) {
+          const origin = parseMediaOrigin(env.VITE_MEDIA_ORIGIN);
+          if (origin === null) return html;
+          return html.replace(
+            /(<meta http-equiv="Content-Security-Policy" content=")([^"]*)(" \/>)/,
+            (_match, prefix: string, policy: string, suffix: string) => `${prefix}${withMediaOrigin(policy, origin)}${suffix}`
+          );
         },
       },
       {

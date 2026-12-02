@@ -21,6 +21,8 @@ const envSchema = z.object({
     .transform((val) => val === 'true'),
   /** Clave pública de Cloudflare Turnstile (la secreta vive solo en el backend). */
   VITE_TURNSTILE_SITE_KEY: z.string().optional(),
+  /** Origen https donde se sirven las imágenes del catálogo (CDN o dominio del bucket: `FILE_PUBLIC_BASE_URL` del API). Se suma a `img-src` de la CSP al construir. */
+  VITE_MEDIA_ORIGIN: z.string().optional(),
   VITE_TRIAL_DAYS: z.string().optional().default('14'),
   /** Dominio público: el panel vive en <VITE_PANEL_SUBDOMAIN>.<dominio> y cada tienda en <slug>.<dominio>. */
   VITE_PUBLIC_DOMAIN: z.string().min(1).default(SURFACE_DOMAIN_DEFAULTS.publicDomain),
