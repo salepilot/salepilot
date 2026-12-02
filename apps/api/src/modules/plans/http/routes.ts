@@ -1,15 +1,16 @@
 import type { JsonResponse, RouteModule } from '../../../http/contract/routeKit.js';
 import { billingUnavailable, unauthenticated } from '../../../shared/errors.js';
 import {
-  ANNUAL_DISCOUNT_PERCENT,
   FEATURE_KEYS,
-  LAUNCH_MONTHS,
   PLAN_CATALOG,
   PLAN_IDS,
+  bestPromotion,
+  pricedPlan,
   priceCopYear,
   regularPriceCopYear,
   type Features,
   type PlanDefinition,
+  type PriceBook,
 } from '../domain/catalog.js';
 import {
   cancelSubscription,
@@ -27,15 +28,28 @@ const featureMap = (features: Features): Record<string, boolean> => {
   return map;
 };
 
-const toPlan = (plan: PlanDefinition): JsonResponse<'listBillingPlans', 200>['items'][number] => ({
+const toPlan = (base: PlanDefinition, book: PriceBook): JsonResponse<'listBillingPlans', 200>['items'][number] => {
+  const plan = pricedPlan(base, book);
+  const { terms } = book;
+  const promotion = bestPromotion(plan, book);
+  return {
   id: plan.id,
   name: plan.name,
   priceCopMonth: plan.launchPriceCopMonth,
-  priceCopYear: priceCopYear(plan),
+  priceCopYear: priceCopYear(plan, terms),
   regularPriceCopMonth: plan.regularPriceCopMonth,
-  regularPriceCopYear: regularPriceCopYear(plan),
-  launchMonths: plan.regularPriceCopMonth === plan.launchPriceCopMonth ? 0 : LAUNCH_MONTHS,
-  annualDiscountPercent: plan.regularPriceCopMonth === 0 ? 0 : ANNUAL_DISCOUNT_PERCENT,
+  regularPriceCopYear: regularPriceCopYear(plan, terms),
+  launchMonths: plan.regularPriceCopMonth === plan.launchPriceCopMonth ? 0 : terms.launchMonths,
+  annualDiscountPercent: plan.regularPriceCopMonth === 0 ? 0 : terms.annualDiscountPercent,
+  promotion: promotion
+    ? {
+        id: promotion.id,
+        name: promotion.name,
+        percentOff: promotion.percentOff,
+        endsAt: promotion.endsAt.toISOString(),
+        priceCopMonth: Math.round(plan.launchPriceCopMonth * (1 - promotion.percentOff / 100)),
+      }
+    : null,
   trialDays: plan.trialDays,
   limits: {
     messages_month: plan.limits.messages_month,
@@ -46,7 +60,8 @@ const toPlan = (plan: PlanDefinition): JsonResponse<'listBillingPlans', 200>['it
     import_rows_per_job: plan.limits.import_rows_per_job,
   },
   features: featureMap(plan.features),
-});
+  };
+};
 
 export const createPlansRoutes =
   (deps: PlansDeps): RouteModule =>
@@ -60,8 +75,9 @@ export const createPlansRoutes =
     };
 
     kit.define(app, 'listBillingPlans', async () => {
+      const book = await deps.prices.current(deps.clock.now());
       const body: JsonResponse<'listBillingPlans', 200> = {
-        items: PLAN_IDS.map((id) => toPlan(PLAN_CATALOG[id])),
+        items: PLAN_IDS.map((id) => toPlan(PLAN_CATALOG[id], book)),
         nextCursor: null,
       };
       return body;

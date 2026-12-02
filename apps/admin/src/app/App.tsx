@@ -22,12 +22,18 @@ const UiLabPage = lazy(() => import('@/features/uilab/pages/UiLabPage'));
 const DesignAdminPage = lazy(() => import('@/features/design/pages/DesignAdminPage'));
 const AuditPage = lazy(() => import('@/features/audit/pages/AuditPage'));
 const AccountsPage = lazy(() => import('@/features/accounts/pages/AccountsPage'));
+const PricingPage = lazy(() => import('@/features/pricing/pages/PricingPage'));
+const PromotionsPage = lazy(() => import('@/features/promotions/pages/PromotionsPage'));
+const BannersPage = lazy(() => import('@/features/banners/pages/BannersPage'));
 
 /** Pantalla de cada sección del menú. Una sola tabla: una sección nueva sin pantalla no compila. */
 const SECTION_PAGES: Record<CpSection['id'], ReactElement> = {
   dashboard: <DashboardPage />,
   tenants: <TenantsPage />,
   users: <UsersPage />,
+  pricing: <PricingPage />,
+  promotions: <PromotionsPage />,
+  banners: <BannersPage />,
   flags: <FlagsPage />,
   sandbox: <SandboxPage />,
   uiLab: <UiLabPage />,

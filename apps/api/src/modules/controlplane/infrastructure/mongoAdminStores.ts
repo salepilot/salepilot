@@ -1,13 +1,17 @@
 import { MongoServerError, type Db, type Document } from 'mongodb';
 import type {
+  CpBannerStore,
   CpDesignStore,
   CpFlagStore,
   CpHandoffStore,
   CpHealthChecks,
   CpImpersonationStore,
+  CpPricingStore,
+  CpPromotionStore,
   CpSandboxStore,
   CpUserStore,
 } from '../application/ports.js';
+import type { BannerRecord, PricingConfig, PromotionRecord } from '../domain/commercial.js';
 import type { DesignDraftRecord, DesignVersionRecord } from '../domain/design.js';
 import type { FlagRecord } from '../domain/flags.js';
 import type { ImpersonationRecord } from '../domain/impersonation.js';
@@ -33,6 +37,8 @@ export const ensureControlPlaneAdminIndexes = async (db: Db): Promise<void> => {
   await impersonations.createIndex({ startedAt: 1 }, { expireAfterSeconds: 400 * 86_400 });
   await db.collection('cp_design_versions').createIndex({ publishedAt: -1 });
   // Los códigos de traspaso valen 60 s: Mongo los borra una hora después de vencer.
+  await db.collection('cp_promotions').createIndex({ updatedAt: -1 });
+  await db.collection('cp_banners').createIndex({ updatedAt: -1 });
   await db.collection('cp_impersonation_codes').createIndex({ expiresAt: 1 }, { expireAfterSeconds: 3600 });
 };
 
@@ -394,5 +400,137 @@ export const createMongoDesignStore = (db: Db): CpDesignStore => {
       return doc ? toVersion(doc) : null;
     },
     listVersions: async (limit) => (await versions.find().sort({ publishedAt: -1, _id: -1 }).limit(limit).toArray()).map(toVersion),
+  };
+};
+
+/* ───────────────────────────── Precios, promociones y avisos ───────────────────────────── */
+
+const DUP = (error: unknown): boolean => isDuplicate(error);
+
+export const createMongoPricingStore = (db: Db): CpPricingStore => {
+  const collection = db.collection<StringIdDoc>('cp_pricing');
+  const ID = 'plans';
+  return {
+    get: async () => {
+      const doc = await collection.findOne({ _id: ID });
+      if (!doc) return null;
+      return {
+        config: {
+          plans: {
+            plan_pro: { launchPriceCopMonth: Number(doc['plans']['plan_pro']['launchPriceCopMonth']), regularPriceCopMonth: Number(doc['plans']['plan_pro']['regularPriceCopMonth']) },
+            plan_business: { launchPriceCopMonth: Number(doc['plans']['plan_business']['launchPriceCopMonth']), regularPriceCopMonth: Number(doc['plans']['plan_business']['regularPriceCopMonth']) },
+          },
+          launchMonths: Number(doc['launchMonths']),
+          annualDiscountPercent: Number(doc['annualDiscountPercent']),
+        },
+        version: Number(doc['version']),
+        updatedAt: new Date(doc['updatedAt']),
+      };
+    },
+    save: async (config: PricingConfig, expectedVersion, now) => {
+      // Solo se copian las claves conocidas: el cuerpo de la petición nunca llega entero a Mongo.
+      const fields = {
+        plans: {
+          plan_pro: { launchPriceCopMonth: config.plans.plan_pro.launchPriceCopMonth, regularPriceCopMonth: config.plans.plan_pro.regularPriceCopMonth },
+          plan_business: { launchPriceCopMonth: config.plans.plan_business.launchPriceCopMonth, regularPriceCopMonth: config.plans.plan_business.regularPriceCopMonth },
+        },
+        launchMonths: config.launchMonths,
+        annualDiscountPercent: config.annualDiscountPercent,
+        updatedAt: now,
+        version: expectedVersion + 1,
+      };
+      if (expectedVersion === 1) {
+        try {
+          await collection.insertOne({ _id: ID, ...fields });
+          return 'ok';
+        } catch (error) {
+          if (DUP(error)) return 'conflict';
+          throw error;
+        }
+      }
+      return (await collection.updateOne({ _id: ID, version: expectedVersion }, { $set: fields })).matchedCount === 1 ? 'ok' : 'conflict';
+    },
+  };
+};
+
+export const createMongoPromotionStore = (db: Db): CpPromotionStore => {
+  const collection = db.collection<StringIdDoc>('cp_promotions');
+  const fromDoc = (doc: Document): PromotionRecord => ({
+    id: String(doc['_id']),
+    name: String(doc['name']),
+    percentOff: Number(doc['percentOff']),
+    planIds: Array.isArray(doc['planIds']) ? doc['planIds'].filter((id: unknown) => id === 'plan_pro' || id === 'plan_business') : [],
+    startsAt: new Date(doc['startsAt']),
+    endsAt: new Date(doc['endsAt']),
+    active: doc['active'] === true,
+    version: Number(doc['version']),
+    createdAt: new Date(doc['createdAt']),
+    updatedAt: new Date(doc['updatedAt']),
+  });
+  const toDoc = (record: PromotionRecord) => ({
+    name: record.name,
+    percentOff: record.percentOff,
+    planIds: [...record.planIds],
+    startsAt: record.startsAt,
+    endsAt: record.endsAt,
+    active: record.active,
+    version: record.version,
+    createdAt: record.createdAt,
+    updatedAt: record.updatedAt,
+  });
+  return {
+    list: async () => (await collection.find().sort({ updatedAt: -1, _id: -1 }).toArray()).map(fromDoc),
+    get: async (id) => {
+      const doc = await collection.findOne({ _id: id });
+      return doc ? fromDoc(doc) : null;
+    },
+    count: () => collection.countDocuments(),
+    insert: async (record) => {
+      await collection.insertOne({ _id: record.id, ...toDoc(record) });
+    },
+    save: async (record, expectedVersion) =>
+      (await collection.updateOne({ _id: record.id, version: expectedVersion }, { $set: toDoc(record) })).matchedCount === 1 ? 'ok' : 'conflict',
+  };
+};
+
+export const createMongoBannerStore = (db: Db): CpBannerStore => {
+  const collection = db.collection<StringIdDoc>('cp_banners');
+  const fromDoc = (doc: Document): BannerRecord => ({
+    id: String(doc['_id']),
+    placement: doc['placement'] === 'pricing' ? 'pricing' : 'top_bar',
+    message: String(doc['message']),
+    linkLabel: typeof doc['linkLabel'] === 'string' ? doc['linkLabel'] : null,
+    linkUrl: typeof doc['linkUrl'] === 'string' ? doc['linkUrl'] : null,
+    tone: doc['tone'] === 'promo' || doc['tone'] === 'warning' ? doc['tone'] : 'info',
+    startsAt: new Date(doc['startsAt']),
+    endsAt: doc['endsAt'] ? new Date(doc['endsAt']) : null,
+    active: doc['active'] === true,
+    version: Number(doc['version']),
+    updatedAt: new Date(doc['updatedAt']),
+  });
+  const toDoc = (record: BannerRecord) => ({
+    placement: record.placement,
+    message: record.message,
+    linkLabel: record.linkLabel,
+    linkUrl: record.linkUrl,
+    tone: record.tone,
+    startsAt: record.startsAt,
+    endsAt: record.endsAt,
+    active: record.active,
+    version: record.version,
+    updatedAt: record.updatedAt,
+  });
+  return {
+    list: async () => (await collection.find().sort({ updatedAt: -1, _id: -1 }).toArray()).map(fromDoc),
+    get: async (id) => {
+      const doc = await collection.findOne({ _id: id });
+      return doc ? fromDoc(doc) : null;
+    },
+    count: () => collection.countDocuments(),
+    insert: async (record) => {
+      await collection.insertOne({ _id: record.id, ...toDoc(record) });
+    },
+    save: async (record, expectedVersion) =>
+      (await collection.updateOne({ _id: record.id, version: expectedVersion }, { $set: toDoc(record) })).matchedCount === 1 ? 'ok' : 'conflict',
   };
 };

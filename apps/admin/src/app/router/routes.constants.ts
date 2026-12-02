@@ -15,6 +15,9 @@ export const CP_PATHS = {
   uiLab: '/laboratorio-ui',
   designAdmin: '/design-admin',
   accounts: '/cuentas',
+  pricing: '/precios',
+  promotions: '/promociones',
+  banners: '/avisos',
   forbidden: '/sin-permiso',
 } as const;
 
@@ -27,7 +30,7 @@ export type NavBlockId = 'operation' | 'platform' | 'design' | 'system';
 export const NAV_BLOCK_ORDER: readonly NavBlockId[] = ['operation', 'platform', 'design', 'system'];
 
 export interface CpSection {
-  id: 'dashboard' | 'tenants' | 'users' | 'flags' | 'sandbox' | 'uiLab' | 'designAdmin' | 'audit' | 'accounts';
+  id: 'dashboard' | 'tenants' | 'users' | 'pricing' | 'promotions' | 'banners' | 'flags' | 'sandbox' | 'uiLab' | 'designAdmin' | 'audit' | 'accounts';
   path: string;
   /** Permiso que da la sección. UX solamente: el servidor decide cada petición. */
   permission: CpPermission;
@@ -45,6 +48,9 @@ export const CP_SECTIONS: readonly CpSection[] = [
   { id: 'dashboard', path: CP_PATHS.dashboard, permission: 'metrics:read_aggregate', block: 'operation', icon: 'LayoutDashboard', navKey: 'nav.items.dashboard', titleKey: 'routeTitles.dashboard' },
   { id: 'tenants', path: CP_PATHS.tenants, permission: 'tenant:read', block: 'operation', icon: 'Store', navKey: 'nav.items.tenants', titleKey: 'routeTitles.tenants' },
   { id: 'users', path: CP_PATHS.users, permission: 'user:read', block: 'operation', icon: 'Users', navKey: 'nav.items.users', titleKey: 'routeTitles.users' },
+  { id: 'pricing', path: CP_PATHS.pricing, permission: 'billing:read', block: 'operation', icon: 'Tag', navKey: 'nav.items.pricing', titleKey: 'routeTitles.pricing' },
+  { id: 'promotions', path: CP_PATHS.promotions, permission: 'billing:read', block: 'operation', icon: 'Percent', navKey: 'nav.items.promotions', titleKey: 'routeTitles.promotions' },
+  { id: 'banners', path: CP_PATHS.banners, permission: 'design:read', block: 'design', icon: 'Megaphone', navKey: 'nav.items.banners', titleKey: 'routeTitles.banners' },
   { id: 'flags', path: CP_PATHS.flags, permission: 'flags:read', block: 'platform', icon: 'Flag', navKey: 'nav.items.flags', titleKey: 'routeTitles.flags' },
   { id: 'sandbox', path: CP_PATHS.sandbox, permission: 'sandbox:use', block: 'platform', icon: 'FlaskConical', navKey: 'nav.items.sandbox', titleKey: 'routeTitles.sandbox' },
   { id: 'uiLab', path: CP_PATHS.uiLab, permission: 'uilab:read', block: 'design', icon: 'Shapes', navKey: 'nav.items.uiLab', titleKey: 'routeTitles.uiLab' },

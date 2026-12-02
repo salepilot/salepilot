@@ -2,6 +2,7 @@ import React from 'react';
 import { MoneyText } from '@/shared/ui';
 import { createMoney } from '@/shared/api/money';
 import { useTranslation } from '@/shared/i18n';
+import { formatDateTime } from '@/shared/i18n/formatters';
 import type { BillingInterval, PlanViewModel } from '../api/mappers';
 import { planPricing } from '../api/planPricing';
 
@@ -33,6 +34,16 @@ export const PlanPrice: React.FC<PlanPriceProps> = ({ plan, interval }) => {
           {isYearly
             ? t('billing.thenYearly', { price: regularPrice.formatted })
             : t('billing.thenMonthly', { months: plan.launchMonths, price: regularPrice.formatted })}
+        </p>
+      )}
+      {!isFree && plan.promotion && (
+        <p className="mt-1 inline-flex max-w-full flex-wrap items-center gap-x-1 rounded-md bg-[var(--color-success-bg)] px-2 py-1 text-xs font-medium text-[var(--color-success-text)]">
+          {t('billing.promotion', {
+            name: plan.promotion.name,
+            percent: plan.promotion.percentOff,
+            price: plan.promotion.priceMonthly.formatted,
+            until: formatDateTime(plan.promotion.endsAt, { timeStyle: undefined }),
+          })}
         </p>
       )}
       {!isFree && isYearly && (

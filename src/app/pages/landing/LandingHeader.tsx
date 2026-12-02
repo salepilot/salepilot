@@ -3,6 +3,7 @@ import { useTranslation } from '@/shared/i18n';
 import { panelOrigin } from '@/shared/navigation';
 import { useTheme } from '@/shared/theme';
 import { BrandLogo, Icon, IconButton, LinkButton } from '@/shared/ui';
+import { BannerLine, useLandingBanners } from '@/shared/marketing';
 import { LANDING_NAV_ITEMS } from './landingSections.constants';
 
 export const LandingHeader = () => {
@@ -10,6 +11,7 @@ export const LandingHeader = () => {
   const { resolvedTheme, setThemeMode } = useTheme();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const appUrl = panelOrigin();
+  const announcements = useLandingBanners('top_bar');
 
   const toggleTheme = () => {
     setThemeMode(resolvedTheme === 'dark' ? 'light' : 'dark');
@@ -20,9 +22,15 @@ export const LandingHeader = () => {
   return (
     <>
       {/* Top Banner Announcement */}
-      <div className="bg-[var(--color-primary)] px-4 py-2 text-center text-xs font-semibold text-[var(--color-primary-contrast)] sm:text-sm">
-        {t('marketing.announcement')}
-      </div>
+      {/* La franja la administra el Control Plane (Avisos). Sin respuesta del servidor se muestra el texto fijo; con respuesta
+          y sin aviso vigente, no hay franja. */}
+      {announcements.isError ? (
+        <div className="bg-[var(--color-primary)] px-4 py-2 text-center text-xs font-semibold text-[var(--color-primary-contrast)] sm:text-sm">
+          {t('marketing.announcement')}
+        </div>
+      ) : (
+        announcements.data?.slice(0, 1).map((banner) => <BannerLine key={banner.id} banner={banner} />)
+      )}
 
       {/* Header following Top Bar Contract */}
       <header className="sticky top-0 z-40 border-b border-[var(--color-border)] bg-[var(--color-surface)]/95 backdrop-blur-md">

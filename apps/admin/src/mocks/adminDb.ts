@@ -12,6 +12,9 @@ export type MockDraft = components['schemas']['CpDesignDraft'];
 export type MockImpersonation = components['schemas']['CpImpersonation'];
 export type MockAudit = components['schemas']['CpAuditEntry'];
 type CpAccount = components['schemas']['CpAccount'];
+export type MockPricing = components['schemas']['CpPricing'];
+export type MockPromotion = components['schemas']['CpPromotion'];
+export type MockBanner = components['schemas']['CpBanner'];
 
 /**
  * Base simulada de administración (solo desarrollo y pruebas). Determinista y en memoria: nada se guarda en el navegador y
@@ -191,6 +194,56 @@ export const setMockAccountRole = (id: string, role: CpRole, extraPermissions: r
   return next;
 };
 
+/* ───────────── Precios, promociones y avisos ───────────── */
+
+const DEFAULT_PRICING: MockPricing = {
+  plans: [
+    { planId: 'plan_pro', name: 'Plan Pro', launchPriceCopMonth: 91_000, regularPriceCopMonth: 136_500 },
+    { planId: 'plan_business', name: 'Plan Business', launchPriceCopMonth: 260_000, regularPriceCopMonth: 390_000 },
+  ],
+  launchMonths: 3,
+  annualDiscountPercent: 20,
+  version: 1,
+  updatedAt: null,
+  isDefault: true,
+};
+let pricing: MockPricing = DEFAULT_PRICING;
+export const currentPricing = (): MockPricing => pricing;
+export const setPricing = (next: MockPricing): void => {
+  pricing = next;
+};
+
+const lifecycle = (item: { active: boolean; startsAt: string; endsAt: string | null }, now = Date.now()): MockPromotion['status'] => {
+  if (!item.active) return 'inactive';
+  if (now < Date.parse(item.startsAt)) return 'scheduled';
+  if (item.endsAt !== null && now >= Date.parse(item.endsAt)) return 'ended';
+  return 'running';
+};
+export const lifecycleOf = lifecycle;
+
+const seedPromotions = (): MockPromotion[] => [
+  { id: 'promo_1', name: 'Lanzamiento de fin de año', percentOff: 20, planIds: ['plan_pro'], startsAt: new Date(BASE_TIME - 5 * DAY_MS).toISOString(), endsAt: new Date(BASE_TIME + 25 * DAY_MS).toISOString(), active: true, status: 'running', version: 1, updatedAt: new Date(BASE_TIME).toISOString() },
+  { id: 'promo_2', name: 'Black Friday', percentOff: 35, planIds: ['plan_pro', 'plan_business'], startsAt: new Date(BASE_TIME - 40 * DAY_MS).toISOString(), endsAt: new Date(BASE_TIME - 30 * DAY_MS).toISOString(), active: true, status: 'ended', version: 2, updatedAt: new Date(BASE_TIME - 30 * DAY_MS).toISOString() },
+];
+let promotions = seedPromotions();
+export const allPromotions = (): MockPromotion[] => promotions.map((item) => ({ ...item, status: lifecycle(item) }));
+export const findPromotion = (id: string): MockPromotion | undefined => promotions.find((item) => item.id === id);
+export const savePromotion = (next: MockPromotion): MockPromotion => {
+  promotions = promotions.some((item) => item.id === next.id) ? promotions.map((item) => (item.id === next.id ? next : item)) : [next, ...promotions];
+  return { ...next, status: lifecycle(next) };
+};
+
+const seedBanners = (): MockBanner[] => [
+  { id: 'ban_1', placement: 'top_bar', message: 'Conversaciones, catálogo y pedidos en un solo flujo.', linkLabel: 'Ver planes', linkUrl: '/#precios', tone: 'promo', startsAt: new Date(BASE_TIME - 10 * DAY_MS).toISOString(), endsAt: null, active: true, status: 'running', version: 1, updatedAt: new Date(BASE_TIME).toISOString() },
+];
+let banners = seedBanners();
+export const allBanners = (): MockBanner[] => banners.map((item) => ({ ...item, status: lifecycle(item) }));
+export const findBanner = (id: string): MockBanner | undefined => banners.find((item) => item.id === id);
+export const saveBanner = (next: MockBanner): MockBanner => {
+  banners = banners.some((item) => item.id === next.id) ? banners.map((item) => (item.id === next.id ? next : item)) : [next, ...banners];
+  return { ...next, status: lifecycle(next) };
+};
+
 /* ───────────── Audit Log ───────────── */
 
 const AUDIT_SEED = [
@@ -266,5 +319,8 @@ export const resetAdminDb = (): void => {
   drafts.clear();
   impersonations.clear();
   accountOverrides.clear();
+  pricing = DEFAULT_PRICING;
+  promotions = seedPromotions();
+  banners = seedBanners();
   seedAudit();
 };

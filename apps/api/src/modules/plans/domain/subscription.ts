@@ -1,7 +1,9 @@
 import {
-  LAUNCH_MONTHS,
   NO_FEATURES,
   PLAN_CATALOG,
+  defaultPriceBook,
+  pricedPlan,
+  type PriceBook,
   TIER_OF,
   TRIAL_DATA_RETENTION_DAYS,
   TRIAL_DAYS,
@@ -110,26 +112,27 @@ interface PriceView {
 }
 
 /** Lo que paga hoy y lo que pasará a pagar, calculado en el servidor; el cliente debe ver el aumento pactado. */
-const priceOf = (record: SubscriptionRecord, now: Date): PriceView => {
+const priceOf = (record: SubscriptionRecord, now: Date, book: PriceBook): PriceView => {
   const none: PriceView = { priceCop: null, nextPriceCop: null, priceChangesAt: null };
   const paid = record.status === 'active' || record.status === 'past_due';
   if (!paid || record.billingInterval === null || record.subscribedAt === null) {
     return none;
   }
-  const plan = PLAN_CATALOG[record.planId];
+  const plan = pricedPlan(PLAN_CATALOG[record.planId], book);
+  const { terms } = book;
   if (record.billingInterval === 'month') {
-    const launchEnds = addMonths(record.subscribedAt, LAUNCH_MONTHS);
+    const launchEnds = addMonths(record.subscribedAt, terms.launchMonths);
     return now.getTime() < launchEnds.getTime()
       ? { priceCop: plan.launchPriceCopMonth, nextPriceCop: plan.regularPriceCopMonth, priceChangesAt: launchEnds.toISOString() }
       : { priceCop: plan.regularPriceCopMonth, nextPriceCop: null, priceChangesAt: null };
   }
   const firstYearEnds = addMonths(record.subscribedAt, 12);
   return now.getTime() < firstYearEnds.getTime()
-    ? { priceCop: priceCopYear(plan), nextPriceCop: regularPriceCopYear(plan), priceChangesAt: firstYearEnds.toISOString() }
-    : { priceCop: regularPriceCopYear(plan), nextPriceCop: null, priceChangesAt: null };
+    ? { priceCop: priceCopYear(plan, terms), nextPriceCop: regularPriceCopYear(plan, terms), priceChangesAt: firstYearEnds.toISOString() }
+    : { priceCop: regularPriceCopYear(plan, terms), nextPriceCop: null, priceChangesAt: null };
 };
 
-export const toSubscriptionView = (record: SubscriptionRecord, now: Date): SubscriptionView => {
+export const toSubscriptionView = (record: SubscriptionRecord, now: Date, book: PriceBook = defaultPriceBook()): SubscriptionView => {
   const status = effectiveStatus(record, now);
   const retentionEnds =
     status === 'trial_expired' && record.trialEndsAt
@@ -144,7 +147,7 @@ export const toSubscriptionView = (record: SubscriptionRecord, now: Date): Subsc
     gracePeriodEndsAt: null,
     dataRetentionEndsAt: iso(retentionEnds),
     billingInterval: record.billingInterval,
-    ...priceOf(record, now),
+    ...priceOf(record, now, book),
     pendingPlan: record.pendingPlan,
     pendingChangeAt: iso(record.pendingChangeAt),
     serverTime: now.toISOString(),

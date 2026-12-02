@@ -207,16 +207,65 @@ export const PLAN_CATALOG: Readonly<Record<PlanId, PlanDefinition>> = {
   },
 };
 
+/** Condiciones comerciales que el Control Plane puede ajustar (precios aparte). */
+export interface PriceTerms {
+  launchMonths: number;
+  annualDiscountPercent: number;
+}
+
+export const DEFAULT_TERMS: PriceTerms = { launchMonths: LAUNCH_MONTHS, annualDiscountPercent: ANNUAL_DISCOUNT_PERCENT };
+
+export interface PaidPrice {
+  launchPriceCopMonth: number;
+  regularPriceCopMonth: number;
+}
+
+/** Promoción vigente (descuento sobre el precio mensual de lanzamiento), solo informativa mientras no haya pasarela. */
+export interface PlanPromotion {
+  id: string;
+  name: string;
+  percentOff: number;
+  planIds: readonly PlanId[];
+  endsAt: Date;
+}
+
+/**
+ * Precios y condiciones VIGENTES de los planes de pago. Los valores del catálogo son los por defecto; el Control Plane los
+ * cambia (colección `cp_pricing`) y `compose.ts` entrega el libro vigente a este módulo por un puerto.
+ */
+export interface PriceBook {
+  plans: Readonly<Record<'plan_pro' | 'plan_business', PaidPrice>>;
+  terms: PriceTerms;
+  promotions: readonly PlanPromotion[];
+}
+
+export const defaultPriceBook = (): PriceBook => ({
+  plans: {
+    plan_pro: { launchPriceCopMonth: PLAN_CATALOG.plan_pro.launchPriceCopMonth, regularPriceCopMonth: PLAN_CATALOG.plan_pro.regularPriceCopMonth },
+    plan_business: { launchPriceCopMonth: PLAN_CATALOG.plan_business.launchPriceCopMonth, regularPriceCopMonth: PLAN_CATALOG.plan_business.regularPriceCopMonth },
+  },
+  terms: DEFAULT_TERMS,
+  promotions: [],
+});
+
+/** El plan con los precios del libro vigente (el gratuito no cambia). */
+export const pricedPlan = (plan: PlanDefinition, book: PriceBook): PlanDefinition =>
+  plan.id === 'plan_pro' || plan.id === 'plan_business' ? { ...plan, ...book.plans[plan.id] } : plan;
+
 /** Primer año pagado por adelantado: (lanzamiento × precio de lanzamiento + resto × precio regular) × (1 − descuento). */
-export const priceCopYear = (plan: PlanDefinition): number =>
+export const priceCopYear = (plan: PlanDefinition, terms: PriceTerms = DEFAULT_TERMS): number =>
   Math.round(
-    (LAUNCH_MONTHS * plan.launchPriceCopMonth + (12 - LAUNCH_MONTHS) * plan.regularPriceCopMonth) *
-      (1 - ANNUAL_DISCOUNT_PERCENT / 100),
+    (terms.launchMonths * plan.launchPriceCopMonth + (12 - terms.launchMonths) * plan.regularPriceCopMonth) *
+      (1 - terms.annualDiscountPercent / 100),
   );
 
 /** Renovación a 12 meses regulares. */
-export const regularPriceCopYear = (plan: PlanDefinition): number =>
-  Math.round(12 * plan.regularPriceCopMonth * (1 - ANNUAL_DISCOUNT_PERCENT / 100));
+export const regularPriceCopYear = (plan: PlanDefinition, terms: PriceTerms = DEFAULT_TERMS): number =>
+  Math.round(12 * plan.regularPriceCopMonth * (1 - terms.annualDiscountPercent / 100));
+
+/** La promoción vigente de mayor descuento que aplica al plan, o `null`. */
+export const bestPromotion = (plan: PlanDefinition, book: PriceBook): PlanPromotion | null =>
+  book.promotions.filter((promotion) => promotion.planIds.includes(plan.id)).reduce<PlanPromotion | null>((best, promotion) => (best === null || promotion.percentOff > best.percentOff ? promotion : best), null);
 
 /** El plan de pago más barato que incluye la función; `null` si ninguno la incluye. */
 export const cheapestTierWith = (feature: FeatureKey): PaidTier | null => {

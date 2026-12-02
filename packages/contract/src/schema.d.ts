@@ -3945,6 +3945,111 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cp/pricing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Control Plane, precios vigentes de los planes de pago */
+        get: operations["cpPricingGet"];
+        /** Control Plane, cambiar los precios de los planes de pago */
+        put: operations["cpPricingSet"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/promotions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Control Plane, promociones y descuentos */
+        get: operations["cpPromotionsList"];
+        put?: never;
+        /** Control Plane, crear una promoción */
+        post: operations["cpPromotionCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/promotions/{promotionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Control Plane, cambiar o desactivar una promoción */
+        put: operations["cpPromotionUpdate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/banners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Control Plane, avisos de la página de inicio */
+        get: operations["cpBannersList"];
+        put?: never;
+        /** Control Plane, crear un aviso de la página de inicio */
+        post: operations["cpBannerCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/banners/{bannerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Control Plane, cambiar o desactivar un aviso */
+        put: operations["cpBannerUpdate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/landing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Avisos y promociones vigentes de la página de inicio */
+        get: operations["getLandingContent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cp/audit": {
         parameters: {
             query?: never;
@@ -4248,6 +4353,118 @@ export interface components {
             /** @description Hash del registro anterior; la cadena detecta alteraciones. */
             prevHash: string;
             hash: string;
+        };
+        CpPlanPrice: {
+            /** @enum {string} */
+            planId: "plan_pro" | "plan_business";
+            name: string;
+            launchPriceCopMonth: number;
+            regularPriceCopMonth: number;
+        };
+        CpPricing: {
+            plans: components["schemas"]["CpPlanPrice"][];
+            launchMonths: number;
+            annualDiscountPercent: number;
+            /** @description Versión para If-Match (1 mientras nadie los cambió). */
+            version: number;
+            /** Format: date-time */
+            updatedAt: string | null;
+            isDefault: boolean;
+        };
+        CpPricingInput: {
+            plans: {
+                /** @enum {string} */
+                planId: "plan_pro" | "plan_business";
+                launchPriceCopMonth: number;
+                regularPriceCopMonth: number;
+            }[];
+            launchMonths: number;
+            annualDiscountPercent: number;
+            reason: string;
+        };
+        CpPromotion: {
+            id: string;
+            name: string;
+            percentOff: number;
+            planIds: ("plan_pro" | "plan_business")[];
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            active: boolean;
+            /**
+             * @description Estado calculado por el servidor con su reloj.
+             * @enum {string}
+             */
+            status: "scheduled" | "running" | "ended" | "inactive";
+            version: number;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        CpPromotionInput: {
+            name: string;
+            percentOff: number;
+            planIds: ("plan_pro" | "plan_business")[];
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            active: boolean;
+            reason: string;
+        };
+        CpBanner: {
+            id: string;
+            /** @enum {string} */
+            placement: "top_bar" | "pricing";
+            message: string;
+            linkLabel: string | null;
+            linkUrl: string | null;
+            /** @enum {string} */
+            tone: "info" | "promo" | "warning";
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string | null;
+            active: boolean;
+            /** @enum {string} */
+            status: "scheduled" | "running" | "ended" | "inactive";
+            version: number;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        CpBannerInput: {
+            /** @enum {string} */
+            placement: "top_bar" | "pricing";
+            message: string;
+            linkLabel?: string | null;
+            linkUrl?: string | null;
+            /** @enum {string} */
+            tone: "info" | "promo" | "warning";
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt?: string | null;
+            active: boolean;
+        };
+        LandingContent: {
+            banners: {
+                id: string;
+                /** @enum {string} */
+                placement: "top_bar" | "pricing";
+                message: string;
+                linkLabel: string | null;
+                linkUrl: string | null;
+                /** @enum {string} */
+                tone: "info" | "promo" | "warning";
+            }[];
+            promotions: {
+                id: string;
+                name: string;
+                percentOff: number;
+                planIds: string[];
+                /** Format: date-time */
+                endsAt: string;
+            }[];
         };
         CpSandboxScenarios: {
             emptyState: boolean;
@@ -7117,6 +7334,16 @@ export interface components {
              * @example 20
              */
             annualDiscountPercent: number;
+            /** @description Promoción vigente que aplica a este plan (descuento sobre el precio mensual). Solo informativa mientras no haya pasarela de pagos; `null` si no hay ninguna. */
+            promotion?: null | {
+                id: string;
+                name: string;
+                percentOff: number;
+                /** Format: date-time */
+                endsAt: string;
+                /** @description Precio mensual de lanzamiento con la promoción aplicada. */
+                priceCopMonth: number;
+            };
             /**
              * @description Días de prueba gratuita del plan (la prueba es el plan Gratuito con las funciones de Pro y los límites del Gratuito; 0 en los planes de pago).
              * @example 3
@@ -15541,6 +15768,261 @@ export interface operations {
             404: components["responses"]["404Error"];
             409: components["responses"]["409Error"];
             422: components["responses"]["422Error"];
+        };
+    };
+    cpPricingGet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Precios vigentes. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpPricing"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+        };
+    };
+    cpPricingSet: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Versión que el cliente editó. Si cambió, el servidor responde 409 `version_conflict`. */
+                "If-Match": components["parameters"]["CpIfMatch"];
+                /** @description Clave única por intento (UUID). Repetirla devuelve el mismo resultado sin repetir el efecto. */
+                "Idempotency-Key": components["parameters"]["CpIdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CpPricingInput"];
+            };
+        };
+        responses: {
+            /** @description Precios actualizados. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpPricing"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    cpPromotionsList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Promociones. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["CpPromotion"][];
+                    };
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+        };
+    };
+    cpPromotionCreate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Clave única por intento (UUID). Repetirla devuelve el mismo resultado sin repetir el efecto. */
+                "Idempotency-Key": components["parameters"]["CpIdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CpPromotionInput"];
+            };
+        };
+        responses: {
+            /** @description Promoción creada. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpPromotion"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    cpPromotionUpdate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Versión que el cliente editó. Si cambió, el servidor responde 409 `version_conflict`. */
+                "If-Match": components["parameters"]["CpIfMatch"];
+                /** @description Clave única por intento (UUID). Repetirla devuelve el mismo resultado sin repetir el efecto. */
+                "Idempotency-Key": components["parameters"]["CpIdempotencyKey"];
+            };
+            path: {
+                promotionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CpPromotionInput"];
+            };
+        };
+        responses: {
+            /** @description Promoción actualizada. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpPromotion"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    cpBannersList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Avisos. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["CpBanner"][];
+                    };
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+        };
+    };
+    cpBannerCreate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Clave única por intento (UUID). Repetirla devuelve el mismo resultado sin repetir el efecto. */
+                "Idempotency-Key": components["parameters"]["CpIdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CpBannerInput"];
+            };
+        };
+        responses: {
+            /** @description Aviso creado. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpBanner"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    cpBannerUpdate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Versión que el cliente editó. Si cambió, el servidor responde 409 `version_conflict`. */
+                "If-Match": components["parameters"]["CpIfMatch"];
+                /** @description Clave única por intento (UUID). Repetirla devuelve el mismo resultado sin repetir el efecto. */
+                "Idempotency-Key": components["parameters"]["CpIdempotencyKey"];
+            };
+            path: {
+                bannerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CpBannerInput"];
+            };
+        };
+        responses: {
+            /** @description Aviso actualizado. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpBanner"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    getLandingContent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Contenido vigente. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LandingContent"];
+                };
+            };
         };
     };
     cpAuditList: {

@@ -18,11 +18,15 @@ import {
 import { createCpRoutes } from './modules/controlplane/http/routes.js';
 import { createCpAccessTokens } from './modules/controlplane/infrastructure/cpTokens.js';
 import { createMongoHealthProbe, createMongoMetricsStore } from './modules/controlplane/infrastructure/mongoMetricsStore.js';
+import { createPriceSource } from './modules/controlplane/infrastructure/priceSource.js';
 import { createMongoTenantStore } from './modules/controlplane/infrastructure/mongoTenantStore.js';
 import {
   createHealthChecks,
   createMongoDesignStore,
+  createMongoBannerStore,
   createMongoFlagStore,
+  createMongoPricingStore,
+  createMongoPromotionStore,
   createMongoHandoffStore,
   createMongoImpersonationStore,
   createMongoSandboxStore,
@@ -181,6 +185,7 @@ import { createHtmlSanitizer } from './modules/catalog/infrastructure/htmlSaniti
 import { createMongoImageReferences, createMongoProductStore, ensureCatalogProductIndexes } from './modules/catalog/infrastructure/mongoProductStore.js';
 import { createMongoTaxonomyStore, ensureCatalogTaxonomyIndexes } from './modules/catalog/infrastructure/mongoTaxonomyStore.js';
 import { createSubscriptionGateway } from './modules/plans/application/gateway.js';
+import { defaultPriceBook, PLAN_CATALOG } from './modules/plans/domain/catalog.js';
 import { createEntitlementGuards, type PlansDeps } from './modules/plans/application/service.js';
 import { createPlansRoutes } from './modules/plans/http/routes.js';
 import { createMongoSubscriptionStore, ensurePlansIndexes } from './modules/plans/infrastructure/mongoSubscriptionStore.js';
@@ -361,7 +366,17 @@ export const composeApp = async (
   const aiUsage = createMongoAiUsageStore(mongo.db);
   const integrationStore = createMongoIntegrationStore(mongo.db);
   const bookingStore = createMongoBookingStore(mongo.db);
+  // Precios, promociones y avisos: los fija el Control Plane; el módulo de planes los lee por un puerto (con caché corta).
+  const defaultBook = defaultPriceBook();
+  const pricingDefaults = {
+    names: { plan_pro: PLAN_CATALOG.plan_pro.name, plan_business: PLAN_CATALOG.plan_business.name },
+    config: { plans: defaultBook.plans, launchMonths: defaultBook.terms.launchMonths, annualDiscountPercent: defaultBook.terms.annualDiscountPercent },
+  };
+  const cpPricing = createMongoPricingStore(mongo.db);
+  const cpPromotions = createMongoPromotionStore(mongo.db);
+  const cpBanners = createMongoBannerStore(mongo.db);
   const plansDeps: PlansDeps = {
+    prices: createPriceSource({ pricing: cpPricing, promotions: cpPromotions, defaults: pricingDefaults.config }),
     store: subscriptions,
     clock,
     // Cada módulo que mide consumo se conecta aquí; lo que aún no se mide cuenta 0. Los puestos son los
@@ -1168,6 +1183,10 @@ export const composeApp = async (
         },
       },
       impersonations: cpImpersonations,
+      pricing: cpPricing,
+      promotions: cpPromotions,
+      banners: cpBanners,
+      pricingDefaults,
       handoffs: createMongoHandoffStore(mongo.db),
       panelTokens: {
         issueImpersonated: ({ userId, tenantId, role, impersonation, ttlSeconds }) =>

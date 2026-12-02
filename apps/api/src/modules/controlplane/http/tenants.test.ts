@@ -272,7 +272,8 @@ describe('Negocios del Control Plane (API completa, Mongo en memoria)', { timeou
       const root = await signIn();
       const tenant = await named('Jade Joyas', '2026-04-07T00:00:00Z');
       expect((await suspend(root.accessToken, tenant.tenantId)).status).toBe(200);
-      const today = h.clock.now().toISOString().slice(0, 10);
+      // El servidor corta los días en la hora de Bogotá (UTC-5): con la fecha UTC, después de las 19:00 el rango es «futuro».
+      const today = new Date(h.clock.now().getTime() - 5 * 3_600_000).toISOString().slice(0, 10);
       const res = await h.call('GET', `/cp/metrics/overview?from=${today}&to=${today}&status=suspended`, undefined, bearer(root.accessToken), ip());
       expect(res.status).toBe(200);
       expect(Object(res.body['kpis'])['suspendedTenants']).toBeGreaterThanOrEqual(1);

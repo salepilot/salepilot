@@ -90,6 +90,14 @@ export const handlers = [
     });
   }),
 
+  // Avisos y promociones de la landing (los fija el Control Plane).
+  http.get('/api/v1/public/landing', () =>
+    HttpResponse.json({
+      banners: [{ id: 'ban_mock', placement: 'top_bar', message: 'Conversaciones, catálogo y pedidos en un solo flujo.', linkLabel: null, linkUrl: null, tone: 'promo' }],
+      promotions: [],
+    }),
+  ),
+
   // 7. POST /auth/refresh
   http.post('/api/v1/auth/refresh', () => {
     if (!getMockAuthUser()) {

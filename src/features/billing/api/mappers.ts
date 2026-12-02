@@ -18,6 +18,8 @@ export interface PlanViewModel {
   regularPriceAnnually: Money;
   launchMonths: number;
   annualDiscountPercent: number;
+  /** Promoción vigente que aplica al plan (descuento sobre el precio mensual de lanzamiento); informativa. */
+  promotion?: { name: string; percentOff: number; endsAt: Date; priceMonthly: Money } | null;
   trialDays: number;
   limits: PlanDto['limits'];
   /** Funciones del plan: clave del contrato → incluida o no. */
@@ -77,6 +79,7 @@ export const mapPlanDtoToViewModel = (dto: PlanDto): PlanViewModel => ({
   regularPriceAnnually: createMoney(dto.regularPriceCopYear),
   launchMonths: dto.launchMonths,
   annualDiscountPercent: dto.annualDiscountPercent,
+  promotion: dto.promotion ? { name: dto.promotion.name, percentOff: dto.promotion.percentOff, endsAt: new Date(dto.promotion.endsAt), priceMonthly: createMoney(dto.promotion.priceCopMonth) } : null,
   trialDays: dto.trialDays,
   limits: dto.limits,
   features: dto.features,

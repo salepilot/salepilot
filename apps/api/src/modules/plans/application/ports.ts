@@ -1,3 +1,4 @@
+import type { PriceBook } from '../domain/catalog.js';
 import type { SubscriptionRecord } from '../domain/subscription.js';
 
 export interface Clock {
@@ -14,6 +15,11 @@ export interface SubscriptionStore {
   /** Fecha de alta del negocio, para los negocios anteriores al módulo de planes. */
   tenantCreatedAt(tenantId: string): Promise<Date | null>;
   setCancelAtPeriodEnd(tenantId: string, value: boolean): Promise<void>;
+}
+
+/** Precios y promociones vigentes. Lo implementa `compose.ts` con lo que fija el Control Plane (con caché corta). */
+export interface PriceSource {
+  current(now: Date): Promise<PriceBook>;
 }
 
 /** Consumo actual por métrica. Cada módulo que mide algo se conecta en `compose.ts`; lo que no mide cuenta 0. */

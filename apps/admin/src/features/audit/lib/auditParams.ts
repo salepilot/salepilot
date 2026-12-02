@@ -17,6 +17,15 @@ export const AUDIT_ACTIONS = [
   'sandbox.scenarios_set',
   'design.publish',
   'design.rollback',
+  'impersonation.handoff',
+  'impersonation.open',
+  'pricing.set',
+  'promotion.create',
+  'promotion.update',
+  'promotion.deactivate',
+  'banner.create',
+  'banner.update',
+  'banner.deactivate',
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

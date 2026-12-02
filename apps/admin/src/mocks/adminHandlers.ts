@@ -1,6 +1,15 @@
 import { http, HttpResponse } from 'msw';
 import { canAssignTenantRole, CP_PERMISSIONS, CP_ROLES, cpPermissionSchema, cpRoleSchema, NON_GRANTABLE_PERMISSIONS, IMPERSONATION_LIMITS } from '@salepilot/auth-rbac';
 import {
+  allBanners,
+  lifecycleOf,
+  allPromotions,
+  currentPricing,
+  findBanner,
+  findPromotion,
+  saveBanner,
+  savePromotion,
+  setPricing,
   activateVersion,
   activeVersion,
   allAudit,
@@ -103,6 +112,62 @@ const isTokens = (value: unknown): value is MockTokens => {
     const color: unknown = Reflect.get(palette, key);
     return typeof color === 'string' && HEX.test(color);
   });
+};
+
+const PLAN_IDS = ['plan_pro', 'plan_business'] as const;
+const TONES = ['info', 'promo', 'warning'] as const;
+const PLACEMENTS = ['top_bar', 'pricing'] as const;
+const hasMarkup = (value: string): boolean => value.includes('<') || value.includes('>');
+const isoOf = (value: unknown): string | null => {
+  const date = typeof value === 'string' ? new Date(value) : null;
+  return date && !Number.isNaN(date.getTime()) ? date.toISOString() : null;
+};
+const safeLink = (value: string): boolean => {
+  if (value.startsWith('/')) return !value.startsWith('//') && !value.includes('\\');
+  try {
+    return new URL(value).protocol === 'https:';
+  } catch {
+    return false;
+  }
+};
+
+/** Cuerpo de una promoción con las mismas reglas que el servidor; devuelve los campos y el motivo, o el 422. */
+const promotionInput = async (request: Request) => {
+  const body = await jsonBody(request);
+  const reason = cleanReason(body['reason']);
+  if (reason instanceof Response) return reason;
+  const problems: FieldProblem[] = [];
+  const name = typeof body['name'] === 'string' ? body['name'].trim() : '';
+  if (name.length < 3 || name.length > 80 || hasMarkup(name)) problems.push({ field: 'name', error: 'El nombre tiene de 3 a 80 caracteres, sin símbolos < ni >.' });
+  const percentOff = Number(body['percentOff']);
+  if (!Number.isInteger(percentOff) || percentOff < 1 || percentOff > 90) problems.push({ field: 'percentOff', error: 'El descuento va de 1 a 90 %.' });
+  const planIds = Array.isArray(body['planIds']) ? body['planIds'].filter((id: unknown): id is (typeof PLAN_IDS)[number] => isMember(PLAN_IDS, typeof id === 'string' ? id : null)) : [];
+  if (planIds.length === 0) problems.push({ field: 'planIds', error: 'Elige al menos un plan, sin repetir.' });
+  const startsAt = isoOf(body['startsAt']);
+  const endsAt = isoOf(body['endsAt']);
+  if (startsAt === null || endsAt === null || Date.parse(endsAt) <= Date.parse(startsAt)) problems.push({ field: 'endsAt', error: 'La fecha final debe ser posterior a la inicial.' });
+  else if (Date.parse(endsAt) - Date.parse(startsAt) > 366 * 86_400_000) problems.push({ field: 'endsAt', error: 'Una promoción dura como máximo 366 días.' });
+  if (problems.length > 0) return validationFail(problems);
+  return { reason, fields: { name, percentOff, planIds, startsAt: startsAt ?? '', endsAt: endsAt ?? '', active: body['active'] === true } };
+};
+
+const bannerInput = async (request: Request) => {
+  const body = await jsonBody(request);
+  const problems: FieldProblem[] = [];
+  const message = typeof body['message'] === 'string' ? body['message'].trim() : '';
+  if (message.length < 3 || message.length > 160 || hasMarkup(message)) problems.push({ field: 'message', error: 'El mensaje tiene de 3 a 160 caracteres, en texto plano.' });
+  const linkUrl = typeof body['linkUrl'] === 'string' && body['linkUrl'].trim() !== '' ? body['linkUrl'].trim() : null;
+  const linkLabel = typeof body['linkLabel'] === 'string' && body['linkLabel'].trim() !== '' ? body['linkLabel'].trim() : null;
+  if (linkUrl !== null && !safeLink(linkUrl)) problems.push({ field: 'linkUrl', error: 'Usa una dirección https:// o una ruta interna que empiece con /.' });
+  if (linkUrl !== null && (linkLabel === null || linkLabel.length > 40)) problems.push({ field: 'linkLabel', error: 'Con enlace, el texto del botón tiene de 1 a 40 caracteres.' });
+  const placement = typeof body['placement'] === 'string' && isMember(PLACEMENTS, body['placement']) ? body['placement'] : null;
+  const tone = typeof body['tone'] === 'string' && isMember(TONES, body['tone']) ? body['tone'] : null;
+  if (placement === null || tone === null) problems.push({ field: placement === null ? 'placement' : 'tone', error: 'Valor no válido.' });
+  const startsAt = isoOf(body['startsAt']);
+  const endsAt = body['endsAt'] === null || body['endsAt'] === undefined ? null : isoOf(body['endsAt']);
+  if (startsAt === null || (endsAt !== null && Date.parse(endsAt) <= Date.parse(startsAt))) problems.push({ field: 'endsAt', error: 'La fecha final debe ser posterior a la inicial.' });
+  if (problems.length > 0 || placement === null || tone === null || startsAt === null) return validationFail(problems.length > 0 ? problems : [{ field: 'message', error: 'Dato no válido.' }]);
+  return { placement, message, linkLabel: linkUrl === null ? null : linkLabel, linkUrl, tone, startsAt, endsAt, active: body['active'] === true };
 };
 
 export const adminHandlers = [
@@ -433,6 +498,138 @@ export const adminHandlers = [
       activateVersion(target.isDefault ? null : target.id);
       pushAudit({ actor: { accountId: guarded.account.id, role: guarded.account.role }, action: 'design.rollback', summary: 'Versión de diseño reactivada.', resource: { type: 'design_version', id: versionId, tenantId: null }, reason });
       return { status: 200, body: { ...target, active: true } };
+    });
+  }),
+
+  /* ───────────── Precios ───────────── */
+  http.get(`${BASE}/pricing`, async ({ request }) => {
+    const guarded = await guard(request, 'billing:read');
+    return isGuarded(guarded) ? HttpResponse.json(currentPricing()) : guarded;
+  }),
+
+  http.put(`${BASE}/pricing`, async ({ request }) => {
+    const guarded = await guard(request, 'billing:write');
+    if (!isGuarded(guarded)) return guarded;
+    const key = readKey(request);
+    if (key instanceof Response) return key;
+    const expected = readIfMatch(request);
+    if (expected instanceof Response) return expected;
+    const body = await jsonBody(request);
+    const reason = cleanReason(body['reason']);
+    if (reason instanceof Response) return reason;
+    const current = currentPricing();
+    const incoming = Array.isArray(body['plans']) ? body['plans'] : [];
+    const problems: FieldProblem[] = [];
+    const plans = current.plans.map((plan) => {
+      const sent = incoming.find((item: unknown) => item && typeof item === 'object' && Reflect.get(item, 'planId') === plan.planId);
+      const launch = Number(sent ? Reflect.get(sent, 'launchPriceCopMonth') : Number.NaN);
+      const regular = Number(sent ? Reflect.get(sent, 'regularPriceCopMonth') : Number.NaN);
+      for (const [name, value, was] of [['launchPriceCopMonth', launch, plan.launchPriceCopMonth], ['regularPriceCopMonth', regular, plan.regularPriceCopMonth]] as const) {
+        const field = `plans.${plan.planId}.${name}`;
+        if (!Number.isInteger(value) || value < 10_000 || value > 10_000_000) problems.push({ field, error: 'Usa un valor entero en COP entre 10000 y 10000000.' });
+        else if (value > was * 5 || value * 5 < was) problems.push({ field, error: `El cambio es mayor a 5 veces el valor vigente (${was}). Revisa los ceros.` });
+      }
+      if (launch > regular) problems.push({ field: `plans.${plan.planId}.launchPriceCopMonth`, error: 'El precio de lanzamiento no puede superar al regular.' });
+      return { ...plan, launchPriceCopMonth: launch, regularPriceCopMonth: regular };
+    });
+    const launchMonths = Number(body['launchMonths']);
+    const annual = Number(body['annualDiscountPercent']);
+    if (!Number.isInteger(launchMonths) || launchMonths < 0 || launchMonths > 12) problems.push({ field: 'launchMonths', error: 'Los meses de lanzamiento van de 0 a 12.' });
+    if (!Number.isInteger(annual) || annual < 0 || annual > 50) problems.push({ field: 'annualDiscountPercent', error: 'El descuento anual va de 0 a 50 %.' });
+    if (problems.length > 0) return validationFail(problems);
+    return idempotent(guarded.account, 'pricing', key, JSON.stringify([expected, plans, launchMonths, annual, reason]), () => {
+      if (hasScenario('conflict') || current.version !== expected) return versionConflictFail();
+      const next = { ...current, plans, launchMonths, annualDiscountPercent: annual, version: current.version + 1, updatedAt: new Date().toISOString(), isDefault: false };
+      setPricing(next);
+      pushAudit({ actor: { accountId: guarded.account.id, role: guarded.account.role }, action: 'pricing.set', summary: 'Precios de los planes de pago cambiados.', resource: { type: 'pricing', id: 'plans', tenantId: null }, reason });
+      return { status: 200, body: next };
+    });
+  }),
+
+  /* ───────────── Promociones ───────────── */
+  http.get(`${BASE}/promotions`, async ({ request }) => {
+    const guarded = await guard(request, 'billing:read');
+    return isGuarded(guarded) ? HttpResponse.json({ items: hasScenario('empty') ? [] : allPromotions() }) : guarded;
+  }),
+
+  http.post(`${BASE}/promotions`, async ({ request }) => {
+    const guarded = await guard(request, 'billing:write');
+    if (!isGuarded(guarded)) return guarded;
+    const key = readKey(request);
+    if (key instanceof Response) return key;
+    const parsed = await promotionInput(request);
+    if (parsed instanceof Response) return parsed;
+    return idempotent(guarded.account, 'promo-create', key, JSON.stringify(parsed), () => {
+      const now = new Date().toISOString();
+      const saved = savePromotion({ id: `promo_${Math.random().toString(36).slice(2, 8)}`, ...parsed.fields, status: 'running', version: 1, updatedAt: now });
+      pushAudit({ actor: { accountId: guarded.account.id, role: guarded.account.role }, action: 'promotion.create', summary: `Promoción «${saved.name}»: ${saved.percentOff} %.`, resource: { type: 'promotion', id: saved.id, tenantId: null }, reason: parsed.reason });
+      return { status: 201, body: saved };
+    });
+  }),
+
+  http.put(`${BASE}/promotions/:promotionId`, async ({ request, params }) => {
+    const guarded = await guard(request, 'billing:write');
+    if (!isGuarded(guarded)) return guarded;
+    const key = readKey(request);
+    if (key instanceof Response) return key;
+    const expected = readIfMatch(request);
+    if (expected instanceof Response) return expected;
+    const parsed = await promotionInput(request);
+    if (parsed instanceof Response) return parsed;
+    const current = findPromotion(String(params['promotionId']));
+    if (!current) return notFoundFail();
+    return idempotent(guarded.account, 'promo-update', key, JSON.stringify([current.id, expected, parsed]), () => {
+      if (hasScenario('conflict') || current.version !== expected) return versionConflictFail();
+      const saved = savePromotion({ ...current, ...parsed.fields, version: current.version + 1, updatedAt: new Date().toISOString() });
+      pushAudit({ actor: { accountId: guarded.account.id, role: guarded.account.role }, action: current.active && !saved.active ? 'promotion.deactivate' : 'promotion.update', summary: `Promoción «${saved.name}»: ${saved.percentOff} %.`, resource: { type: 'promotion', id: saved.id, tenantId: null }, reason: parsed.reason });
+      return { status: 200, body: saved };
+    });
+  }),
+
+  /* ───────────── Avisos ───────────── */
+  http.get(`${BASE}/banners`, async ({ request }) => {
+    const guarded = await guard(request, 'design:read');
+    return isGuarded(guarded) ? HttpResponse.json({ items: hasScenario('empty') ? [] : allBanners() }) : guarded;
+  }),
+
+  http.post(`${BASE}/banners`, async ({ request }) => {
+    const guarded = await guard(request, 'design:publish');
+    if (!isGuarded(guarded)) return guarded;
+    const key = readKey(request);
+    if (key instanceof Response) return key;
+    const parsed = await bannerInput(request);
+    if (parsed instanceof Response) return parsed;
+    return idempotent(guarded.account, 'banner-create', key, JSON.stringify(parsed), () => {
+      const saved = saveBanner({ id: `ban_${Math.random().toString(36).slice(2, 8)}`, ...parsed, status: 'running', version: 1, updatedAt: new Date().toISOString() });
+      pushAudit({ actor: { accountId: guarded.account.id, role: guarded.account.role }, action: 'banner.create', summary: 'Aviso creado.', resource: { type: 'banner', id: saved.id, tenantId: null }, reason: null });
+      return { status: 201, body: saved };
+    });
+  }),
+
+  http.put(`${BASE}/banners/:bannerId`, async ({ request, params }) => {
+    const guarded = await guard(request, 'design:publish');
+    if (!isGuarded(guarded)) return guarded;
+    const key = readKey(request);
+    if (key instanceof Response) return key;
+    const expected = readIfMatch(request);
+    if (expected instanceof Response) return expected;
+    const parsed = await bannerInput(request);
+    if (parsed instanceof Response) return parsed;
+    const current = findBanner(String(params['bannerId']));
+    if (!current) return notFoundFail();
+    return idempotent(guarded.account, 'banner-update', key, JSON.stringify([current.id, expected, parsed]), () => {
+      if (hasScenario('conflict') || current.version !== expected) return versionConflictFail();
+      const saved = saveBanner({ ...current, ...parsed, version: current.version + 1, updatedAt: new Date().toISOString() });
+      pushAudit({ actor: { accountId: guarded.account.id, role: guarded.account.role }, action: current.active && !saved.active ? 'banner.deactivate' : 'banner.update', summary: 'Aviso cambiado.', resource: { type: 'banner', id: saved.id, tenantId: null }, reason: null });
+      return { status: 200, body: saved };
+    });
+  }),
+
+  http.get('*/api/v1/public/landing', () => {
+    const now = Date.now();
+    return HttpResponse.json({
+      banners: allBanners().filter((banner) => lifecycleOf(banner, now) === 'running').map(({ id, placement, message, linkLabel, linkUrl, tone }) => ({ id, placement, message, linkLabel, linkUrl, tone })),
+      promotions: [],
     });
   }),
 

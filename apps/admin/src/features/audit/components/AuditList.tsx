@@ -22,6 +22,15 @@ const ACTION_KEYS: Record<AuditAction, TranslationKey> = {
   'sandbox.scenarios_set': 'audit.actions.sandboxScenariosSet',
   'design.publish': 'audit.actions.designPublish',
   'design.rollback': 'audit.actions.designRollback',
+  'impersonation.handoff': 'audit.actions.impersonationHandoff',
+  'impersonation.open': 'audit.actions.impersonationOpen',
+  'pricing.set': 'audit.actions.pricingSet',
+  'promotion.create': 'audit.actions.promotionCreate',
+  'promotion.update': 'audit.actions.promotionUpdate',
+  'promotion.deactivate': 'audit.actions.promotionDeactivate',
+  'banner.create': 'audit.actions.bannerCreate',
+  'banner.update': 'audit.actions.bannerUpdate',
+  'banner.deactivate': 'audit.actions.bannerDeactivate',
 };
 
 /** Texto de una acción registrada; una que la interfaz no conoce se muestra tal cual en vez de inventar un nombre. */

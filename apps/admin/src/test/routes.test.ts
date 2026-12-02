@@ -14,7 +14,7 @@ describe('mapa ruta → permiso', () => {
       CP_SECTIONS.filter((section) => permissionsOf({ role }).has(section.permission)).map((section) => section.id);
     expect(visible('SUPER_ADMIN')).toContain('accounts');
     for (const role of CP_ROLES.filter((r) => r !== 'SUPER_ADMIN')) expect(visible(role)).not.toContain('accounts');
-    expect(visible('DESIGN_ADMIN')).toEqual(['uiLab', 'designAdmin']);
+    expect(visible('DESIGN_ADMIN')).toEqual(['banners', 'uiLab', 'designAdmin']);
   });
 });
 

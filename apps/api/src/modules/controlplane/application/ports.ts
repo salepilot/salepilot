@@ -3,6 +3,7 @@ import type { DesignDraftRecord, DesignTokens, DesignVersionRecord } from '../do
 import type { FlagRecord } from '../domain/flags.js';
 import type { ImpersonationRecord } from '../domain/impersonation.js';
 import type { SandboxScenarios } from '../domain/sandbox.js';
+import type { BannerRecord, PricingConfig, PricingRecord, PromotionRecord } from '../domain/commercial.js';
 import type { CpUserRecord, TenantRole, UserListQuery } from '../domain/users.js';
 import type { CpHealth, DailyCount, MetricsFilter, TimeWindow } from '../domain/metrics.js';
 import type { CpTenantRecord, TenantListQuery, TenantSuspension } from '../domain/tenants.js';
@@ -203,4 +204,29 @@ export interface CpDesignStore {
   getVersion(id: string): Promise<DesignVersionRecord | null>;
   /** De la más reciente a la más antigua. */
   listVersions(limit: number): Promise<DesignVersionRecord[]>;
+}
+
+/** Precios vigentes de los planes de pago. `null` mientras nadie los cambió (rigen los del catálogo). */
+export interface CpPricingStore {
+  get(): Promise<PricingRecord | null>;
+  /** Guarda si la versión vigente es `expectedVersion` (1 si nunca se guardó); atómico. */
+  save(config: PricingConfig, expectedVersion: number, now: Date): Promise<'ok' | 'conflict'>;
+}
+
+export interface CpPromotionStore {
+  /** De la más reciente a la más antigua. */
+  list(): Promise<PromotionRecord[]>;
+  get(id: string): Promise<PromotionRecord | null>;
+  count(): Promise<number>;
+  insert(record: PromotionRecord): Promise<void>;
+  /** Guarda si la versión guardada es `expectedVersion`; atómico. */
+  save(record: PromotionRecord, expectedVersion: number): Promise<'ok' | 'conflict'>;
+}
+
+export interface CpBannerStore {
+  list(): Promise<BannerRecord[]>;
+  get(id: string): Promise<BannerRecord | null>;
+  count(): Promise<number>;
+  insert(record: BannerRecord): Promise<void>;
+  save(record: BannerRecord, expectedVersion: number): Promise<'ok' | 'conflict'>;
 }

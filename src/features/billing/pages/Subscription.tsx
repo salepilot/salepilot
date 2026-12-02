@@ -7,6 +7,7 @@ import { useTranslation } from '@/shared/i18n';
 import { useSubscription, usePlans, useEntitlements } from '../api/useBilling';
 import type { BillingInterval } from '../api/mappers';
 import { CHANGE_MODE, DEFAULT_INTERVAL, INTERVAL, UPGRADE_TARGETS } from '../api/billing.constants';
+import { BannerLine, useLandingBanners } from '@/shared/marketing';
 import { BillingIntervalToggle, CurrentPlanSummary, InvoiceList, PlanCard } from '../components';
 
 export const SubscriptionPage = () => {
@@ -21,6 +22,7 @@ export const SubscriptionPage = () => {
   const subscriptionQuery = useSubscription();
   const plansQuery = usePlans();
   const entitlementsQuery = useEntitlements();
+  const pricingBanners = useLandingBanners('pricing');
 
   const subscription = subscriptionQuery.data;
   const entitlements = entitlementsQuery.data;
@@ -83,6 +85,10 @@ export const SubscriptionPage = () => {
   return (
     <div className={`${PAGE_WIDTH_CLASSES.wide} space-y-8 pb-24`}>
       <PageHeader title={t('billing.title')} description={t('billing.subtitle')} />
+
+      {pricingBanners.data?.map((banner) => (
+        <BannerLine key={banner.id} banner={banner} className="rounded-xl" />
+      ))}
 
       {currentPlan && <CurrentPlanSummary plan={currentPlan} subscription={subscription} entitlements={entitlements} canManageBilling={canManageBilling} />}
 

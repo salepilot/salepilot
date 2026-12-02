@@ -22,11 +22,12 @@ import {
   type SubscriptionView,
 } from '../domain/subscription.js';
 import { aiNextResetOf } from '../domain/aiPeriod.js';
-import type { Clock, SubscriptionStore, UsageSource } from './ports.js';
+import type { Clock, PriceSource, SubscriptionStore, UsageSource } from './ports.js';
 
 export interface PlansDeps {
   store: SubscriptionStore;
   usage: UsageSource;
+  prices: PriceSource;
   clock: Clock;
 }
 
@@ -43,8 +44,10 @@ export const loadSubscription = async (deps: PlansDeps, tenantId: string): Promi
   return deps.store.ensureTrial(tenantId, startedAt);
 };
 
-export const getSubscriptionView = async (deps: PlansDeps, tenantId: string): Promise<SubscriptionView> =>
-  toSubscriptionView(await loadSubscription(deps, tenantId), deps.clock.now());
+export const getSubscriptionView = async (deps: PlansDeps, tenantId: string): Promise<SubscriptionView> => {
+  const now = deps.clock.now();
+  return toSubscriptionView(await loadSubscription(deps, tenantId), now, await deps.prices.current(now));
+};
 
 export interface EntitlementsView {
   features: Features;

@@ -2868,6 +2868,7 @@ export const esCO = {
     },
   },
   billing: {
+    promotion: 'Promoción «{{name}}»: {{percent}} % menos, {{price}} al mes durante el lanzamiento, hasta el {{until}}.',
     title: 'Planes y Consumo',
     subtitle: 'Compara los planes. En el tuyo ves lo que llevas consumido a la fecha.',
     currentPlan: 'Plan Actual',
