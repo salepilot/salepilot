@@ -11,3 +11,4 @@ export * from './selectClasses';
 export * from './Switch';
 export * from './Fact';
 export * from './ReasonDialog';
+export * from './Pill';

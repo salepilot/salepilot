@@ -44,7 +44,11 @@ export const PageHeader: React.FC<PageHeaderProps> = ({ title, description, badg
       </div>
       {description && <p className="mt-1 text-sm text-[var(--color-text-muted)]">{description}</p>}
     </div>
-    {actions && <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:shrink-0">{actions}</div>}
+    {actions && (
+      <div data-write="true" className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:shrink-0">
+        {actions}
+      </div>
+    )}
   </header>
   );
 };

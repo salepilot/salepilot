@@ -16,6 +16,11 @@ export const CP_PATHS = {
   designAdmin: '/design-admin',
   accounts: '/cuentas',
   pricing: '/precios',
+  plans: '/planes',
+  operations: '/operacion',
+  privacy: '/privacidad',
+  support: '/soporte',
+  abuse: '/abuso',
   promotions: '/promociones',
   banners: '/avisos',
   forbidden: '/sin-permiso',
@@ -30,7 +35,7 @@ export type NavBlockId = 'operation' | 'platform' | 'design' | 'system';
 export const NAV_BLOCK_ORDER: readonly NavBlockId[] = ['operation', 'platform', 'design', 'system'];
 
 export interface CpSection {
-  id: 'dashboard' | 'tenants' | 'users' | 'pricing' | 'promotions' | 'banners' | 'flags' | 'sandbox' | 'uiLab' | 'designAdmin' | 'audit' | 'accounts';
+  id: 'dashboard' | 'tenants' | 'users' | 'pricing' | 'plans' | 'operations' | 'privacy' | 'support' | 'abuse' | 'promotions' | 'banners' | 'flags' | 'sandbox' | 'uiLab' | 'designAdmin' | 'audit' | 'accounts';
   path: string;
   /** Permiso que da la sección. UX solamente: el servidor decide cada petición. */
   permission: CpPermission;
@@ -49,6 +54,11 @@ export const CP_SECTIONS: readonly CpSection[] = [
   { id: 'tenants', path: CP_PATHS.tenants, permission: 'tenant:read', block: 'operation', icon: 'Store', navKey: 'nav.items.tenants', titleKey: 'routeTitles.tenants' },
   { id: 'users', path: CP_PATHS.users, permission: 'user:read', block: 'operation', icon: 'Users', navKey: 'nav.items.users', titleKey: 'routeTitles.users' },
   { id: 'pricing', path: CP_PATHS.pricing, permission: 'billing:read', block: 'operation', icon: 'Tag', navKey: 'nav.items.pricing', titleKey: 'routeTitles.pricing' },
+  { id: 'plans', path: CP_PATHS.plans, permission: 'billing:read', block: 'operation', icon: 'Layers', navKey: 'nav.items.plans', titleKey: 'routeTitles.plans' },
+  { id: 'support', path: CP_PATHS.support, permission: 'support:read', block: 'operation', icon: 'LifeBuoy', navKey: 'nav.items.support', titleKey: 'routeTitles.support' },
+  { id: 'privacy', path: CP_PATHS.privacy, permission: 'privacy:read', block: 'operation', icon: 'EyeOff', navKey: 'nav.items.privacy', titleKey: 'routeTitles.privacy' },
+  { id: 'operations', path: CP_PATHS.operations, permission: 'ops:read', block: 'platform', icon: 'Gauge', navKey: 'nav.items.operations', titleKey: 'routeTitles.operations' },
+  { id: 'abuse', path: CP_PATHS.abuse, permission: 'abuse:read', block: 'platform', icon: 'ShieldAlert', navKey: 'nav.items.abuse', titleKey: 'routeTitles.abuse' },
   { id: 'promotions', path: CP_PATHS.promotions, permission: 'billing:read', block: 'operation', icon: 'Percent', navKey: 'nav.items.promotions', titleKey: 'routeTitles.promotions' },
   { id: 'banners', path: CP_PATHS.banners, permission: 'design:read', block: 'design', icon: 'Megaphone', navKey: 'nav.items.banners', titleKey: 'routeTitles.banners' },
   { id: 'flags', path: CP_PATHS.flags, permission: 'flags:read', block: 'platform', icon: 'Flag', navKey: 'nav.items.flags', titleKey: 'routeTitles.flags' },

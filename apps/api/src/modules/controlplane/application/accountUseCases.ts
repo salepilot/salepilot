@@ -4,6 +4,7 @@ import type { CpRequestContext } from '../domain/types.js';
 import { recordAudit } from './audit.js';
 import type { CpAccountView, CpAuthDeps, RequestOrigin } from './authUseCases.js';
 import { toAccountView } from './authUseCases.js';
+import type { CpImpersonationStore } from './ports.js';
 
 export const listAccounts = async (deps: CpAuthDeps): Promise<CpAccountView[]> =>
   (await deps.accounts.list()).map(toAccountView);
@@ -14,7 +15,7 @@ export const listAccounts = async (deps: CpAuthDeps): Promise<CpAccountView[]> =
  * Al cambiar el rol se cierran las sesiones de la cuenta, para que no siga con permisos de antes.
  */
 export const setAccountRole = async (
-  deps: CpAuthDeps,
+  deps: CpAuthDeps & { impersonations: CpImpersonationStore },
   actor: CpRequestContext,
   targetId: string,
   input: { role: CpRole; extraPermissions: readonly CpPermission[] },
@@ -40,7 +41,10 @@ export const setAccountRole = async (
   if (updated === null) {
     throw notFound();
   }
-  await deps.sessions.revokeAllForAccount(targetId, deps.clock.now());
+  const now = deps.clock.now();
+  await deps.sessions.revokeAllForAccount(targetId, now);
+  // Cambiar el rol también cierra las suplantaciones abiertas: el token del panel no sobrevive a los permisos con que se abrió.
+  await deps.impersonations.endAllForActor(targetId, now);
   await recordAudit(deps, {
     actor: { accountId: actor.account.id, role: actor.account.role },
     action: 'cp_account.role_set',

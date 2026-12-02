@@ -19,6 +19,16 @@ import { createCpRoutes } from './modules/controlplane/http/routes.js';
 import { createCpAccessTokens } from './modules/controlplane/infrastructure/cpTokens.js';
 import { createMongoHealthProbe, createMongoMetricsStore } from './modules/controlplane/infrastructure/mongoMetricsStore.js';
 import { createPriceSource } from './modules/controlplane/infrastructure/priceSource.js';
+import {
+  createMongoAbuseStore,
+  createMongoPlanImpact,
+  createMongoPlansStore,
+  createMongoPrivacyStore,
+  createMongoSupportStore,
+  createMongoTenantOverview,
+  createMongoWebhookFailureStore,
+} from './modules/controlplane/infrastructure/mongoPlatformStores.js';
+import { createRequestObserver } from './modules/controlplane/infrastructure/requestObserver.js';
 import { createMongoTenantStore } from './modules/controlplane/infrastructure/mongoTenantStore.js';
 import {
   createHealthChecks,
@@ -124,7 +134,11 @@ import { createPaymentRoutes } from './modules/payments/http/routes.js';
 import { createMongoAttemptStore, createMongoIncidentStore, createMongoProviderStore, createMongoRefundStore, ensurePaymentIndexes } from './modules/payments/infrastructure/mongoPaymentStore.js';
 import { createWompiGateway } from './modules/payments/infrastructure/wompiGateway.js';
 import { createFieldCipherFromConfig } from './infrastructure/crypto/cipherFromConfig.js';
-import { notFound } from './shared/errors.js';
+import { AppError, ERROR_CODES, notFound } from './shared/errors.js';
+import type { FeatureKey } from './modules/plans/domain/catalog.js';
+import { createFlagReader } from './modules/controlplane/infrastructure/flagReader.js';
+import { createSandboxGate } from './modules/controlplane/infrastructure/sandboxGate.js';
+import type { FlagKey } from './shared/flags.js';
 import { createMongoStoreSettingsStore, ensureStoreSettingsIndexes } from './modules/store/infrastructure/mongoStoreSettingsStore.js';
 import { createMongoAppearanceStore, ensureAppearanceIndexes } from './modules/store/infrastructure/mongoAppearanceStore.js';
 import { createMongoPolicyVersionStore, ensurePolicyVersionIndexes } from './modules/store/infrastructure/mongoPolicyVersionStore.js';
@@ -185,9 +199,9 @@ import { createHtmlSanitizer } from './modules/catalog/infrastructure/htmlSaniti
 import { createMongoImageReferences, createMongoProductStore, ensureCatalogProductIndexes } from './modules/catalog/infrastructure/mongoProductStore.js';
 import { createMongoTaxonomyStore, ensureCatalogTaxonomyIndexes } from './modules/catalog/infrastructure/mongoTaxonomyStore.js';
 import { createSubscriptionGateway } from './modules/plans/application/gateway.js';
-import { defaultPriceBook, PLAN_CATALOG } from './modules/plans/domain/catalog.js';
+import { defaultEntitlements, defaultPriceBook, FEATURE_KEYS, LIMIT_KEYS, PLAN_CATALOG, PLAN_IDS, type PriceBook } from './modules/plans/domain/catalog.js';
 import { billingOverview, extendTrial, grantQuota, revokeQuota, setManualPlan, type BillingAdminDeps } from './modules/plans/application/adminService.js';
-import { createEntitlementGuards, type PlansDeps } from './modules/plans/application/service.js';
+import { createEntitlementGuards, type EntitlementGuards, type PlansDeps } from './modules/plans/application/service.js';
 import { createPlansRoutes } from './modules/plans/http/routes.js';
 import { createMongoQuotaGrantStore, createMongoSubscriptionStore, ensurePlansIndexes } from './modules/plans/infrastructure/mongoSubscriptionStore.js';
 import { createInviteTokens } from './modules/team/infrastructure/crypto.js';
@@ -376,8 +390,27 @@ export const composeApp = async (
   const cpPricing = createMongoPricingStore(mongo.db);
   const cpPromotions = createMongoPromotionStore(mongo.db);
   const cpBanners = createMongoBannerStore(mongo.db);
+  // Cupos y funciones de los planes: los del catálogo, salvo lo que el Control Plane haya cambiado (caché corta).
+  const cpPlans = createMongoPlansStore(mongo.db);
+  const entitlementDefaults = defaultEntitlements();
+  const entitlementConfig = {
+    plan_free: { limits: { ...entitlementDefaults.plan_free.limits }, features: { ...entitlementDefaults.plan_free.features } },
+    plan_pro: { limits: { ...entitlementDefaults.plan_pro.limits }, features: { ...entitlementDefaults.plan_pro.features } },
+    plan_business: { limits: { ...entitlementDefaults.plan_business.limits }, features: { ...entitlementDefaults.plan_business.features } },
+  };
+  const cpPriceSource = createPriceSource({ pricing: cpPricing, promotions: cpPromotions, plans: cpPlans, defaults: pricingDefaults.config, entitlementDefaults: entitlementConfig });
   const plansDeps: PlansDeps = {
-    prices: createPriceSource({ pricing: cpPricing, promotions: cpPromotions, defaults: pricingDefaults.config }),
+    prices: {
+      current: async (now): Promise<PriceBook> => {
+        const shape = await cpPriceSource.current(now);
+        const entitlements = defaultEntitlements();
+        for (const id of PLAN_IDS) {
+          for (const key of LIMIT_KEYS) entitlements[id].limits[key] = shape.entitlements[id].limits[key] ?? entitlements[id].limits[key];
+          for (const key of FEATURE_KEYS) entitlements[id].features[key] = shape.entitlements[id].features[key] ?? entitlements[id].features[key];
+        }
+        return { plans: shape.plans, entitlements, terms: shape.terms, promotions: shape.promotions };
+      },
+    },
     store: subscriptions,
     clock,
     // Cada módulo que mide consumo se conecta aquí; lo que aún no se mide cuenta 0. Los puestos son los
@@ -396,7 +429,24 @@ export const composeApp = async (
       }),
     },
   };
-  const guards = createEntitlementGuards(plansDeps);
+  // Banderas del catálogo del Control Plane: interruptores de la plataforma que cada módulo lee por este puerto.
+  const cpFlags = createMongoFlagStore(mongo.db);
+  const cpSandbox = createMongoSandboxStore(mongo.db);
+  const sandboxGate = createSandboxGate(mongo.db, cpSandbox);
+  const flags = createFlagReader(cpFlags, sandboxGate.flagOverridesOf);
+  const baseGuards = createEntitlementGuards(plansDeps);
+  /** Función del plan → bandera que la apaga para todos o para un negocio (además del plan, nunca en lugar de él). */
+  const FEATURE_FLAGS: Partial<Record<FeatureKey, FlagKey>> = { 'bot.simulator.ai': 'bot.simulator.ai', 'store.assistant': 'assistant.live', 'bookings.deposits': 'bookings.online_payment' };
+  const guards: EntitlementGuards = {
+    ...baseGuards,
+    requireFeature: async (tenantId, feature) => {
+      const flag = FEATURE_FLAGS[feature];
+      if (flag !== undefined && !(await flags.enabled(flag, tenantId))) {
+        throw new AppError(503, ERROR_CODES.unavailable, 'Esta función está desactivada por ahora. Inténtalo más adelante.');
+      }
+      await baseGuards.requireFeature(tenantId, feature);
+    },
+  };
   // Facturación por negocio desde el Control Plane: el módulo de planes es dueño de las suscripciones y de los cupos.
   const billingAdminDeps: BillingAdminDeps = { ...plansDeps, grants: createMongoQuotaGrantStore(mongo.db) };
   const plansRoutes = createPlansRoutes(plansDeps);
@@ -469,7 +519,7 @@ export const composeApp = async (
   );
 
   // La guarda relee la pertenencia: un cambio de rol o una baja rigen ya, no al vencer el token de acceso.
-  const kit = createRouteKit(loadContract(), accessTokens, createMongoMembershipCheck(mongo.db));
+  const kit = createRouteKit(loadContract(), accessTokens, createMongoMembershipCheck(mongo.db), sandboxGate);
 
   // Archivos: el módulo de catálogo solo conoce `ImageService`; el proveedor (disco hoy, S3 o R2 después) se
   // elige aquí. Para pasar a S3 se agrega un adaptador de `FileStorage` y se selecciona por configuración.
@@ -528,6 +578,12 @@ export const composeApp = async (
         : `http://${slug}.${config.STORE_LOCAL_DOMAIN}${storePort ? `:${storePort}` : ""}`,
     apiPublicUrl: config.API_PUBLIC_URL ?? `http://localhost:${config.PORT}`,
     storeDomains,
+    templates: {
+      allowed: async (tenantId, templateId) => {
+        const flag: FlagKey | null = templateId === 'showcase' ? 'store.templates.showcase' : templateId === 'services' ? 'store.templates.services' : null;
+        return flag === null || (await flags.enabled(flag, tenantId));
+      },
+    },
   };
   const storeRoutes = createStoreRoutes(storeDeps);
 
@@ -1139,8 +1195,44 @@ export const composeApp = async (
   const cpUsers = createMongoUserStore(mongo.db);
   const cpAudit = createMongoAuditStore(mongo.db);
   const cpImpersonations = createMongoImpersonationStore(mongo.db);
+  // Trabajos programados: se crean antes del Control Plane (que los lista y ejecuta); los manejadores se registran al final.
+  const jobs = createJobSystem({ db: mongo.db, clock });
+  const cpAbuse = createMongoAbuseStore(mongo.db);
+  const cpWebhookFailures = createMongoWebhookFailureStore(mongo.db);
+  const cpTenantStore = createMongoTenantStore(mongo.db);
   const cpRoutes = createCpRoutes(
     {
+      plans: cpPlans,
+      planDefaults: {
+        names: { plan_free: PLAN_CATALOG.plan_free.name, plan_pro: PLAN_CATALOG.plan_pro.name, plan_business: PLAN_CATALOG.plan_business.name },
+        config: entitlementConfig,
+      },
+      impact: createMongoPlanImpact(mongo.db, (tenantId, now) => plansDeps.usage.current(tenantId, now), clock),
+      jobs: {
+        names: () => jobs.scheduledNames(),
+        lastRuns: () => jobs.lastRuns(),
+        queueCounts: () => jobs.queueCounts(),
+        run: async (name) => {
+          const startedAt = Date.now();
+          try {
+            const outcome = await jobs.runScheduled(name, 'manual');
+            return { status: outcome?.status ?? 'skipped', durationMs: Date.now() - startedAt, error: null };
+          } catch (error) {
+            return { status: 'failed', durationMs: Date.now() - startedAt, error: error instanceof Error ? error.name : 'error' };
+          }
+        },
+      },
+      mailBudget: {
+        snapshot: async (now) => {
+          const since = new Date(now.getTime() - 86_400_000);
+          return { limit: config.OTP_DAILY_BUDGET, codes: await codes.sentSince(since), invitations: await invitationMailsSince(since), bookings: null };
+        },
+      },
+      webhookFailures: cpWebhookFailures,
+      tenantOverview: createMongoTenantOverview(mongo.db),
+      privacy: createMongoPrivacyStore(mongo.db),
+      support: createMongoSupportStore(mongo.db),
+      abuse: cpAbuse,
       users: cpUsers,
       // Invitar desde el Control Plane reutiliza la tabla de invitaciones, los tokens y el correo del módulo de equipo.
       invites: {
@@ -1202,10 +1294,10 @@ export const composeApp = async (
         issueImpersonated: ({ userId, tenantId, role, impersonation, ttlSeconds }) =>
           accessTokens.issue({ userId, tenantId, role, impersonation }, { ttlSeconds }),
       },
-      flags: createMongoFlagStore(mongo.db),
-      sandbox: createMongoSandboxStore(mongo.db),
+      flags: cpFlags,
+      sandbox: cpSandbox,
       healthChecks: createHealthChecks(mongo.ping, () => performance.now()),
-      environment: config.NODE_ENV === 'production' ? 'production' : 'sandbox',
+      environment: config.APP_ENVIRONMENT ?? (config.NODE_ENV === 'production' ? 'production' : 'sandbox'),
       design: createMongoDesignStore(mongo.db),
       accounts: cpAccounts,
       sessions: createMongoCpSessionStore(mongo.db),
@@ -1213,7 +1305,7 @@ export const composeApp = async (
       audit: cpAudit,
       idempotency: createMongoIdempotencyStore(mongo.db),
       metrics: createMongoMetricsStore(mongo.db),
-      tenants: createMongoTenantStore(mongo.db),
+      tenants: cpTenantStore,
       health: createMongoHealthProbe(mongo.ping),
       tokens: cpTokens,
       hasher: await createPasswordHasher(),
@@ -1232,6 +1324,7 @@ export const composeApp = async (
     config,
     silent: overrides.silent,
     isReady: mongo.ping,
+    observer: createRequestObserver({ abuse: cpAbuse, failures: cpWebhookFailures, secret: config.CODE_HASH_SECRET, clock }),
     contract: { kit, modules: [authRoutes, teamRoutes, plansRoutes, catalogRoutes, storeRoutes, cartRoutes, contactRoutes, orderRoutes, paymentRoutes, conversationRoutes, panelEventsRoutes, channelRoutes, botRoutes, integrationRoutes, metricsRoutes, onboardingRoutes, bookingPanelRoutes, bookingStoreRoutes, transferRoutes, assistantRoutes, crmRoutes, cpRoutes] },
   });
   if (!overrides.files && config.FILE_STORAGE_PROVIDER === 'local') {
@@ -1241,7 +1334,6 @@ export const composeApp = async (
   registerDownloadRoute(app, transferDeps, config.CODE_HASH_SECRET);
 
   // Trabajos: el cron de Railway llama `POST /internal/jobs/:name`; `queue` atiende la cola de reintentos.
-  const jobs = createJobSystem({ db: mongo.db, clock });
   jobs.registry.scheduled('catalog-orphan-images', async () => {
     const summary = await cleanupOrphanImages({
       files: storage,

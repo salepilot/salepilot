@@ -64,9 +64,13 @@ export const saveAppearanceDraft = async (
   input: { version: number; appearance: StoreAppearance },
 ): Promise<StoreSettingsView> => {
   await deps.gate.requireWritable(actor.tenantId);
-  await ensureSettings(deps, actor.tenantId);
+  const current = await ensureSettings(deps, actor.tenantId);
   const problems = problemsOf(deps, input.appearance);
   if (problems.length > 0) throw appearanceError(problems);
+  // Una plantilla apagada por la plataforma no se puede elegir de nuevo; quien ya la usa conserva la suya.
+  if (input.appearance.templateId !== current.appearance.templateId && deps.templates && !(await deps.templates.allowed(actor.tenantId, input.appearance.templateId))) {
+    throw validationFailed([{ field: 'appearance.templateId', error: 'Esta plantilla no está disponible por ahora. Elige otra.' }]);
+  }
   return settled(deps, await deps.appearance.saveDraft(actor.tenantId, input.appearance, input.version, deps.clock.now()));
 };
 

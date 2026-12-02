@@ -5,6 +5,7 @@ import { cleanup } from '@testing-library/react';
 import { server } from '@/mocks/server';
 import { setScenarios } from '@/mocks/scenarios';
 import { resetAdminDb } from '@/mocks/adminDb';
+import { resetPlatformDb } from '@/mocks/platformDb';
 import { resetIdempotencyMemory as resetAdminIdempotency } from '@/mocks/mockKit';
 import { resetTenantsDb } from '@/mocks/tenantsDb';
 import { resetIdempotencyMemory } from '@/mocks/tenantsHandlers';
@@ -36,6 +37,7 @@ afterEach(() => {
   resetIdempotencyMemory();
   resetAdminIdempotency();
   resetAdminDb();
+  resetPlatformDb();
   setScenarios(null);
   setAccessToken(null);
   document.cookie = 'cp_refresh_mock=; path=/; max-age=0';

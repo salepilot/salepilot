@@ -8,6 +8,8 @@ import type {
   JobSystem,
   QueuedHandler,
   ScheduledHandler,
+  ScheduledRunInfo,
+  ScheduledTrigger,
 } from '../../shared/jobs/types.js';
 
 interface JobDoc {
@@ -36,12 +38,22 @@ interface LockDoc {
   lockedUntil: Date;
 }
 
+interface RunDoc {
+  _id: string;
+  lastRunAt: Date;
+  status: 'completed' | 'failed' | 'skipped';
+  durationMs: number;
+  error: string | null;
+  trigger: ScheduledTrigger;
+  summary: Record<string, string | number | boolean>;
+}
+
 interface StateDoc {
   _id: string;
   value: string | null;
 }
 
-const COLLECTIONS = { jobs: 'jobs', locks: 'job_locks', state: 'job_state' } as const;
+const COLLECTIONS = { jobs: 'jobs', locks: 'job_locks', state: 'job_state', runs: 'job_runs' } as const;
 const DUPLICATE_KEY = 11000;
 const DAY_MS = 86_400_000;
 
@@ -88,6 +100,14 @@ export const createJobSystem = (options: { db: Db; clock: { now(): Date } }): Jo
   const jobs: Collection<JobDoc> = options.db.collection(COLLECTIONS.jobs);
   const locks: Collection<LockDoc> = options.db.collection(COLLECTIONS.locks);
   const stateCollection: Collection<StateDoc> = options.db.collection(COLLECTIONS.state);
+  const runs: Collection<RunDoc> = options.db.collection(COLLECTIONS.runs);
+  const recordRun = async (name: string, run: Omit<RunDoc, '_id'>): Promise<void> => {
+    try {
+      await runs.updateOne({ _id: name }, { $set: run }, { upsert: true });
+    } catch {
+      // Registrar la corrida nunca debe romper el trabajo.
+    }
+  };
   const queuedHandlers = new Map<string, QueuedHandler>();
   const scheduledHandlers = new Map<string, ScheduledHandler>();
 
@@ -218,7 +238,18 @@ export const createJobSystem = (options: { db: Db; clock: { now(): Date } }): Jo
       return summary;
     },
 
-    runScheduled: async (name) => {
+    scheduledNames: () => [...scheduledHandlers.keys()].sort(),
+
+    lastRuns: async () =>
+      (await runs.find({}).toArray()).map(({ _id, ...rest }): ScheduledRunInfo => ({ name: _id, ...rest })),
+
+    queueCounts: async () => ({
+      queued: await jobs.countDocuments({ status: 'queued' }),
+      running: await jobs.countDocuments({ status: 'running' }),
+      failed: await jobs.countDocuments({ status: 'failed' }),
+    }),
+
+    runScheduled: async (name, trigger = 'cron') => {
       const handler = scheduledHandlers.get(name);
       if (!handler) {
         return null;
@@ -233,12 +264,19 @@ export const createJobSystem = (options: { db: Db; clock: { now(): Date } }): Jo
         );
       } catch (error) {
         if (error instanceof MongoServerError && error.code === DUPLICATE_KEY) {
+          await recordRun(name, { lastRunAt: now, status: 'skipped', durationMs: 0, error: null, trigger, summary: {} });
           return { status: 'skipped' };
         }
         throw error;
       }
+      const startedAt = Date.now();
       try {
-        return { status: 'completed', result: await handler() };
+        const result = await handler();
+        await recordRun(name, { lastRunAt: now, status: 'completed', durationMs: Date.now() - startedAt, error: null, trigger, summary: { ...result } });
+        return { status: 'completed', result };
+      } catch (error) {
+        await recordRun(name, { lastRunAt: now, status: 'failed', durationMs: Date.now() - startedAt, error: errorCodeOf(error), trigger, summary: {} });
+        throw error;
       } finally {
         await locks.updateOne({ _id: name }, { $set: { lockedUntil: new Date(0) } });
       }

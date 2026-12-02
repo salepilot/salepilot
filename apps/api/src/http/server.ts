@@ -1,7 +1,7 @@
 import cookie from '@fastify/cookie';
 import cors from '@fastify/cors';
 import multipart from '@fastify/multipart';
-import Fastify, { type FastifyInstance } from 'fastify';
+import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import type { AppConfig } from '../config/env.js';
 import { IMAGE_MAX_BYTES } from '../infrastructure/files/imageProcessor.js';
 import { newId } from '../shared/ids.js';
@@ -16,6 +16,8 @@ export interface ServerDeps extends HealthDeps {
   silent?: boolean;
   /** Operaciones del contrato: el kit valida y aplica los roles; cada módulo registra las suyas. */
   contract?: { kit: RouteKit; modules: readonly RouteModule[] };
+  /** Observador de peticiones (bloqueos temporales, fallos de webhooks y abuso del Control Plane). */
+  observer?: { beforeRequest(request: FastifyRequest): Promise<void>; afterResponse(request: FastifyRequest, statusCode: number): void };
 }
 
 /** Confía solo en los `hops` proxies más cercanos: la IP del cliente es la que anotó el último de ellos. */
@@ -66,6 +68,12 @@ export const buildServer = (deps: ServerDeps): FastifyInstance => {
       const origin = request.headers.origin;
       if (request.method !== 'GET' && request.url.startsWith('/api/v1/auth/') && origin !== undefined && !panelOrigins.has(origin)) throw forbidden();
     });
+  }
+
+  const { observer } = deps;
+  if (observer) {
+    app.addHook('onRequest', async (request) => observer.beforeRequest(request));
+    app.addHook('onResponse', async (request, reply) => observer.afterResponse(request, reply.statusCode));
   }
 
   app.addHook('onSend', async (request, reply) => {

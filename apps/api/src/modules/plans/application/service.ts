@@ -58,7 +58,7 @@ export interface EntitlementsView {
 
 export const getEntitlementsView = async (deps: PlansDeps, tenantId: string): Promise<EntitlementsView> => {
   const now = deps.clock.now();
-  const access = accessOf(await loadSubscription(deps, tenantId), now);
+  const access = accessOf(await loadSubscription(deps, tenantId), now, await deps.prices.current(now));
   const measured = await deps.usage.current(tenantId, now);
   const usage: Record<LimitKey, number> = {
     messages_month: measured['messages_month'] ?? 0,
@@ -101,7 +101,8 @@ export interface EntitlementGuards {
 export const createEntitlementGuards = (deps: PlansDeps): EntitlementGuards => {
   const accessFor = async (tenantId: string): Promise<{ record: SubscriptionRecord; access: Access }> => {
     const record = await loadSubscription(deps, tenantId);
-    return { record, access: accessOf(record, deps.clock.now()) };
+    const now = deps.clock.now();
+    return { record, access: accessOf(record, now, await deps.prices.current(now)) };
   };
 
   return {
@@ -122,7 +123,7 @@ export const createEntitlementGuards = (deps: PlansDeps): EntitlementGuards => {
       if (!access.features[feature]) {
         throw featureNotInPlan({
           feature,
-          requiredPlan: cheapestTierWith(feature),
+          requiredPlan: cheapestTierWith(feature, await deps.prices.current(deps.clock.now())),
           currentPlan: TIER_OF[access.planId],
         });
       }

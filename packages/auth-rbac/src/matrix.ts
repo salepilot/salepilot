@@ -15,6 +15,12 @@ const OPS_PERMISSIONS: readonly CpPermission[] = [
   'uilab:read',
   'flags:read',
   'audit:read',
+  'ops:read',
+  'privacy:read',
+  'privacy:write',
+  'support:read',
+  'support:write',
+  'abuse:read',
 ];
 
 const QA_PERMISSIONS: readonly CpPermission[] = [

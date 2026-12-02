@@ -6,7 +6,7 @@ import {
 } from '../../../shared/errors.js';
 import { newId } from '../../../shared/ids.js';
 import { BILLING_ADMIN_POLICY, isGrantActive, type QuotaGrantRecord } from '../domain/adminPolicy.js';
-import { LIMIT_KEYS, PLAN_CATALOG, PLAN_ID_OF, PLAN_IDS, TRIAL_DATA_RETENTION_DAYS, type LimitKey, type PaidTier, type PlanTier } from '../domain/catalog.js';
+import { LIMIT_KEYS, PLAN_ID_OF, PLAN_IDS, TRIAL_DATA_RETENTION_DAYS, type PriceBook, type LimitKey, type PaidTier, type PlanTier } from '../domain/catalog.js';
 import { accessOf, toSubscriptionView, type SubscriptionStatus } from '../domain/subscription.js';
 import type { QuotaGrantStore } from './ports.js';
 import { loadSubscription, type PlansDeps } from './service.js';
@@ -42,13 +42,14 @@ export interface BillingAdminDeps extends PlansDeps {
 const dateOf = (iso: string | null): Date | null => (iso === null ? null : new Date(iso));
 
 /** El tope de un cupo extra: el doble del límite más alto de cualquier plan (frena un cero de más). */
-const grantCap = (key: LimitKey): number => 2 * Math.max(...PLAN_IDS.map((id) => PLAN_CATALOG[id].limits[key]));
+const grantCap = (key: LimitKey, book: PriceBook): number => 2 * Math.max(...PLAN_IDS.map((id) => book.entitlements[id].limits[key]));
 
 export const billingOverview = async (deps: BillingAdminDeps, tenantId: string): Promise<BillingOverview> => {
   const now = deps.clock.now();
   const record = await loadSubscription(deps, tenantId);
-  const view = toSubscriptionView(record, now, await deps.prices.current(now));
-  const access = accessOf(record, now);
+  const book = await deps.prices.current(now);
+  const view = toSubscriptionView(record, now, book);
+  const access = accessOf(record, now, book);
   const measured = await deps.usage.current(tenantId, now);
   const usage = Object.fromEntries(LIMIT_KEYS.map((key) => [key, measured[key] ?? 0]));
   const grants = await deps.grants.list(tenantId);
@@ -128,7 +129,7 @@ export const grantQuota = async (
   input: { limitKey: LimitKey; extra: number; expiresAt: Date; reason: string; grantedByRole: string },
 ): Promise<QuotaGrantRecord> => {
   const now = deps.clock.now();
-  const cap = grantCap(input.limitKey);
+  const cap = grantCap(input.limitKey, await deps.prices.current(now));
   if (!Number.isInteger(input.extra) || input.extra < 1 || input.extra > cap) {
     throw validationFailed([{ field: 'extra', error: `El cupo extra va de 1 a ${cap}.` }]);
   }

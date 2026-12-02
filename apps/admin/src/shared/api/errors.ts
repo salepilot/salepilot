@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const errorBodySchema = z.object({ code: z.string().optional(), message: z.string().optional(), requestId: z.string().optional() });
+const errorBodySchema = z.object({ code: z.string().optional(), message: z.string().optional(), requestId: z.string().optional(), details: z.unknown().optional() });
 
 /** Error de la API con el contrato `{ code, message, requestId }`. El `status` distingue 404, 403, 429 y fallos de servidor. */
 export class ApiError extends Error {
@@ -8,14 +8,17 @@ export class ApiError extends Error {
   readonly code: string;
   readonly requestId: string | undefined;
   readonly retryAfterSeconds: number | undefined;
+  /** Detalle estructurado del servidor (por ejemplo `impacts`); se valida con Zod donde se usa, nunca se muestra crudo. */
+  readonly details: unknown;
 
-  constructor(status: number, code: string, message: string, requestId?: string, retryAfterSeconds?: number) {
+  constructor(status: number, code: string, message: string, requestId?: string, retryAfterSeconds?: number, details?: unknown) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.code = code;
     this.requestId = requestId;
     this.retryAfterSeconds = retryAfterSeconds;
+    this.details = details;
   }
 }
 
@@ -46,6 +49,7 @@ export const retryAfterOf = (error: unknown): number | undefined =>
 export const apiErrorFromResponse = async (response: Response): Promise<ApiError> => {
   let code = 'unknown_error';
   let message = '';
+  let details: unknown;
   let requestId: string | undefined = response.headers.get('x-request-id') ?? undefined;
   try {
     const body = errorBodySchema.safeParse(JSON.parse(await response.clone().text()));
@@ -53,10 +57,11 @@ export const apiErrorFromResponse = async (response: Response): Promise<ApiError
       code = body.data.code ?? code;
       message = body.data.message ?? message;
       requestId = body.data.requestId ?? requestId;
+      details = body.data.details;
     }
   } catch {
     // Cuerpo vacío o no JSON: se conserva el estado HTTP.
   }
   const retryHeader = Number.parseInt(response.headers.get('retry-after') ?? '', 10);
-  return new ApiError(response.status, code, message, requestId, Number.isNaN(retryHeader) ? undefined : retryHeader);
+  return new ApiError(response.status, code, message, requestId, Number.isNaN(retryHeader) ? undefined : retryHeader, details);
 };

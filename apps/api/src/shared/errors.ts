@@ -29,6 +29,10 @@ export const ERROR_CODES = {
   trialNotExtendable: 'trial_not_extendable',
   subscriptionManagedByGateway: 'subscription_managed_by_gateway',
   grantNotActive: 'grant_not_active',
+  planChangeImpactsTenants: 'plan_change_impacts_tenants',
+  requestAlreadyClosed: 'request_already_closed',
+  blockExists: 'abuse_block_exists',
+  blockNotActive: 'abuse_block_not_active',
   storeNotReady: 'store_not_ready',
   versionConflict: 'version_conflict',
   appearanceContrast: 'appearance_contrast',
@@ -218,6 +222,19 @@ export const trialNotExtendable = (message: string): AppError => new AppError(40
 /** 409: la suscripción la cobra la pasarela; el Control Plane no la reemplaza a mano. */
 export const subscriptionManagedByGateway = (): AppError =>
   new AppError(409, ERROR_CODES.subscriptionManagedByGateway, 'Este negocio paga con la pasarela: cambia su plan desde ahí, no a mano.');
+
+/** 409: el cambio de planes afecta a negocios que hoy usan más que el nuevo cupo o pierden una función; hay que confirmarlo. */
+export const planChangeImpactsTenants = (impacts: readonly unknown[]): AppError =>
+  new AppError(409, ERROR_CODES.planChangeImpactsTenants, 'El cambio afecta a negocios que ya usan más que el nuevo cupo o perderían una función. Revisa el detalle y confirma para continuar.', { impacts });
+
+/** 409: la solicitud ya estaba cerrada. */
+export const requestAlreadyClosed = (): AppError => new AppError(409, ERROR_CODES.requestAlreadyClosed, 'Esa solicitud ya estaba cerrada. Recarga la lista.');
+
+/** 409: ese origen ya tiene un bloqueo vigente (o se llegó al máximo de bloqueos). */
+export const blockExists = (message: string): AppError => new AppError(409, ERROR_CODES.blockExists, message);
+
+/** 409: el bloqueo ya no estaba vigente. */
+export const blockNotActive = (): AppError => new AppError(409, ERROR_CODES.blockNotActive, 'Ese bloqueo ya había vencido o estaba liberado.');
 
 /** 409: el cupo extra ya estaba retirado o vencido. */
 export const grantNotActive = (): AppError => new AppError(409, ERROR_CODES.grantNotActive, 'Ese cupo extra ya estaba retirado o vencido.');

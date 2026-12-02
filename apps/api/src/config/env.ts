@@ -41,6 +41,9 @@ export const parsePreviousKeys = (raw: string, currentId: string): Array<[string
 const envSchema = z.object({
   // Sin valor por omisión: arrancar en «development» sin querer apaga el captcha y escribe los códigos en el registro.
   NODE_ENV: z.enum(['development', 'test', 'production']),
+  // Entorno que muestra el Control Plane en la salud del sandbox. Sin valor: `production` si NODE_ENV lo es, y `sandbox` en otro caso.
+  // Un despliegue de preproducción usa NODE_ENV=production con APP_ENVIRONMENT=staging.
+  APP_ENVIRONMENT: z.enum(['production', 'staging', 'sandbox']).optional(),
   HOST: z.string().min(1).default('0.0.0.0'),
   PORT: z.coerce.number().int().min(1).max(65535).default(8080),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),

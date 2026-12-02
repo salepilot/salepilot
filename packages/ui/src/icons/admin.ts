@@ -1,5 +1,10 @@
 import {
   Activity,
+  EyeOff,
+  Gauge,
+  Layers,
+  LifeBuoy,
+  LockOpen,
   Megaphone,
   Pencil,
   Tag,
@@ -73,6 +78,11 @@ import { registerIcons } from '../atoms/iconRegistry';
 /** Iconos de apps/admin. Un icono nuevo en el admin se añade aquí (la prueba `admin-icons` falla si falta). */
 registerIcons({
   Activity,
+  EyeOff,
+  Gauge,
+  Layers,
+  LifeBuoy,
+  LockOpen,
   Megaphone,
   Pencil,
   Tag,

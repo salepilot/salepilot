@@ -71,6 +71,8 @@ export interface StoreDeps {
   apiPublicUrl: string;
   /** Dominios bajo los que viven las tiendas (`salepilot.co`, `localhost`): el subdominio es el slug. */
   storeDomains: readonly string[];
+  /** Plantillas que la plataforma tiene encendidas (banderas del Control Plane). Sin este puerto todas se permiten. */
+  templates?: { allowed(tenantId: string, templateId: string): Promise<boolean> };
 }
 
 export type StoreSettingsView = components['schemas']['StoreSettings'];

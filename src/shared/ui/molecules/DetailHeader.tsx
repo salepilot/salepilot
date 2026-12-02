@@ -72,7 +72,11 @@ export const DetailHeader: React.FC<DetailHeaderProps> = ({
         </div>
       )}
     </div>
-    {!isLoading && actions && <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">{actions}</div>}
+    {!isLoading && actions && (
+      <div data-write="true" className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+        {actions}
+      </div>
+    )}
   </div>
   );
 };

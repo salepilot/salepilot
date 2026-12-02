@@ -9137,6 +9137,417 @@ paths:
 # ---------------------------------------------------------------------------
 # ESQUEMAS Y COMPONENTES
 # ---------------------------------------------------------------------------
+  # ---- Control Plane: planes, operación, ficha ampliada, privacidad, soporte y abuso (OC21) ----
+  /cp/plans:
+    get:
+      summary: Control Plane, cupos y funciones de cada plan
+      operationId: cpPlansGet
+      x-cp-permission: 'billing:read'
+      x-consumer: "apps/admin: Planes; API: cupos y funciones VIGENTES de Gratuito, Pro y Business (los del catálogo mientras nadie los cambie), con su versión para If-Match."
+      responses:
+        '200':
+          description: Planes vigentes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpPlans'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+    put:
+      summary: Control Plane, cambiar los cupos y las funciones de los planes
+      operationId: cpPlansSet
+      x-cp-permission: 'plans:write'
+      x-consumer: "apps/admin: Planes; API: valida enteros, Gratuito <= Pro <= Business y funciones de Pro dentro de las de Business; si un cupo baja por debajo de lo que algún negocio ya usa, o se quita una función a negocios del plan, responde 409 `plan_change_impacts_tenants` con el detalle y solo continúa con `acknowledgeImpact`. Exige motivo, If-Match y deja registro con el antes y el después."
+      parameters:
+        - $ref: '#/components/parameters/CpIfMatch'
+        - $ref: '#/components/parameters/CpIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CpPlansInput'
+      responses:
+        '200':
+          description: Planes actualizados.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpPlans'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /cp/ops:
+    get:
+      summary: Control Plane, salud operativa
+      operationId: cpOpsOverview
+      x-cp-permission: 'ops:read'
+      x-consumer: "apps/admin: Operación; API: trabajos programados (última corrida, resultado, duración, error), cola, presupuesto diario de correos y fallos recientes de webhooks sin datos de personas."
+      responses:
+        '200':
+          description: Estado operativo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpOpsOverview'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+
+  /cp/ops/jobs/{name}/run:
+    post:
+      summary: Control Plane, ejecutar un trabajo programado a mano
+      operationId: cpOpsJobRun
+      x-cp-permission: 'ops:run'
+      x-consumer: "apps/admin: Operación; API: ejecuta el trabajo con el mismo bloqueo que el cron (si ya corre, `skipped`), exige motivo y deja registro."
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^[a-z0-9-]{1,64}$'
+        - $ref: '#/components/parameters/CpIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CpReasonBody'
+      responses:
+        '200':
+          description: Resultado de la corrida.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpJobRunResult'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /cp/tenants/{tenantId}/overview:
+    get:
+      summary: Control Plane, resumen operativo de un negocio
+      operationId: cpTenantOverview
+      x-cp-permission: 'tenant:read'
+      x-consumer: "apps/admin: ficha del negocio; API: canales y su estado, estado de la tienda, integraciones, uso del mes y últimos eventos de auditoría. Solo agregados y estados: nunca datos de clientes finales ni credenciales."
+      parameters:
+        - name: tenantId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Resumen del negocio.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpTenantOverview'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+
+  /cp/privacy:
+    get:
+      summary: Control Plane, solicitudes de supresión y exportación de datos
+      operationId: cpPrivacyList
+      x-cp-permission: 'privacy:read'
+      x-consumer: "apps/admin: Privacidad; API: cola por negocio con estado, fecha límite legal (15 días hábiles, Ley 1581) y quién la atendió."
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [pending, done, rejected]
+        - name: tenantId
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 64
+      responses:
+        '200':
+          description: Solicitudes.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CpPrivacyRequest'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+    post:
+      summary: Control Plane, registrar una solicitud de supresión o exportación
+      operationId: cpPrivacyCreate
+      x-cp-permission: 'privacy:write'
+      x-consumer: "apps/admin: Privacidad; API: registra una solicitud recibida (por correo, soporte o panel) y calcula su fecha límite con el calendario del servidor. Sin datos de la persona titular: solo una referencia."
+      parameters:
+        - $ref: '#/components/parameters/CpIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CpPrivacyRequestInput'
+      responses:
+        '201':
+          description: Solicitud registrada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpPrivacyRequest'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /cp/privacy/{id}/attend:
+    post:
+      summary: Control Plane, marcar una solicitud como atendida
+      operationId: cpPrivacyAttend
+      x-cp-permission: 'privacy:write'
+      x-consumer: "apps/admin: Privacidad; API: cierra la solicitud como atendida o rechazada, con evidencia obligatoria, y guarda quién la atendió. 409 si ya estaba cerrada."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/CpIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CpPrivacyAttendInput'
+      responses:
+        '200':
+          description: Solicitud cerrada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpPrivacyRequest'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /cp/support:
+    get:
+      summary: Control Plane, cola de PQR y solicitudes de soporte
+      operationId: cpSupportList
+      x-cp-permission: 'support:read'
+      x-consumer: "apps/admin: Soporte; API: solicitudes con estado, prioridad y responsable, de la más reciente a la más antigua."
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/CpSupportStatus'
+      responses:
+        '200':
+          description: Solicitudes.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CpSupportTicket'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+    post:
+      summary: Control Plane, registrar una solicitud de soporte
+      operationId: cpSupportCreate
+      x-cp-permission: 'support:write'
+      x-consumer: "apps/admin: Soporte; API: registra una petición, queja, reclamo o sugerencia; el resumen no admite datos de contacto ni documentos de personas."
+      parameters:
+        - $ref: '#/components/parameters/CpIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CpSupportTicketInput'
+      responses:
+        '201':
+          description: Solicitud registrada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpSupportTicket'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /cp/support/{id}:
+    patch:
+      summary: Control Plane, cambiar estado o responsable de una solicitud
+      operationId: cpSupportUpdate
+      x-cp-permission: 'support:write'
+      x-consumer: "apps/admin: Soporte; API: cambia estado y responsable con If-Match; resolver exige una nota de resolución."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/CpIfMatch'
+        - $ref: '#/components/parameters/CpIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CpSupportTicketUpdate'
+      responses:
+        '200':
+          description: Solicitud actualizada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpSupportTicket'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /cp/abuse:
+    get:
+      summary: Control Plane, abuso y límites de frecuencia
+      operationId: cpAbuseOverview
+      x-cp-permission: 'abuse:read'
+      x-consumer: "apps/admin: Abuso; API: origenes (IP en resumen irreversible) y negocios que toparon límites de frecuencia o fallaron accesos en las últimas 24 horas, y los bloqueos temporales vigentes. Nunca la IP en claro."
+      responses:
+        '200':
+          description: Vista de abuso.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpAbuseOverview'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+
+  /cp/abuse/blocks:
+    post:
+      summary: Control Plane, bloquear un origen de forma temporal
+      operationId: cpAbuseBlockCreate
+      x-cp-permission: 'abuse:block'
+      x-consumer: "apps/admin: Abuso; API: bloquea el origen (por resumen de IP) de 5 minutos a 7 días, exige motivo y deja registro. El bloqueo caduca solo y se puede liberar antes."
+      parameters:
+        - $ref: '#/components/parameters/CpIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CpAbuseBlockInput'
+      responses:
+        '201':
+          description: Bloqueo creado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpAbuseBlock'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /cp/abuse/blocks/{id}/release:
+    post:
+      summary: Control Plane, liberar un bloqueo antes de que venza
+      operationId: cpAbuseBlockRelease
+      x-cp-permission: 'abuse:block'
+      x-consumer: "apps/admin: Abuso; API: libera el bloqueo (reversible), exige motivo y deja registro. 409 si ya no estaba vigente."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/CpIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CpReasonBody'
+      responses:
+        '200':
+          description: Bloqueo liberado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpAbuseBlock'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
 components:
   securitySchemes:
     BearerAuth:
@@ -9203,6 +9614,15 @@ components:
         - 'flags:write'
         - 'audit:read'
         - 'cprole:manage'
+        - 'plans:write'
+        - 'ops:read'
+        - 'ops:run'
+        - 'privacy:read'
+        - 'privacy:write'
+        - 'support:read'
+        - 'support:write'
+        - 'abuse:read'
+        - 'abuse:block'
 
     CpAccount:
       type: object
@@ -15070,6 +15490,524 @@ components:
           minimum: 0
           maximum: 100
           description: Confianza de la respuesta, de 0 a 100. El servidor es la fuente de verdad.
+
+    # ---- OC21: planes, operación, ficha ampliada, privacidad, soporte y abuso ----
+    CpPlanEntitlements:
+      type: object
+      required: [planId, name, limits, features]
+      properties:
+        planId:
+          type: string
+          enum: [plan_free, plan_pro, plan_business]
+        name:
+          type: string
+        limits:
+          type: object
+          description: Cupo por métrica (messages_month, channels, seats, connectors, ai_tokens, import_rows_per_job, bookings_month, booking.professionals).
+          additionalProperties:
+            type: integer
+            minimum: 0
+            maximum: 1000000000
+        features:
+          type: object
+          description: Función activa (true) o no (false) en el plan.
+          additionalProperties:
+            type: boolean
+
+    CpPlans:
+      type: object
+      required: [plans, version, updatedAt, isDefault]
+      properties:
+        plans:
+          type: array
+          items:
+            $ref: '#/components/schemas/CpPlanEntitlements'
+        version:
+          type: integer
+          description: Versión para If-Match (1 mientras nadie los cambió).
+        updatedAt:
+          type: [string, 'null']
+          format: date-time
+        isDefault:
+          type: boolean
+
+    CpPlansInput:
+      type: object
+      required: [plans, reason]
+      properties:
+        plans:
+          type: array
+          minItems: 3
+          maxItems: 3
+          items:
+            type: object
+            required: [planId, limits, features]
+            properties:
+              planId:
+                type: string
+                enum: [plan_free, plan_pro, plan_business]
+              limits:
+                type: object
+                additionalProperties:
+                  type: integer
+                  minimum: 0
+                  maximum: 1000000000
+              features:
+                type: object
+                additionalProperties:
+                  type: boolean
+        reason:
+          type: string
+          minLength: 10
+          maxLength: 500
+        acknowledgeImpact:
+          type: boolean
+          description: Confirma que se entiende el efecto en los negocios que hoy superan el nuevo cupo o pierden una función.
+
+    CpJobStatus:
+      type: string
+      enum: [never, completed, failed, skipped]
+
+    CpJobRun:
+      type: object
+      required: [name, lastRunAt, status, durationMs, error, trigger, summary]
+      properties:
+        name:
+          type: string
+        lastRunAt:
+          type: [string, 'null']
+          format: date-time
+        status:
+          $ref: '#/components/schemas/CpJobStatus'
+        durationMs:
+          type: [integer, 'null']
+        error:
+          type: [string, 'null']
+          description: Código corto del fallo; nunca el mensaje ni datos del proveedor.
+        trigger:
+          type: [string, 'null']
+          enum: [cron, manual, null]
+        summary:
+          type: object
+          description: Contadores de la última corrida (nombre → número o texto corto).
+          additionalProperties:
+            oneOf:
+              - type: integer
+              - type: string
+              - type: boolean
+
+    CpMailBudget:
+      type: object
+      required: [day, limit, codes, invitations, bookings, used, remaining]
+      properties:
+        day:
+          type: string
+          description: Día de Bogotá, AAAA-MM-DD.
+        limit:
+          type: integer
+        codes:
+          type: integer
+        invitations:
+          type: integer
+        bookings:
+          type: [integer, 'null']
+          description: Correos de reservas; null mientras el módulo de reservas no los cuente en el tope.
+        used:
+          type: integer
+        remaining:
+          type: integer
+
+    CpWebhookFailure:
+      type: object
+      required: [id, provider, at, status, reason, tenantId, retryable]
+      properties:
+        id:
+          type: string
+        provider:
+          type: string
+          enum: [payments, meta]
+        at:
+          type: string
+          format: date-time
+        status:
+          type: integer
+          description: Código HTTP con que se respondió.
+        reason:
+          type: string
+          enum: [invalid_signature, bad_payload, unknown_tenant, rate_limited, server_error, unavailable]
+        tenantId:
+          type: [string, 'null']
+        retryable:
+          type: boolean
+          description: Si la pasarela o Meta reintenta por su cuenta; el servidor no reenvía eventos.
+
+    CpOpsOverview:
+      type: object
+      required: [generatedAt, jobs, queue, mail, webhooks]
+      properties:
+        generatedAt:
+          type: string
+          format: date-time
+        jobs:
+          type: array
+          items:
+            $ref: '#/components/schemas/CpJobRun'
+        queue:
+          type: object
+          required: [queued, running, failed]
+          properties:
+            queued:
+              type: integer
+            running:
+              type: integer
+            failed:
+              type: integer
+        mail:
+          $ref: '#/components/schemas/CpMailBudget'
+        webhooks:
+          type: object
+          required: [failures24h, items]
+          properties:
+            failures24h:
+              type: integer
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/CpWebhookFailure'
+
+    CpJobRunResult:
+      type: object
+      required: [name, status, durationMs, error]
+      properties:
+        name:
+          type: string
+        status:
+          type: string
+          enum: [completed, failed, skipped]
+        durationMs:
+          type: integer
+        error:
+          type: [string, 'null']
+
+    CpTenantOverview:
+      type: object
+      required: [tenantId, channels, store, integrations, usage, recentAudit]
+      properties:
+        tenantId:
+          type: string
+        channels:
+          type: array
+          items:
+            type: object
+            required: [type, status, statusReason, connectedAt, lastSyncAt]
+            properties:
+              type:
+                type: string
+                enum: [whatsapp, instagram, messenger, webchat]
+              status:
+                type: string
+                enum: [connected, needs_attention, disconnected]
+              statusReason:
+                type: [string, 'null']
+                enum: [token_expired, permission_revoked, provider_error, null]
+              connectedAt:
+                type: string
+                format: date-time
+              lastSyncAt:
+                type: [string, 'null']
+                format: date-time
+        store:
+          type: object
+          required: [status]
+          properties:
+            status:
+              type: string
+              enum: [none, draft, published, suspended]
+        integrations:
+          type: array
+          items:
+            type: object
+            required: [provider, status, lastErrorCode, lastSyncAt]
+            properties:
+              provider:
+                type: string
+              status:
+                type: string
+                enum: [connected, syncing, sync_error, disconnected]
+              lastErrorCode:
+                type: [string, 'null']
+              lastSyncAt:
+                type: [string, 'null']
+                format: date-time
+        usage:
+          type: object
+          required: [limits, used]
+          properties:
+            limits:
+              type: object
+              additionalProperties:
+                type: integer
+            used:
+              type: object
+              additionalProperties:
+                type: integer
+        recentAudit:
+          type: array
+          items:
+            type: object
+            required: [id, at, action, summary]
+            properties:
+              id:
+                type: string
+              at:
+                type: string
+                format: date-time
+              action:
+                type: string
+              summary:
+                type: string
+
+    CpPrivacyRequest:
+      type: object
+      required: [id, tenantId, tenantName, kind, status, channel, reference, receivedAt, dueAt, overdue, attendedAt, attendedByRole, outcome, evidence]
+      properties:
+        id:
+          type: string
+        tenantId:
+          type: string
+        tenantName:
+          type: string
+        kind:
+          type: string
+          enum: [erasure, export]
+        status:
+          type: string
+          enum: [pending, done, rejected]
+        channel:
+          type: string
+          enum: [email, support, panel]
+        reference:
+          type: string
+          description: Número de caso o referencia interna; nunca datos de la persona titular.
+        receivedAt:
+          type: string
+          format: date-time
+        dueAt:
+          type: string
+          format: date-time
+          description: Fecha límite legal (15 días hábiles desde la recepción), calculada por el servidor.
+        overdue:
+          type: boolean
+        attendedAt:
+          type: [string, 'null']
+          format: date-time
+        attendedByRole:
+          type: [string, 'null']
+        outcome:
+          type: [string, 'null']
+          enum: [done, rejected, null]
+        evidence:
+          type: [string, 'null']
+
+    CpPrivacyRequestInput:
+      type: object
+      required: [tenantId, kind, channel, reference]
+      properties:
+        tenantId:
+          type: string
+          maxLength: 64
+        kind:
+          type: string
+          enum: [erasure, export]
+        channel:
+          type: string
+          enum: [email, support, panel]
+        reference:
+          type: string
+          minLength: 3
+          maxLength: 120
+        receivedAt:
+          type: string
+          format: date-time
+          description: Cuándo llegó la solicitud (por defecto, ahora). No puede ser futura ni de hace más de 60 días.
+
+    CpPrivacyAttendInput:
+      type: object
+      required: [outcome, evidence]
+      properties:
+        outcome:
+          type: string
+          enum: [done, rejected]
+        evidence:
+          type: string
+          minLength: 10
+          maxLength: 500
+          description: Qué se hizo y dónde queda el soporte (sin datos de la persona titular).
+
+    CpSupportStatus:
+      type: string
+      enum: [open, in_progress, waiting, resolved]
+
+    CpSupportTicket:
+      type: object
+      required: [id, tenantId, tenantName, kind, subject, summary, priority, status, assigneeId, assigneeLabel, resolution, createdAt, updatedAt, version]
+      properties:
+        id:
+          type: string
+        tenantId:
+          type: [string, 'null']
+        tenantName:
+          type: [string, 'null']
+        kind:
+          type: string
+          enum: [petition, complaint, claim, suggestion, support]
+        subject:
+          type: string
+        summary:
+          type: string
+        priority:
+          type: string
+          enum: [low, normal, high]
+        status:
+          $ref: '#/components/schemas/CpSupportStatus'
+        assigneeId:
+          type: [string, 'null']
+        assigneeLabel:
+          type: [string, 'null']
+        resolution:
+          type: [string, 'null']
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+
+    CpSupportTicketInput:
+      type: object
+      required: [kind, subject, summary, priority]
+      properties:
+        tenantId:
+          type: [string, 'null']
+          maxLength: 64
+        kind:
+          type: string
+          enum: [petition, complaint, claim, suggestion, support]
+        subject:
+          type: string
+          minLength: 3
+          maxLength: 120
+        summary:
+          type: string
+          minLength: 10
+          maxLength: 1000
+        priority:
+          type: string
+          enum: [low, normal, high]
+
+    CpSupportTicketUpdate:
+      type: object
+      required: [status]
+      properties:
+        status:
+          $ref: '#/components/schemas/CpSupportStatus'
+        assignToMe:
+          type: boolean
+          description: true asigna la solicitud a quien hace el cambio; false la deja sin responsable.
+        resolution:
+          type: string
+          minLength: 10
+          maxLength: 500
+          description: Obligatoria al resolver.
+
+    CpAbuseSubject:
+      type: object
+      required: [id, kind, tenantId, tenantName, rateLimited, authFailures, lastAt, block]
+      properties:
+        id:
+          type: string
+          description: Resumen irreversible del origen (IP) o id del negocio.
+        kind:
+          type: string
+          enum: [ip, tenant]
+        tenantId:
+          type: [string, 'null']
+        tenantName:
+          type: [string, 'null']
+        rateLimited:
+          type: integer
+        authFailures:
+          type: integer
+        lastAt:
+          type: string
+          format: date-time
+        block:
+          oneOf:
+            - $ref: '#/components/schemas/CpAbuseBlock'
+            - type: 'null'
+
+    CpAbuseBlock:
+      type: object
+      required: [id, subjectId, reason, createdAt, expiresAt, releasedAt, active]
+      properties:
+        id:
+          type: string
+        subjectId:
+          type: string
+        reason:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        releasedAt:
+          type: [string, 'null']
+          format: date-time
+        active:
+          type: boolean
+
+    CpAbuseOverview:
+      type: object
+      required: [windowHours, thresholds, subjects, blocks]
+      properties:
+        windowHours:
+          type: integer
+        thresholds:
+          type: object
+          required: [rateLimited, authFailures]
+          properties:
+            rateLimited:
+              type: integer
+            authFailures:
+              type: integer
+        subjects:
+          type: array
+          items:
+            $ref: '#/components/schemas/CpAbuseSubject'
+        blocks:
+          type: array
+          items:
+            $ref: '#/components/schemas/CpAbuseBlock'
+
+    CpAbuseBlockInput:
+      type: object
+      required: [subjectId, minutes, reason]
+      properties:
+        subjectId:
+          type: string
+          pattern: '^[a-f0-9]{24}$'
+        minutes:
+          type: integer
+          minimum: 5
+          maximum: 10080
+        reason:
+          type: string
+          minLength: 10
+          maxLength: 500
 
   responses:
     AccountNotOperationalError:

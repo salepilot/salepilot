@@ -5,3 +5,8 @@
 /* Los componentes de @salepilot/ui viven fuera de src: Tailwind debe leer sus clases. */
 @source "../packages/ui/src";
 @source not "../apps/admin";
+
+/* Sesión suplantada en solo lectura: las acciones de escritura de los encabezados no se muestran (el servidor las rechaza igual con 403). */
+[data-readonly="true"] [data-write="true"] {
+  display: none;
+}

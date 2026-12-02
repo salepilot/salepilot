@@ -8,7 +8,6 @@ import {
   TIER_OF,
   TRIAL_DATA_RETENTION_DAYS,
   TRIAL_DAYS,
-  TRIAL_FEATURES,
   priceCopYear,
   regularPriceCopYear,
   type Features,
@@ -81,12 +80,12 @@ export interface Access {
   writable: boolean;
 }
 
-export const accessOf = (record: SubscriptionRecord, now: Date): Access => {
+export const accessOf = (record: SubscriptionRecord, now: Date, book: PriceBook = defaultPriceBook()): Access => {
   const status = effectiveStatus(record, now);
-  const plan = PLAN_CATALOG[record.planId];
+  const plan = book.entitlements[record.planId];
   switch (status) {
     case 'trialing':
-      return { status, planId: record.planId, limits: withBonus(plan.limits, record.limitBonus), features: TRIAL_FEATURES, writable: true };
+      return { status, planId: record.planId, limits: withBonus(plan.limits, record.limitBonus), features: plan.features, writable: true };
     case 'active':
     case 'past_due':
       return { status, planId: record.planId, limits: withBonus(plan.limits, record.limitBonus), features: plan.features, writable: true };
@@ -95,7 +94,7 @@ export const accessOf = (record: SubscriptionRecord, now: Date): Access => {
       return {
         status,
         planId: record.planId,
-        limits: PLAN_CATALOG.plan_free.limits,
+        limits: book.entitlements.plan_free.limits,
         features: NO_FEATURES,
         writable: false,
       };

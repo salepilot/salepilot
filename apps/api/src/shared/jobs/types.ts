@@ -54,6 +54,20 @@ export interface DueRunSummary {
   failed: number;
 }
 
+/** Última corrida de un trabajo programado (la guarda el sistema, sin datos de personas). */
+export interface ScheduledRunInfo {
+  name: string;
+  lastRunAt: Date;
+  status: 'completed' | 'failed' | 'skipped';
+  durationMs: number;
+  /** Código corto del fallo; nunca el mensaje. */
+  error: string | null;
+  trigger: 'cron' | 'manual';
+  summary: ScheduledSummary;
+}
+
+export type ScheduledTrigger = 'cron' | 'manual';
+
 export interface JobSystem {
   queue: JobQueue;
   state: JobState;
@@ -61,5 +75,11 @@ export interface JobSystem {
   /** Ejecuta hasta `limit` trabajos en cola ya vencidos. */
   runDue(limit: number): Promise<DueRunSummary>;
   /** `null` si el trabajo programado no existe; `skipped` si ya hay una corrida en curso. */
-  runScheduled(name: string): Promise<{ status: 'completed'; result: ScheduledSummary } | { status: 'skipped' } | null>;
+  runScheduled(name: string, trigger?: ScheduledTrigger): Promise<{ status: 'completed'; result: ScheduledSummary } | { status: 'skipped' } | null>;
+  /** Nombres de los trabajos programados registrados. */
+  scheduledNames(): string[];
+  /** Última corrida de cada trabajo que ya corrió alguna vez. */
+  lastRuns(): Promise<ScheduledRunInfo[]>;
+  /** Trabajos de la cola por estado (conteos). */
+  queueCounts(): Promise<{ queued: number; running: number; failed: number }>;
 }

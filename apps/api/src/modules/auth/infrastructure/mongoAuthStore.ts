@@ -87,10 +87,15 @@ export const createMongoMembershipCheck = (db: Db): MembershipCheck => {
       const doc = await memberships.findOne({ tenantId, userId }, { projection: { role: 1, status: 1 } });
       return doc && doc.status !== 'disabled' ? doc.role : null;
     },
-    isImpersonationLive: async (impersonationId, now) =>
-      (await db
-        .collection<{ _id: string; endedAt: Date | null; expiresAt: Date }>('cp_impersonations')
-        .countDocuments({ _id: impersonationId, endedAt: null, expiresAt: { $gt: now } }, { limit: 1 })) === 1,
+    isImpersonationLive: async (impersonationId, now) => {
+      const record = await db
+        .collection<{ _id: string; endedAt: Date | null; expiresAt: Date; actor: { accountId: string } }>('cp_impersonations')
+        .findOne({ _id: impersonationId, endedAt: null, expiresAt: { $gt: now } }, { projection: { actor: 1 } });
+      if (!record) return false;
+      // Si la cuenta que actúa se dio de baja, la suplantación termina con ella (no espera al tope de 15 minutos).
+      const actor = await db.collection<{ _id: string; disabled?: boolean }>('cp_accounts').findOne({ _id: record.actor.accountId }, { projection: { disabled: 1 } });
+      return actor !== null && actor.disabled !== true;
+    },
     isTenantSuspended: async (tenantId) => {
       const doc = await db.collection<TenantDoc>(COLLECTIONS.tenants).findOne({ _id: tenantId }, { projection: { suspension: 1 } });
       return doc?.suspension != null;

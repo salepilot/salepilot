@@ -56,7 +56,7 @@ const main = async (): Promise<void> => {
       identities: [],
       createdAt: now,
     });
-    await db.collection<SeedDoc>('tenants').insertOne({ _id: tenantId, name: env.SEED_BUSINESS_NAME, onboardingStatus: 'not_started' });
+    await db.collection<SeedDoc>('tenants').insertOne({ _id: tenantId, name: env.SEED_BUSINESS_NAME, onboardingStatus: 'not_started', createdAt: now });
     await db.collection<SeedDoc>('memberships').insertOne({
       _id: newId('mem'),
       tenantId,

@@ -4273,6 +4273,196 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cp/plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Control Plane, cupos y funciones de cada plan */
+        get: operations["cpPlansGet"];
+        /** Control Plane, cambiar los cupos y las funciones de los planes */
+        put: operations["cpPlansSet"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/ops": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Control Plane, salud operativa */
+        get: operations["cpOpsOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/ops/jobs/{name}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Control Plane, ejecutar un trabajo programado a mano */
+        post: operations["cpOpsJobRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/tenants/{tenantId}/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Control Plane, resumen operativo de un negocio */
+        get: operations["cpTenantOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/privacy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Control Plane, solicitudes de supresión y exportación de datos */
+        get: operations["cpPrivacyList"];
+        put?: never;
+        /** Control Plane, registrar una solicitud de supresión o exportación */
+        post: operations["cpPrivacyCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/privacy/{id}/attend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Control Plane, marcar una solicitud como atendida */
+        post: operations["cpPrivacyAttend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/support": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Control Plane, cola de PQR y solicitudes de soporte */
+        get: operations["cpSupportList"];
+        put?: never;
+        /** Control Plane, registrar una solicitud de soporte */
+        post: operations["cpSupportCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/support/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Control Plane, cambiar estado o responsable de una solicitud */
+        patch: operations["cpSupportUpdate"];
+        trace?: never;
+    };
+    "/cp/abuse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Control Plane, abuso y límites de frecuencia */
+        get: operations["cpAbuseOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/abuse/blocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Control Plane, bloquear un origen de forma temporal */
+        post: operations["cpAbuseBlockCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/abuse/blocks/{id}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Control Plane, liberar un bloqueo antes de que venza */
+        post: operations["cpAbuseBlockRelease"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4280,7 +4470,7 @@ export interface components {
         /** @enum {string} */
         CpRole: "SUPER_ADMIN" | "OPS_ADMIN" | "SUPPORT_ADMIN" | "UI_QA_ADMIN" | "DEVELOPER" | "DESIGN_ADMIN";
         /** @enum {string} */
-        CpPermission: "metrics:read" | "metrics:read_aggregate" | "tenant:read" | "tenant:suspend" | "user:read" | "user:role_change" | "user:role_grant_admin" | "user:invite" | "user:reset_access" | "impersonation:start" | "billing:read" | "billing:write" | "sandbox:use" | "uilab:read" | "design:read" | "design:edit_draft" | "design:publish" | "flags:read" | "flags:write" | "audit:read" | "cprole:manage";
+        CpPermission: "metrics:read" | "metrics:read_aggregate" | "tenant:read" | "tenant:suspend" | "user:read" | "user:role_change" | "user:role_grant_admin" | "user:invite" | "user:reset_access" | "impersonation:start" | "billing:read" | "billing:write" | "sandbox:use" | "uilab:read" | "design:read" | "design:edit_draft" | "design:publish" | "flags:read" | "flags:write" | "audit:read" | "cprole:manage" | "plans:write" | "ops:read" | "ops:run" | "privacy:read" | "privacy:write" | "support:read" | "support:write" | "abuse:read" | "abuse:block";
         CpAccount: {
             /** @example cpa_01 */
             id: string;
@@ -8192,6 +8382,271 @@ export interface components {
             sources: components["schemas"]["BotSource"][];
             /** @description Confianza de la respuesta, de 0 a 100. El servidor es la fuente de verdad. */
             confidence?: number;
+        };
+        CpPlanEntitlements: {
+            /** @enum {string} */
+            planId: "plan_free" | "plan_pro" | "plan_business";
+            name: string;
+            /** @description Cupo por métrica (messages_month, channels, seats, connectors, ai_tokens, import_rows_per_job, bookings_month, booking.professionals). */
+            limits: {
+                [key: string]: number;
+            };
+            /** @description Función activa (true) o no (false) en el plan. */
+            features: {
+                [key: string]: boolean;
+            };
+        };
+        CpPlans: {
+            plans: components["schemas"]["CpPlanEntitlements"][];
+            /** @description Versión para If-Match (1 mientras nadie los cambió). */
+            version: number;
+            /** Format: date-time */
+            updatedAt: string | null;
+            isDefault: boolean;
+        };
+        CpPlansInput: {
+            plans: {
+                /** @enum {string} */
+                planId: "plan_free" | "plan_pro" | "plan_business";
+                limits: {
+                    [key: string]: number;
+                };
+                features: {
+                    [key: string]: boolean;
+                };
+            }[];
+            reason: string;
+            /** @description Confirma que se entiende el efecto en los negocios que hoy superan el nuevo cupo o pierden una función. */
+            acknowledgeImpact?: boolean;
+        };
+        /** @enum {string} */
+        CpJobStatus: "never" | "completed" | "failed" | "skipped";
+        CpJobRun: {
+            name: string;
+            /** Format: date-time */
+            lastRunAt: string | null;
+            status: components["schemas"]["CpJobStatus"];
+            durationMs: number | null;
+            /** @description Código corto del fallo; nunca el mensaje ni datos del proveedor. */
+            error: string | null;
+            /** @enum {string|null} */
+            trigger: "cron" | "manual" | null;
+            /** @description Contadores de la última corrida (nombre → número o texto corto). */
+            summary: {
+                [key: string]: number | string | boolean;
+            };
+        };
+        CpMailBudget: {
+            /** @description Día de Bogotá, AAAA-MM-DD. */
+            day: string;
+            limit: number;
+            codes: number;
+            invitations: number;
+            /** @description Correos de reservas; null mientras el módulo de reservas no los cuente en el tope. */
+            bookings: number | null;
+            used: number;
+            remaining: number;
+        };
+        CpWebhookFailure: {
+            id: string;
+            /** @enum {string} */
+            provider: "payments" | "meta";
+            /** Format: date-time */
+            at: string;
+            /** @description Código HTTP con que se respondió. */
+            status: number;
+            /** @enum {string} */
+            reason: "invalid_signature" | "bad_payload" | "unknown_tenant" | "rate_limited" | "server_error" | "unavailable";
+            tenantId: string | null;
+            /** @description Si la pasarela o Meta reintenta por su cuenta; el servidor no reenvía eventos. */
+            retryable: boolean;
+        };
+        CpOpsOverview: {
+            /** Format: date-time */
+            generatedAt: string;
+            jobs: components["schemas"]["CpJobRun"][];
+            queue: {
+                queued: number;
+                running: number;
+                failed: number;
+            };
+            mail: components["schemas"]["CpMailBudget"];
+            webhooks: {
+                failures24h: number;
+                items: components["schemas"]["CpWebhookFailure"][];
+            };
+        };
+        CpJobRunResult: {
+            name: string;
+            /** @enum {string} */
+            status: "completed" | "failed" | "skipped";
+            durationMs: number;
+            error: string | null;
+        };
+        CpTenantOverview: {
+            tenantId: string;
+            channels: {
+                /** @enum {string} */
+                type: "whatsapp" | "instagram" | "messenger" | "webchat";
+                /** @enum {string} */
+                status: "connected" | "needs_attention" | "disconnected";
+                /** @enum {string|null} */
+                statusReason: "token_expired" | "permission_revoked" | "provider_error" | null;
+                /** Format: date-time */
+                connectedAt: string;
+                /** Format: date-time */
+                lastSyncAt: string | null;
+            }[];
+            store: {
+                /** @enum {string} */
+                status: "none" | "draft" | "published" | "suspended";
+            };
+            integrations: {
+                provider: string;
+                /** @enum {string} */
+                status: "connected" | "syncing" | "sync_error" | "disconnected";
+                lastErrorCode: string | null;
+                /** Format: date-time */
+                lastSyncAt: string | null;
+            }[];
+            usage: {
+                limits: {
+                    [key: string]: number;
+                };
+                used: {
+                    [key: string]: number;
+                };
+            };
+            recentAudit: {
+                id: string;
+                /** Format: date-time */
+                at: string;
+                action: string;
+                summary: string;
+            }[];
+        };
+        CpPrivacyRequest: {
+            id: string;
+            tenantId: string;
+            tenantName: string;
+            /** @enum {string} */
+            kind: "erasure" | "export";
+            /** @enum {string} */
+            status: "pending" | "done" | "rejected";
+            /** @enum {string} */
+            channel: "email" | "support" | "panel";
+            /** @description Número de caso o referencia interna; nunca datos de la persona titular. */
+            reference: string;
+            /** Format: date-time */
+            receivedAt: string;
+            /**
+             * Format: date-time
+             * @description Fecha límite legal (15 días hábiles desde la recepción), calculada por el servidor.
+             */
+            dueAt: string;
+            overdue: boolean;
+            /** Format: date-time */
+            attendedAt: string | null;
+            attendedByRole: string | null;
+            /** @enum {string|null} */
+            outcome: "done" | "rejected" | null;
+            evidence: string | null;
+        };
+        CpPrivacyRequestInput: {
+            tenantId: string;
+            /** @enum {string} */
+            kind: "erasure" | "export";
+            /** @enum {string} */
+            channel: "email" | "support" | "panel";
+            reference: string;
+            /**
+             * Format: date-time
+             * @description Cuándo llegó la solicitud (por defecto, ahora). No puede ser futura ni de hace más de 60 días.
+             */
+            receivedAt?: string;
+        };
+        CpPrivacyAttendInput: {
+            /** @enum {string} */
+            outcome: "done" | "rejected";
+            /** @description Qué se hizo y dónde queda el soporte (sin datos de la persona titular). */
+            evidence: string;
+        };
+        /** @enum {string} */
+        CpSupportStatus: "open" | "in_progress" | "waiting" | "resolved";
+        CpSupportTicket: {
+            id: string;
+            tenantId: string | null;
+            tenantName: string | null;
+            /** @enum {string} */
+            kind: "petition" | "complaint" | "claim" | "suggestion" | "support";
+            subject: string;
+            summary: string;
+            /** @enum {string} */
+            priority: "low" | "normal" | "high";
+            status: components["schemas"]["CpSupportStatus"];
+            assigneeId: string | null;
+            assigneeLabel: string | null;
+            resolution: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            version: number;
+        };
+        CpSupportTicketInput: {
+            tenantId?: string | null;
+            /** @enum {string} */
+            kind: "petition" | "complaint" | "claim" | "suggestion" | "support";
+            subject: string;
+            summary: string;
+            /** @enum {string} */
+            priority: "low" | "normal" | "high";
+        };
+        CpSupportTicketUpdate: {
+            status: components["schemas"]["CpSupportStatus"];
+            /** @description true asigna la solicitud a quien hace el cambio; false la deja sin responsable. */
+            assignToMe?: boolean;
+            /** @description Obligatoria al resolver. */
+            resolution?: string;
+        };
+        CpAbuseSubject: {
+            /** @description Resumen irreversible del origen (IP) o id del negocio. */
+            id: string;
+            /** @enum {string} */
+            kind: "ip" | "tenant";
+            tenantId: string | null;
+            tenantName: string | null;
+            rateLimited: number;
+            authFailures: number;
+            /** Format: date-time */
+            lastAt: string;
+            block: components["schemas"]["CpAbuseBlock"] | null;
+        };
+        CpAbuseBlock: {
+            id: string;
+            subjectId: string;
+            reason: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: date-time */
+            releasedAt: string | null;
+            active: boolean;
+        };
+        CpAbuseOverview: {
+            windowHours: number;
+            thresholds: {
+                rateLimited: number;
+                authFailures: number;
+            };
+            subjects: components["schemas"]["CpAbuseSubject"][];
+            blocks: components["schemas"]["CpAbuseBlock"][];
+        };
+        CpAbuseBlockInput: {
+            subjectId: string;
+            minutes: number;
+            reason: string;
         };
     };
     responses: {
@@ -16634,6 +17089,413 @@ export interface operations {
             401: components["responses"]["401Error"];
             403: components["responses"]["403Error"];
             404: components["responses"]["404Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    cpPlansGet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Planes vigentes. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpPlans"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+        };
+    };
+    cpPlansSet: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Versión que el cliente editó. Si cambió, el servidor responde 409 `version_conflict`. */
+                "If-Match": components["parameters"]["CpIfMatch"];
+                /** @description Clave única por intento (UUID). Repetirla devuelve el mismo resultado sin repetir el efecto. */
+                "Idempotency-Key": components["parameters"]["CpIdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CpPlansInput"];
+            };
+        };
+        responses: {
+            /** @description Planes actualizados. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpPlans"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    cpOpsOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Estado operativo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpOpsOverview"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+        };
+    };
+    cpOpsJobRun: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Clave única por intento (UUID). Repetirla devuelve el mismo resultado sin repetir el efecto. */
+                "Idempotency-Key": components["parameters"]["CpIdempotencyKey"];
+            };
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CpReasonBody"];
+            };
+        };
+        responses: {
+            /** @description Resultado de la corrida. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpJobRunResult"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    cpTenantOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Resumen del negocio. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpTenantOverview"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+        };
+    };
+    cpPrivacyList: {
+        parameters: {
+            query?: {
+                status?: "pending" | "done" | "rejected";
+                tenantId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Solicitudes. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["CpPrivacyRequest"][];
+                    };
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+        };
+    };
+    cpPrivacyCreate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Clave única por intento (UUID). Repetirla devuelve el mismo resultado sin repetir el efecto. */
+                "Idempotency-Key": components["parameters"]["CpIdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CpPrivacyRequestInput"];
+            };
+        };
+        responses: {
+            /** @description Solicitud registrada. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpPrivacyRequest"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    cpPrivacyAttend: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Clave única por intento (UUID). Repetirla devuelve el mismo resultado sin repetir el efecto. */
+                "Idempotency-Key": components["parameters"]["CpIdempotencyKey"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CpPrivacyAttendInput"];
+            };
+        };
+        responses: {
+            /** @description Solicitud cerrada. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpPrivacyRequest"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    cpSupportList: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["CpSupportStatus"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Solicitudes. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["CpSupportTicket"][];
+                    };
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+        };
+    };
+    cpSupportCreate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Clave única por intento (UUID). Repetirla devuelve el mismo resultado sin repetir el efecto. */
+                "Idempotency-Key": components["parameters"]["CpIdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CpSupportTicketInput"];
+            };
+        };
+        responses: {
+            /** @description Solicitud registrada. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpSupportTicket"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    cpSupportUpdate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Versión que el cliente editó. Si cambió, el servidor responde 409 `version_conflict`. */
+                "If-Match": components["parameters"]["CpIfMatch"];
+                /** @description Clave única por intento (UUID). Repetirla devuelve el mismo resultado sin repetir el efecto. */
+                "Idempotency-Key": components["parameters"]["CpIdempotencyKey"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CpSupportTicketUpdate"];
+            };
+        };
+        responses: {
+            /** @description Solicitud actualizada. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpSupportTicket"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    cpAbuseOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Vista de abuso. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpAbuseOverview"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+        };
+    };
+    cpAbuseBlockCreate: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Clave única por intento (UUID). Repetirla devuelve el mismo resultado sin repetir el efecto. */
+                "Idempotency-Key": components["parameters"]["CpIdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CpAbuseBlockInput"];
+            };
+        };
+        responses: {
+            /** @description Bloqueo creado. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpAbuseBlock"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    cpAbuseBlockRelease: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Clave única por intento (UUID). Repetirla devuelve el mismo resultado sin repetir el efecto. */
+                "Idempotency-Key": components["parameters"]["CpIdempotencyKey"];
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CpReasonBody"];
+            };
+        };
+        responses: {
+            /** @description Bloqueo liberado. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpAbuseBlock"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            409: components["responses"]["409Error"];
             422: components["responses"]["422Error"];
         };
     };

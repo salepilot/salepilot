@@ -6,6 +6,7 @@ import type { SandboxScenarios } from '../domain/sandbox.js';
 import type { BannerRecord, PricingConfig, PricingRecord, PromotionRecord } from '../domain/commercial.js';
 import type { CpUserRecord, TenantRole, UserListQuery } from '../domain/users.js';
 import type { CpHealth, DailyCount, MetricsFilter, TimeWindow } from '../domain/metrics.js';
+import type { AbuseBlockRecord, AbuseCounter, PlanKey, PlansConfig, PlansRecord, PrivacyRequestRecord, PrivacyStatus, SupportStatus, SupportTicketRecord } from '../domain/platform.js';
 import type { CpTenantRecord, TenantListQuery, TenantSuspension } from '../domain/tenants.js';
 import type { AuditEntry, AuditInput, CpAccountRecord, CpSessionRecord, MfaChallengeRecord } from '../domain/types.js';
 
@@ -264,4 +265,100 @@ export interface CpBillingPort {
   setPlan(tenantId: string, plan: 'pro' | 'business', periodDays: number): Promise<Date>;
   grantQuota(tenantId: string, input: { limitKey: BillingLimitKey; extra: number; expiresAt: Date; reason: string; grantedByRole: string }): Promise<{ id: string }>;
   revokeQuota(tenantId: string, grantId: string): Promise<void>;
+}
+
+/* ───────────────────────────── Administración de la plataforma (OC21) ───────────────────────────── */
+
+/** Cupos y funciones de los planes. `null` mientras nadie los cambió (rigen los del catálogo). */
+export interface CpPlansStore {
+  get(): Promise<PlansRecord | null>;
+  /** Guarda si la versión vigente es `expectedVersion` (1 si nunca se guardó); atómico. */
+  save(config: PlansConfig, expectedVersion: number, now: Date): Promise<'ok' | 'conflict'>;
+}
+
+/** Cuántos negocios afectaría un cambio de plan. La implementa `compose.ts` sobre el módulo de planes. */
+export interface CpPlanImpactPort {
+  /** Negocios del plan cuyo consumo de `key` supera `limit`. */
+  tenantsOverLimit(planId: PlanKey, key: string, limit: number): Promise<number>;
+  tenantsOnPlan(planId: PlanKey): Promise<number>;
+}
+
+export interface CpJobRunInfo {
+  name: string;
+  lastRunAt: Date;
+  status: 'completed' | 'failed' | 'skipped';
+  durationMs: number;
+  error: string | null;
+  trigger: 'cron' | 'manual';
+  summary: Record<string, string | number | boolean>;
+}
+
+/** Trabajos programados vistos desde el Control Plane. La implementa `compose.ts` sobre el sistema de trabajos. */
+export interface CpJobsPort {
+  names(): string[];
+  lastRuns(): Promise<CpJobRunInfo[]>;
+  queueCounts(): Promise<{ queued: number; running: number; failed: number }>;
+  /** Ejecuta el trabajo como corrida manual; un fallo del trabajo se devuelve como `failed`, no se lanza. */
+  run(name: string): Promise<{ status: 'completed' | 'failed' | 'skipped'; durationMs: number; error: string | null }>;
+}
+
+export interface CpMailBudgetPort {
+  /** Correos enviados en las últimas 24 horas y el tope diario. `bookings` es `null` mientras no se cuenten. */
+  snapshot(now: Date): Promise<{ limit: number; codes: number; invitations: number; bookings: number | null }>;
+}
+
+export interface WebhookFailureRecord {
+  id: string;
+  provider: 'payments' | 'meta';
+  at: Date;
+  status: number;
+  reason: 'invalid_signature' | 'bad_payload' | 'unknown_tenant' | 'rate_limited' | 'server_error' | 'unavailable';
+  tenantId: string | null;
+  retryable: boolean;
+}
+
+export interface CpWebhookFailureStore {
+  insert(record: WebhookFailureRecord): Promise<void>;
+  recent(limit: number): Promise<WebhookFailureRecord[]>;
+  countSince(since: Date): Promise<number>;
+}
+
+export interface TenantOverviewData {
+  channels: Array<{ type: 'whatsapp' | 'instagram' | 'messenger' | 'webchat'; status: 'connected' | 'needs_attention' | 'disconnected'; statusReason: string | null; connectedAt: Date; lastSyncAt: Date | null }>;
+  storeStatus: 'none' | 'draft' | 'published' | 'suspended';
+  integrations: Array<{ provider: string; status: 'connected' | 'syncing' | 'sync_error' | 'disconnected'; lastErrorCode: string | null; lastSyncAt: Date | null }>;
+}
+
+/** Estados (nunca datos de clientes finales ni credenciales) de canales, tienda e integraciones de un negocio. */
+export interface CpTenantOverviewPort {
+  read(tenantId: string): Promise<TenantOverviewData>;
+}
+
+export interface CpPrivacyStore {
+  list(filter: { status: PrivacyStatus | null; tenantId: string | null }, limit: number): Promise<PrivacyRequestRecord[]>;
+  get(id: string): Promise<PrivacyRequestRecord | null>;
+  insert(record: PrivacyRequestRecord): Promise<void>;
+  /** Cierra solo si seguía pendiente (atómico); `false` si otra persona ya la cerró. */
+  close(id: string, update: { status: 'done' | 'rejected'; attendedAt: Date; attendedBy: { accountId: string; role: string }; evidence: string }): Promise<boolean>;
+}
+
+export interface CpSupportStore {
+  list(status: SupportStatus | null, limit: number): Promise<SupportTicketRecord[]>;
+  get(id: string): Promise<SupportTicketRecord | null>;
+  count(): Promise<number>;
+  insert(record: SupportTicketRecord): Promise<void>;
+  save(record: SupportTicketRecord, expectedVersion: number): Promise<'ok' | 'conflict'>;
+}
+
+export interface CpAbuseStore {
+  /** Conteos por origen y por negocio desde `since`. */
+  counters(since: Date): Promise<AbuseCounter[]>;
+  /** Bloqueos creados desde `since` (vigentes o no), del más reciente al más antiguo. */
+  blocks(since: Date): Promise<AbuseBlockRecord[]>;
+  getBlock(id: string): Promise<AbuseBlockRecord | null>;
+  findActiveBlock(subjectId: string, now: Date): Promise<AbuseBlockRecord | null>;
+  countActiveBlocks(now: Date): Promise<number>;
+  insertBlock(record: AbuseBlockRecord): Promise<void>;
+  /** Libera solo si seguía vigente (atómico). */
+  releaseBlock(id: string, now: Date): Promise<boolean>;
 }

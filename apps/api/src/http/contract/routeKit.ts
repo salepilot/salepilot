@@ -75,11 +75,17 @@ const bearerToken = (header: string | undefined): string | null => {
  * Único punto donde se aplica `x-roles`: verifica el token y que el rol de la sesión esté permitido.
  * Se ejecuta antes de leer el cuerpo, así una petición sin sesión no gasta validación.
  */
+/** Aplica los escenarios del sandbox a una llamada suplantada; la implementa el Control Plane y la conecta `compose.ts`. */
+export interface ScenarioGate {
+  apply(input: { tenantId: string; actorId: string; write: boolean }): Promise<void>;
+}
+
 const createGuard =
   (
     accessTokens: AccessTokenService,
     allowedRoles: Operation['roles'],
     memberships: MembershipCheck | undefined,
+    scenarios: ScenarioGate | undefined,
   ): preHandlerAsyncHookHandler =>
   async (request) => {
     const token = bearerToken(request.headers.authorization);
@@ -110,6 +116,10 @@ const createGuard =
     if (allowedRoles && !allowedRoles.includes(currentRole)) {
       throw forbidden();
     }
+    // Escenarios del sandbox: solo en una suplantación sobre el negocio de pruebas etiquetado (lo comprueba el gate).
+    if (scenarios && verified.impersonation) {
+      await scenarios.apply({ tenantId: verified.tenantId, actorId: verified.impersonation.actorId, write: request.method !== 'GET' && request.method !== 'HEAD' });
+    }
     request.auth = { ...verified, role: currentRole };
   };
 
@@ -123,6 +133,7 @@ export const createRouteKit = (
   doc: ContractDocument,
   accessTokens: AccessTokenService,
   memberships?: MembershipCheck,
+  scenarios?: ScenarioGate,
 ): RouteKit => {
   const validators = createContractValidators(doc);
   const prefix = apiPrefix(doc);
@@ -165,7 +176,7 @@ export const createRouteKit = (
       if (operation.plane === 'control') {
         throw new Error(`La operación ${id} es del Control Plane: se registra con defineControl, no con define.`);
       }
-      register(app, operation, operation.roles ? [createGuard(accessTokens, operation.roles, memberships)] : [], handler);
+      register(app, operation, operation.roles ? [createGuard(accessTokens, operation.roles, memberships, scenarios)] : [], handler);
     },
     defineControl: (app, id, guardFor, handler) => {
       const operation = operationOf(id);

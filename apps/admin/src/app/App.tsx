@@ -25,6 +25,11 @@ const AccountsPage = lazy(() => import('@/features/accounts/pages/AccountsPage')
 const PricingPage = lazy(() => import('@/features/pricing/pages/PricingPage'));
 const PromotionsPage = lazy(() => import('@/features/promotions/pages/PromotionsPage'));
 const BannersPage = lazy(() => import('@/features/banners/pages/BannersPage'));
+const PlansPage = lazy(() => import('@/features/platform/pages/PlansPage'));
+const OperationsPage = lazy(() => import('@/features/platform/pages/OperationsPage'));
+const PrivacyPage = lazy(() => import('@/features/platform/pages/PrivacyPage'));
+const SupportPage = lazy(() => import('@/features/platform/pages/SupportPage'));
+const AbusePage = lazy(() => import('@/features/platform/pages/AbusePage'));
 
 /** Pantalla de cada sección del menú. Una sola tabla: una sección nueva sin pantalla no compila. */
 const SECTION_PAGES: Record<CpSection['id'], ReactElement> = {
@@ -32,6 +37,11 @@ const SECTION_PAGES: Record<CpSection['id'], ReactElement> = {
   tenants: <TenantsPage />,
   users: <UsersPage />,
   pricing: <PricingPage />,
+  plans: <PlansPage />,
+  operations: <OperationsPage />,
+  privacy: <PrivacyPage />,
+  support: <SupportPage />,
+  abuse: <AbusePage />,
   promotions: <PromotionsPage />,
   banners: <BannersPage />,
   flags: <FlagsPage />,

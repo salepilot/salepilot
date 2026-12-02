@@ -7,6 +7,9 @@ import { useImpersonation } from '../model/impersonationSession';
 
 /** Cada cuánto se revisa si la suplantación venció (el servidor la corta de todos modos con 401). */
 const TICK_MS = 15_000;
+/** Atributo `data-readonly` del documento: `index.css` oculta con él las acciones de escritura de los encabezados. */
+const READONLY_KEY = 'readonly';
+const READONLY_ON = 'true';
 
 /**
  * Banner persistente de la suplantación: no se puede cerrar ni ocultar mientras dure. Dice el modo, hasta cuándo y ofrece
@@ -23,6 +26,16 @@ export const ImpersonationBanner = () => {
     const timer = window.setInterval(() => setNow(Date.now()), TICK_MS);
     return () => window.clearInterval(timer);
   }, [info]);
+
+  // Solo lectura: marca el documento para ocultar las acciones de escritura de los encabezados (UX; el servidor decide).
+  const readOnly = info?.mode === 'read_only';
+  useEffect(() => {
+    if (!readOnly) return undefined;
+    document.documentElement.dataset[READONLY_KEY] = READONLY_ON;
+    return () => {
+      delete document.documentElement.dataset[READONLY_KEY];
+    };
+  }, [readOnly]);
 
   useEffect(() => {
     if (info && Date.parse(info.expiresAt) <= now) void logout();

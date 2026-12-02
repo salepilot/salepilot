@@ -12,6 +12,7 @@ import { DetailHeader, ErrorState } from '@/shared/ui';
 import type { TenantTransition } from '../api/tenantsApi';
 import type { Tenant } from '../api/tenantSchema';
 import { TenantBilling } from '../components/TenantBilling';
+import { TenantOverviewPanel } from '../components/TenantOverviewPanel';
 import { TenantDetailSkeleton } from '../components/TenantsSkeleton';
 import { TenantStatusBadge } from '../components/TenantStatusBadge';
 import { TenantTransitionDialog } from '../components/TenantTransitionDialog';
@@ -162,6 +163,7 @@ const TenantDetailPage = () => {
             </dl>
           </section>
 
+          <TenantOverviewPanel tenantId={data.id} />
           {can('billing:read') ? <TenantBilling tenantId={data.id} /> : null}
 
           {isSuspended ? (

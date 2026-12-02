@@ -233,24 +233,40 @@ export interface PlanPromotion {
  * Precios y condiciones VIGENTES de los planes de pago. Los valores del catálogo son los por defecto; el Control Plane los
  * cambia (colección `cp_pricing`) y `compose.ts` entrega el libro vigente a este módulo por un puerto.
  */
+export interface PlanEntitlements {
+  limits: Limits;
+  features: Features;
+}
+
 export interface PriceBook {
   plans: Readonly<Record<'plan_pro' | 'plan_business', PaidPrice>>;
+  /** Cupos y funciones VIGENTES por plan (los del catálogo mientras el Control Plane no los cambie). */
+  entitlements: Readonly<Record<PlanId, PlanEntitlements>>;
   terms: PriceTerms;
   promotions: readonly PlanPromotion[];
 }
+
+export const defaultEntitlements = (): Record<PlanId, PlanEntitlements> => ({
+  plan_free: { limits: { ...PLAN_CATALOG.plan_free.limits }, features: { ...PLAN_CATALOG.plan_free.features } },
+  plan_pro: { limits: { ...PLAN_CATALOG.plan_pro.limits }, features: { ...PLAN_CATALOG.plan_pro.features } },
+  plan_business: { limits: { ...PLAN_CATALOG.plan_business.limits }, features: { ...PLAN_CATALOG.plan_business.features } },
+});
 
 export const defaultPriceBook = (): PriceBook => ({
   plans: {
     plan_pro: { launchPriceCopMonth: PLAN_CATALOG.plan_pro.launchPriceCopMonth, regularPriceCopMonth: PLAN_CATALOG.plan_pro.regularPriceCopMonth },
     plan_business: { launchPriceCopMonth: PLAN_CATALOG.plan_business.launchPriceCopMonth, regularPriceCopMonth: PLAN_CATALOG.plan_business.regularPriceCopMonth },
   },
+  entitlements: defaultEntitlements(),
   terms: DEFAULT_TERMS,
   promotions: [],
 });
 
 /** El plan con los precios del libro vigente (el gratuito no cambia). */
-export const pricedPlan = (plan: PlanDefinition, book: PriceBook): PlanDefinition =>
-  plan.id === 'plan_pro' || plan.id === 'plan_business' ? { ...plan, ...book.plans[plan.id] } : plan;
+export const pricedPlan = (plan: PlanDefinition, book: PriceBook): PlanDefinition => {
+  const entitled: PlanDefinition = { ...plan, ...book.entitlements[plan.id] };
+  return plan.id === 'plan_pro' || plan.id === 'plan_business' ? { ...entitled, ...book.plans[plan.id] } : entitled;
+};
 
 /** Primer año pagado por adelantado: (lanzamiento × precio de lanzamiento + resto × precio regular) × (1 − descuento). */
 export const priceCopYear = (plan: PlanDefinition, terms: PriceTerms = DEFAULT_TERMS): number =>
@@ -268,9 +284,9 @@ export const bestPromotion = (plan: PlanDefinition, book: PriceBook): PlanPromot
   book.promotions.filter((promotion) => promotion.planIds.includes(plan.id)).reduce<PlanPromotion | null>((best, promotion) => (best === null || promotion.percentOff > best.percentOff ? promotion : best), null);
 
 /** El plan de pago más barato que incluye la función; `null` si ninguno la incluye. */
-export const cheapestTierWith = (feature: FeatureKey): PaidTier | null => {
-  if (PLAN_CATALOG.plan_pro.features[feature]) {
+export const cheapestTierWith = (feature: FeatureKey, book: PriceBook = defaultPriceBook()): PaidTier | null => {
+  if (book.entitlements.plan_pro.features[feature]) {
     return 'pro';
   }
-  return PLAN_CATALOG.plan_business.features[feature] ? 'business' : null;
+  return book.entitlements.plan_business.features[feature] ? 'business' : null;
 };
