@@ -1,6 +1,7 @@
 import { composeApp } from './compose.js';
-import { ConfigError, loadConfig } from './config/env.js';
+import { loadConfig } from './config/env.js';
 import { connectMongo } from './infrastructure/mongo/client.js';
+import { describeStartupFailure } from './startupFailure.js';
 
 const main = async (): Promise<void> => {
   const config = loadConfig(process.env);
@@ -18,7 +19,6 @@ const main = async (): Promise<void> => {
 };
 
 main().catch((error: unknown) => {
-  const message = error instanceof ConfigError ? error.message : 'No se pudo iniciar el servidor.';
-  process.stderr.write(`${message}\n`);
+  process.stderr.write(`${describeStartupFailure(error)}\n`);
   process.exit(1);
 });

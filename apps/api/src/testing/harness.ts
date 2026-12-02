@@ -267,6 +267,8 @@ export interface HarnessOptions {
   llm?: boolean;
   /** Arranca un Google simulado y configura el API para usarlo. */
   google?: boolean;
+  /** Vida máxima (s) del flujo en vivo del asistente de la tienda; por omisión, la de producción. */
+  assistantStreamSeconds?: number;
 }
 
 export interface SentMail {
@@ -436,6 +438,7 @@ export const startHarness = async (options: HarnessOptions = {}): Promise<Harnes
     SERVIENTREGA_API_URL: `${providerSim.url}/servientrega`,
     COORDINADORA_API_URL: `${providerSim.url}/coordinadora`,
     INTERRAPIDISIMO_API_URL: `${providerSim.url}/interrapidisimo`,
+    ...(options.assistantStreamSeconds === undefined ? {} : { ASSISTANT_EVENTS_MAX_STREAM_SECONDS: String(options.assistantStreamSeconds) }),
     LLM_TIMEOUT_MS: '1500',
     LLM_RETRIES: '0',
     ...(options.wompi === 'real' ? {} : { WOMPI_SANDBOX_API_URL: sim.url, WOMPI_LIVE_API_URL: sim.url }),

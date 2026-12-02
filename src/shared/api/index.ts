@@ -9,3 +9,4 @@ export * from './QueryProvider';
 export * from './errors';
 export * from './assistantStream';
 export * from './idempotency';
+export * from './assistantEvents';

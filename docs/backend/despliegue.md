@@ -49,6 +49,23 @@ curl -fsS -X POST -H "Authorization: Bearer $JOBS_SECRET" "$API_PUBLIC_URL/inter
 
 Cada llamada responde `{ name, status, result }`; un 401 es el secreto equivocado y un 404 un nombre que no existe. Los trabajos son idempotentes: repetir uno no duplica nada.
 
+**Cómo se programan en Railway (un servicio de cron por trabajo).** El CLI no crea la programación; se hace una vez en el panel de Railway, por trabajo:
+
+1. En el proyecto `salepilot_api`, entorno **staging**: *New → Empty Service*, nombre `cron-<trabajo>` (por ejemplo `cron-queue`).
+2. *Settings → Source → Docker Image*: `curlimages/curl:8.10.1`.
+3. *Variables*: `JOBS_SECRET=${{api.JOBS_SECRET}}` y `API_PUBLIC_URL=${{api.API_PUBLIC_URL}}` (referencias al servicio `api`: el secreto no se copia ni se pega).
+4. *Settings → Deploy → Custom Start Command*: `curl -fsS -X POST -H "Authorization: Bearer $JOBS_SECRET" "$API_PUBLIC_URL/internal/jobs/<trabajo>"`.
+5. *Settings → Cron Schedule* (UTC) con la frecuencia de la tabla. Un cron de Railway debe terminar solo: `curl -f` falla con código distinto de 0 si el API responde 4xx/5xx y la ejecución queda marcada como fallida.
+
+`node scripts/jobs.mjs list` imprime los siete bloques (programación y comando) listos para copiar. Para probar un trabajo sin esperar al cron, sin imprimir el secreto:
+
+```
+railway run --service api --environment staging node scripts/jobs.mjs run queue
+node scripts/jobs.mjs run all      # los siete, con API_URL y JOBS_SECRET en el entorno
+```
+
+Una respuesta `HTTP 200` con `"status":"completed"` es éxito; 401 = secreto equivocado; 404 = nombre inexistente (o `JOBS_SECRET` sin definir en el API: sin él las rutas no se registran).
+
 ## 4. Webhooks que se registran
 
 - **Meta:** `https://<api>/webhooks/canales/meta`; token de verificación = `META_VERIFY_TOKEN`; el App Secret firma los eventos.
@@ -95,3 +112,35 @@ Cada paso se hace con una cuenta de **pruebas** y se marca en `docs/backend/deci
 - **Transportadoras (Servientrega, Coordinadora, Interrapidísimo):** manual de integración vigente, ambiente de pruebas y cuenta de pruebas; preguntar cuáles son credenciales de la cuenta y cuáles datos de cada envío (origen, división, convenio), cómo se consultan los estados del envío y si hay webhooks.
 - **Siigo (`soporteapi.aliados@siigo.com`):** alta de SalePilot como aliado y su `Partner-Id`; si una factura rechazada por la DIAN puede reenviarse por la API y si conserva el consecutivo; documento y vendedor por defecto de la cuenta.
 - **Meta, Google, Shopify y WooCommerce:** registrar las aplicaciones de SalePilot (OAuth) para conectar Shopify, WooCommerce, el catálogo de Meta y Google Merchant. Es lo que falta para que `POST /integrations/connect-sessions` deje de responder 502.
+
+## 7. Correo: verificar un dominio en Resend y cambiar `MAIL_FROM`
+
+Con `MAIL_FROM=SalePilot <onboarding@resend.dev>` Resend solo entrega al correo dueño de la cuenta; el resto rebota o no llega. Para enviar a cualquier persona:
+
+1. En Resend → *Domains → Add Domain*: un subdominio de envío (por ejemplo `mail.<dominio>`; aísla la reputación del dominio principal). Región cercana a Railway.
+2. Copiar los registros que Resend muestra y crearlos en el DNS del dominio: **SPF** (TXT `send.mail` → `v=spf1 include:amazonses.com ~all`) y **DKIM** (TXT `resend._domainkey.mail`) con los valores exactos del panel; opcional **MX** de rebotes. Añadir **DMARC** (TXT `_dmarc.<dominio>`, empezar con `v=DMARC1; p=none; rua=mailto:<buzón>`) y endurecerlo a `quarantine` cuando los informes salgan limpios.
+3. *Verify DNS Records* en Resend. Esperar estado **Verified** (minutos a horas por la propagación).
+4. Cambiar la variable en Railway (entorno staging, servicio `api`): `MAIL_FROM="SalePilot <no-reply@mail.<dominio>>"`. El API la lee al arrancar: redesplegar o reiniciar.
+5. Probar: registrar una cuenta con un correo ajeno al dueño de Resend y comprobar que llega el código; revisar *Resend → Logs* (entregado / rebotado) y la cabecera del mensaje (`dkim=pass`, `spf=pass`).
+
+No requiere cambios de código. La llave `RESEND_API_KEY` no cambia; si se creó con permiso *Sending access* restringido a un dominio, crearla de nuevo con el dominio verificado.
+
+## 8. Tiendas por subdominio: qué hace falta fuera de `netlify.app`
+
+Hoy, con `salepilot-staging.netlify.app`, solo funciona el panel: cada tienda vive en `<slug>.<STORE_PUBLIC_DOMAIN>` y `netlify.app` no permite comodines propios. Para las tiendas hace falta un **dominio propio** (`<dominio>`):
+
+1. **Netlify:** *Domain management → Add a domain* `<dominio>`; añadir el dominio con comodín `*.<dominio>` (necesita DNS de Netlify: delegar los *nameservers* del dominio a Netlify, o un `CNAME *` hacia `<sitio>.netlify.app` si el DNS externo lo permite) y esperar el certificado comodín (Let's Encrypt, automático con DNS de Netlify). El panel puede quedar en `app.<dominio>` (excluir ese host del comodín: es un dominio explícito del sitio).
+2. **Variables del API (Railway, staging):** `STORE_PUBLIC_DOMAIN=<dominio>`; `APP_BASE_URL=https://app.<dominio>`; `CORS_ALLOWED_ORIGINS` con los orígenes exactos del panel (`https://app.<dominio>`) — las tiendas llaman al API por el proxy `/api` de su propio host, sin CORS; `WEBAUTHN_RP_ID=<dominio>` y `WEBAUTHN_ORIGINS=https://app.<dominio>` (el origen debe ser el dominio o un subdominio de `WEBAUTHN_RP_ID`; las passkeys ya registradas con el RP ID anterior dejan de servir: avisar y volver a registrarlas); `GOOGLE_REDIRECT_URI=https://app.<dominio>/api/v1/auth/google/callback` (o la URL pública del API) y registrar la **misma** URI en Google Cloud Console → *Credentials → OAuth client → Authorized redirect URIs*; `META_REDIRECT_URI` en el mismo host del panel.
+3. **Variables del front (build de Netlify):** `VITE_PUBLIC_DOMAIN=<dominio>`; reconstruir y desplegar (las `VITE_*` se fijan al compilar).
+4. **Cookies:** el refresh es `httpOnly` en el dominio registrable: panel y API deben compartirlo (`app.<dominio>` y proxy `/api` lo cumplen).
+5. **R2/CSP:** si el origen de imágenes cambia, ajustar `FILE_PUBLIC_BASE_URL` y la CSP de `netlify.toml` (`img-src`).
+
+Lista de verificación (tras redesplegar API y front):
+- [ ] `GET https://api…/ready` responde 200.
+- [ ] `https://app.<dominio>` carga el panel; login con contraseña, Google y passkey funcionan.
+- [ ] `https://<slug>.<dominio>/` muestra la tienda publicada (no el panel, no 404) con certificado válido.
+- [ ] `https://<slug-inexistente>.<dominio>/` responde la página «tienda no disponible», no la de otra tienda.
+- [ ] Chat de la tienda: enviar un mensaje; no aparece «Reconectando» durante 2 minutos.
+- [ ] Carrito → checkout en la tienda llama a `/api/v1/store/...` por su propio host (pestaña Red) sin errores CORS.
+- [ ] Registro de correo llega a una dirección ajena a Resend (sección 7).
+- [ ] Una passkey nueva se registra y se usa; Google devuelve al panel sin `redirect_uri_mismatch`.

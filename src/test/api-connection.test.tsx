@@ -217,4 +217,33 @@ describe('Cliente en tiempo real', () => {
     expect(requests[0]?.url).not.toContain('token');
     expect(realtime.status).toBe('disconnected');
   });
+
+  it('reabre sin pasar por «reconectando» cuando el servidor cierra un flujo sano (proxy con límite de duración)', async () => {
+    const requests: Array<string | null> = [];
+    server.use(
+      http.get('/api/v1/events', ({ request }) => {
+        requests.push(request.headers.get('last-event-id'));
+        const encoder = new TextEncoder();
+        const body = new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(encoder.encode('id: 7\nevent: order.created\ndata: {"orderId":"ord_7"}\n\n'));
+            // Vive más que el mínimo de un flujo sano y se cierra limpio, como el servidor al llegar a su vida máxima.
+            setTimeout(() => controller.close(), 2100);
+          },
+        });
+        return new HttpResponse(body, { headers: { 'Content-Type': 'text/event-stream' } });
+      }),
+    );
+    setAccessToken('token-vigente');
+    const realtime = new SseRealtimeClient();
+    const statuses: string[] = [];
+    realtime.onStatusChange((status) => statuses.push(status));
+
+    realtime.connect();
+    await waitFor(() => expect(requests).toHaveLength(2), { timeout: 8000 });
+    realtime.disconnect();
+
+    expect(requests[1]).toBe('7');
+    expect(statuses).not.toContain('reconnecting');
+  });
 });

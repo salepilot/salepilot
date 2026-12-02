@@ -176,6 +176,11 @@ const envSchema = z.object({
     .refine((origins) => origins.every(isExactOrigin), 'Cada origen debe ser http(s)://host[:puerto], sin ruta ni comodines.'),
   // Proxies de confianza delante del API (Railway: 1). La IP real sale de `X-Forwarded-For`, contando desde el final: así
   // quien llama no puede inventarse la suya. `true` equivale a 1; `false` o 0, ninguno.
+  // PROPUESTA (ajustable): vida máxima de cada conexión de eventos del panel. Un proxy con límite de duración (Netlify corta a ~26 s)
+  // exige un valor menor: el servidor cierra limpio y el panel reabre con Last-Event-ID sin avisar de corte.
+  PANEL_EVENTS_MAX_STREAM_SECONDS: z.coerce.number().int().min(10).max(900).default(900),
+  // PROPUESTA (ajustable): lo mismo para el flujo del asistente de la tienda (`/store/assistant/conversations/{id}/events`).
+  ASSISTANT_EVENTS_MAX_STREAM_SECONDS: z.coerce.number().int().min(10).max(900).default(900),
   TRUST_PROXY: z
     .string()
     .regex(/^(true|false|\d)$/)

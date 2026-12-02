@@ -66,6 +66,10 @@ export interface AssistantStreamRequest {
 export interface AssistantStreamHandle {
   /** Id de conversación que asigna el servidor (cabecera X-Conversation-Id), si lo informa. */
   conversationId: string | null;
+  /** Prueba de la conversación para el flujo en vivo (X-Conversation-Token); solo en memoria. */
+  conversationToken: string | null;
+  /** Ids de las respuestas que este flujo ya entrega (X-Reply-Ids). */
+  replyIds: string[];
   blocks: AsyncGenerator<AssistantBlock>;
 }
 
@@ -131,8 +135,10 @@ export async function openAssistantStream(request: AssistantStreamRequest): Prom
   }
 
   const conversationId = response.headers.get(ASSISTANT_STREAM.conversationHeader);
+  const conversationToken = response.headers.get(ASSISTANT_STREAM.tokenHeader);
+  const replyIds = (response.headers.get(ASSISTANT_STREAM.replyIdsHeader) ?? '').split(',').filter((id) => id !== '');
   if (!response.body) {
-    return { conversationId, blocks: (async function* () {})() };
+    return { conversationId, conversationToken, replyIds, blocks: (async function* () {})() };
   }
-  return { conversationId, blocks: readBlocks(response.body) };
+  return { conversationId, conversationToken, replyIds, blocks: readBlocks(response.body) };
 }

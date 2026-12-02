@@ -943,7 +943,7 @@ export const composeApp = async (
     clock,
   };
   const channelRoutes = createChannelRoutes(channelDeps, metaWebhookDeps, { panelBaseUrl: config.APP_BASE_URL.replace(/\/+$/, ''), cookieSecure: config.COOKIE_SECURE });
-  const panelEventsRoutes = createPanelEventsRoutes(eventBus);
+  const panelEventsRoutes = createPanelEventsRoutes(eventBus, undefined, config.PANEL_EVENTS_MAX_STREAM_SECONDS * 1000);
 
   // Métricas del panel y activación inicial: leen a los demás módulos solo por estos puertos.
   const metricsRoutes = createMetricsRoutes({ source: createMongoMetricsSource(mongo.db), clock });
@@ -1154,7 +1154,7 @@ export const composeApp = async (
       limiter,
       secret: config.CODE_HASH_SECRET,
     },
-    { cookieSecure: config.COOKIE_SECURE },
+    { cookieSecure: config.COOKIE_SECURE, maxStreamMs: config.ASSISTANT_EVENTS_MAX_STREAM_SECONDS * 1000 },
   );
 
   // Pipeline: se calcula con las conversaciones, sus pedidos y sus cobros.

@@ -19,7 +19,7 @@ const lastEventId = (header: unknown): number => {
  * `Last-Event-ID`. Los eventos llevan identificadores, no datos personales: el panel pide el detalle por la API normal.
  */
 export const createPanelEventsRoutes =
-  (bus: EventBus, heartbeatMs: number = HEARTBEAT_MS): RouteModule =>
+  (bus: EventBus, heartbeatMs: number = HEARTBEAT_MS, maxStreamMs: number = MAX_STREAM_MS): RouteModule =>
   (app, kit) => {
     const streams = new Set<() => void>();
     // Sin esto el cierre del servidor espera a conexiones que nunca terminan.
@@ -62,7 +62,7 @@ export const createPanelEventsRoutes =
         close();
         raw.end();
       };
-      const expiry = setTimeout(end, MAX_STREAM_MS);
+      const expiry = setTimeout(end, maxStreamMs);
       streams.add(end);
       raw.on('close', close);
       request.raw.on('close', close);

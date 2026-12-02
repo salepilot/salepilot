@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { openAssistantStream, type AssistantBlock } from '@/shared/api';
+import { listenAssistantEvents, openAssistantStream, type AssistantBlock } from '@/shared/api';
 
 export interface ChatMessage {
   id: string;
@@ -52,6 +52,10 @@ export const useAssistantChat = (context?: { productId?: string | null; cartId?:
   const abortRef = useRef<AbortController | null>(null);
   const contextRef = useRef(context);
   const lastCustomerTextRef = useRef<string | null>(null);
+  const liveRef = useRef<{ conversationId: string; controller: AbortController } | null>(null);
+  const knownRepliesRef = useRef<Set<string>>(new Set());
+  const inFlightRef = useRef(false);
+  const pendingLiveRef = useRef<Array<{ blocks: AssistantBlock[]; id: string }>>([]);
 
   useEffect(() => {
     contextRef.current = context;
@@ -59,8 +63,39 @@ export const useAssistantChat = (context?: { productId?: string | null; cartId?:
 
   useEffect(() => {
     conversationRef.current = readConversationId();
-    return () => abortRef.current?.abort();
+    return () => {
+      abortRef.current?.abort();
+      liveRef.current?.controller.abort();
+    };
   }, []);
+
+  /** Respuestas que llegan por el flujo en vivo (equipo o bot fuera de un envío); las ya entregadas por el envío se omiten. */
+  const appendLive = useCallback((blocks: AssistantBlock[], id: string) => {
+    if (id !== '' && knownRepliesRef.current.has(id)) return;
+    if (id !== '') knownRepliesRef.current.add(id);
+    setMessages((current) => [...current, { id: nextId(), author: 'assistant', blocks }]);
+  }, []);
+
+  const startLive = useCallback(
+    (conversationId: string, conversationToken: string) => {
+      if (liveRef.current?.conversationId === conversationId) return;
+      liveRef.current?.controller.abort();
+      const controller = new AbortController();
+      liveRef.current = { conversationId, controller };
+      void listenAssistantEvents({
+        conversationId,
+        conversationToken,
+        knownIds: knownRepliesRef.current,
+        signal: controller.signal,
+        onBlocks: (blocks, id) => {
+          // Mientras un envío está en curso, su respuesta puede traer el mismo mensaje: se decide al terminar.
+          if (inFlightRef.current) pendingLiveRef.current.push({ blocks, id });
+          else appendLive(blocks, id);
+        },
+      });
+    },
+    [appendLive],
+  );
 
   const run = useCallback(async (text: string, appendCustomerMessage: boolean) => {
     const trimmed = text.trim();
@@ -74,6 +109,7 @@ export const useAssistantChat = (context?: { productId?: string | null; cartId?:
       ]);
     }
     setIsStreaming(true);
+    inFlightRef.current = true;
 
     const controller = new AbortController();
     abortRef.current = controller;
@@ -91,6 +127,8 @@ export const useAssistantChat = (context?: { productId?: string | null; cartId?:
         conversationRef.current = handle.conversationId;
         storeConversationId(handle.conversationId);
       }
+      handle.replyIds.forEach((replyId) => knownRepliesRef.current.add(replyId));
+      if (handle.conversationId && handle.conversationToken) startLive(handle.conversationId, handle.conversationToken);
 
       setMessages((current) => [...current, { id: replyId, author: 'assistant', blocks: [] }]);
       for await (const block of handle.blocks) {
@@ -113,9 +151,13 @@ export const useAssistantChat = (context?: { productId?: string | null; cartId?:
         );
       }
     } finally {
+      inFlightRef.current = false;
+      const pending = pendingLiveRef.current;
+      pendingLiveRef.current = [];
+      pending.forEach((item) => appendLive(item.blocks, item.id));
       setIsStreaming(false);
     }
-  }, []);
+  }, [appendLive, startLive]);
 
   const send = useCallback(
     async (text: string) => {

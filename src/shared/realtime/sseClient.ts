@@ -5,6 +5,9 @@ import { SSE_LAST_EVENT_HEADER, SSE_PATH } from './realtime.constants';
 import { createSseParser, type SseFrame } from './sseParser';
 import type { RealtimeClient, ConnectionStatus, RealtimeSubscriber, RealtimeMessage } from './types';
 
+/** Un flujo que vivió menos que esto y se cerró no es un cierre limpio del servidor: se reconecta con espera creciente. */
+const MIN_HEALTHY_STREAM_MS = 2000;
+
 const payloadSchema = z.record(z.string(), z.unknown());
 
 const parsePayload = (text: string): Record<string, unknown> | null => {
@@ -102,7 +105,16 @@ export class SseRealtimeClient implements RealtimeClient {
 
       this.reconnectAttempts = 0;
       this.setStatus('connected');
+      const startedAt = Date.now();
       await this.read(response.body, signal);
+      // El servidor cierra el flujo de forma limpia al llegar a su vida máxima (o antes del corte de un proxy):
+      // se reabre al instante con Last-Event-ID, sin pasar por «reconectando».
+      if (!signal.aborted && this.controller === controller && Date.now() - startedAt >= MIN_HEALTHY_STREAM_MS) {
+        const next = new AbortController();
+        this.controller = next;
+        void this.listen(next);
+        return;
+      }
     } catch {
       // Cualquier corte se resuelve igual: reconectar con espera creciente.
     }

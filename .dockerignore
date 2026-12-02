@@ -1,0 +1,16 @@
+node_modules
+**/node_modules
+dist
+coverage
+reports
+test-results
+playwright-report
+.git
+.data
+**/.env
+**/.env.local
+src
+e2e
+public
+docs
+research_notes

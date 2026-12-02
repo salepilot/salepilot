@@ -77,6 +77,42 @@ describe('asesor de la tienda y pipeline', { timeout: 240_000 }, () => {
     expect(response.status).toBe(404);
   });
 
+  describe('flujo en vivo detrás de un proxy con límite de duración', () => {
+    let short: Harness;
+    beforeAll(async () => {
+      short = await startHarness({ assistantStreamSeconds: 10 });
+      short.setBotResponder(true);
+    });
+    afterAll(async () => {
+      await short.stop();
+    });
+
+    it('cierra limpio al llegar a su vida máxima y reabre con Last-Event-ID sin repetir lo ya entregado', async () => {
+      const store = await short.newStore(await short.newTenant({ users: true }), { stock: 5 });
+      await short.patchDoc('store_settings', store.tenant.tenantId, { 'assistant.enabled': true });
+      await publishBot(short, store.tenant);
+      expect((await short.api(store.tenant, 'owner', 'PUT', '/bot/status', { status: 'active' })).status).toBe(200);
+      const send = (body: Json, headers: Record<string, string> = {}): Promise<ApiResult> => short.shop(store, 'POST', '/assistant/messages', body, headers);
+
+      const first = await send({ text: '¿Qué precio tiene el producto?' });
+      const id = conversationOf(first);
+      const token = String(first.headers['x-conversation-token']);
+      const firstIds = String(first.headers['x-reply-ids']).split(',').filter((value) => value !== '');
+      expect(firstIds.length).toBeGreaterThan(0);
+      const second = await send({ text: '¿Y el envío?', conversationId: id }, cookieOf(first));
+      const secondIds = String(second.headers['x-reply-ids']).split(',').filter((value) => value !== '');
+      expect(secondIds.length).toBeGreaterThan(0);
+
+      const started = Date.now();
+      const resumed = await short.shop(store, 'GET', `/assistant/conversations/${id}/events?conversationToken=${token}`, undefined, { 'last-event-id': firstIds[firstIds.length - 1] ?? '' });
+      // Responde (cierre limpio del servidor) en vez de esperar los 15 minutos fijos de antes.
+      expect(Date.now() - started).toBeLessThan(20_000);
+      expect(resumed.status).toBe(200);
+      expect(resumed.raw).toContain(`id: ${secondIds[0] ?? ''}`);
+      for (const delivered of firstIds) expect(resumed.raw).not.toContain(`id: ${delivered}`);
+    });
+  });
+
   it('cada conversación es una oportunidad: gana con un pedido pagado y se puede marcar como perdida', async () => {
     const store = await newStore();
     const id = conversationOf(await say(store, { text: '¿Cuánto cuesta el envío a Cali?' }));

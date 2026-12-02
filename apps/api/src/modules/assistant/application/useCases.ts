@@ -35,6 +35,7 @@ export interface VisitorConversation {
 }
 
 export interface AssistantReplyMessage {
+  id: string;
   author: string;
   content: string;
   sources?: ReadonlyArray<{ type: 'product' | 'policy'; id: string; label: string }>;
@@ -106,7 +107,7 @@ export const sendMessage = async (
   ip: string,
   input: { conversationId?: string | null | undefined; text: string },
   sessionOf: (conversationId: string) => string | undefined,
-): Promise<{ conversationId: string; blocks: AssistantBlock[] }> => {
+): Promise<{ conversationId: string; blocks: AssistantBlock[]; replyIds: string[] }> => {
   const tenantId = await assistantShop(deps, host);
   await enforceRateLimit(deps.limiter, ASSISTANT_LIMITS.messagesPerIp, ip);
   const text = input.text.trim();
@@ -136,7 +137,7 @@ export const sendMessage = async (
     blocks.push({ type: 'AssistantHandoffNoticeBlock', reason: NOTICES.deferred });
   }
   if (blocks.length === 0) blocks.push({ type: 'AssistantTextBlock', text: NOTICES.received });
-  return { conversationId: id, blocks };
+  return { conversationId: id, blocks, replyIds: replies.map((reply) => reply.id) };
 };
 
 export const requestHandoff = async (

@@ -8,4 +8,8 @@ export const ASSISTANT_STREAM = {
   defaultErrorCode: 'assistant_error',
   conversationHeader: 'x-conversation-id',
   requestIdHeader: 'x-request-id',
+  tokenHeader: 'x-conversation-token',
+  replyIdsHeader: 'x-reply-ids',
+  eventsPath: '/store/assistant/conversations',
+  lastEventHeader: 'Last-Event-ID',
 } as const;

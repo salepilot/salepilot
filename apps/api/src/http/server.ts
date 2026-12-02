@@ -53,7 +53,7 @@ export const buildServer = (deps: ServerDeps): FastifyInstance => {
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
       allowedHeaders: ['authorization', 'content-type', 'idempotency-key', 'if-match', 'last-event-id', 'x-requested-with'],
-      exposedHeaders: ['x-request-id', 'retry-after', 'etag', 'x-conversation-id', 'x-conversation-token'],
+      exposedHeaders: ['x-request-id', 'retry-after', 'etag', 'x-conversation-id', 'x-conversation-token', 'x-reply-ids'],
       maxAge: 600,
     });
   }
