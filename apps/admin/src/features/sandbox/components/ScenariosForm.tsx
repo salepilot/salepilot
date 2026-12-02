@@ -6,7 +6,7 @@ import { t } from '@/shared/i18n';
 import { RESOURCE } from '@/shared/lib';
 import { ErrorState, LoadingRegion, SELECT_CLASSES, Switch } from '@/shared/ui';
 import { fetchFlagKeys } from '../api/flagKeysApi';
-import { fetchScenarios, MAX_LATENCY_MS, saveScenarios, type Scenarios } from '../api/sandboxApi';
+import { FORCED_STATUSES, fetchScenarios, MAX_LATENCY_MS, saveScenarios, type Scenarios } from '../api/sandboxApi';
 
 type Tri = '' | 'on' | 'off';
 /** Valores del selector de una bandera forzada (identificadores, no texto visible). */
@@ -42,6 +42,21 @@ const ScenariosEditor = ({ initial, flagKeys, canUse, onSaved }: { initial: Scen
       <Switch label={t('sandbox.scenarios.emptyState')} description={t('sandbox.scenarios.emptyStateHint')} checked={draft.emptyState} onChange={(next) => setDraft({ ...draft, emptyState: next })} disabled={disabled} />
       <Switch label={t('sandbox.scenarios.forceError')} description={t('sandbox.scenarios.forceErrorHint')} checked={draft.forceError} onChange={(next) => setDraft({ ...draft, forceError: next })} disabled={disabled} />
       <Switch label={t('sandbox.scenarios.quotaExceeded')} description={t('sandbox.scenarios.quotaExceededHint')} checked={draft.quotaExceeded} onChange={(next) => setDraft({ ...draft, quotaExceeded: next })} disabled={disabled} />
+      <FormField label={t('sandbox.scenarios.forcedStatus')} hint={t('sandbox.scenarios.forcedStatusHint')}>
+        <select
+          className={SELECT_CLASSES}
+          value={draft.forcedStatus === null ? '' : String(draft.forcedStatus)}
+          disabled={disabled}
+          onChange={(event) => setDraft({ ...draft, forcedStatus: FORCED_STATUSES.find((status) => String(status) === event.target.value) ?? null })}
+        >
+          <option value="">{t('sandbox.scenarios.forcedNone')}</option>
+          {FORCED_STATUSES.map((status) => (
+            <option key={status} value={status}>
+              {t(`sandbox.scenarios.forced.s${status}`)}
+            </option>
+          ))}
+        </select>
+      </FormField>
       <FormField label={t('sandbox.scenarios.latency')} hint={t('sandbox.scenarios.latencyHint', { max: MAX_LATENCY_MS })} error={latencyError}>
         <Input
           type="number"

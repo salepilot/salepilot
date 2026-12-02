@@ -102,7 +102,7 @@ export const replaceFlag = (next: MockFlag): void => {
 
 /* ───────────── Escenarios ───────────── */
 
-const DEFAULT_SCENARIOS: MockScenarios = { emptyState: false, forceError: false, latencyMs: 0, quotaExceeded: false, flagOverrides: {} };
+const DEFAULT_SCENARIOS: MockScenarios = { emptyState: false, forceError: false, forcedStatus: null, latencyMs: 0, quotaExceeded: false, flagOverrides: {} };
 const scenarios = new Map<string, MockScenarios>();
 export const scenariosOf = (accountId: string): MockScenarios => scenarios.get(accountId) ?? DEFAULT_SCENARIOS;
 export const setScenariosOf = (accountId: string, next: MockScenarios): void => {

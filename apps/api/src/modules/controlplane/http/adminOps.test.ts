@@ -215,7 +215,7 @@ describe('Administración del Control Plane: usuarios, suplantación, banderas, 
       expect(itemsOf({ items: health.body['checks'] })[0]?.['name']).toBe('database');
       const initial = await call('GET', '/cp/sandbox/scenarios', dev.accessToken);
       expect(initial.body).toMatchObject({ emptyState: false, latencyMs: 0 });
-      const scenarios = { emptyState: true, forceError: false, latencyMs: 250, quotaExceeded: false, flagOverrides: { [FLAG_CATALOG[0]?.key ?? '']: true } };
+      const scenarios = { emptyState: true, forceError: false, forcedStatus: null, latencyMs: 250, quotaExceeded: false, flagOverrides: { [FLAG_CATALOG[0]?.key ?? '']: true } };
       expect((await call('PUT', '/cp/sandbox/scenarios', dev.accessToken, scenarios)).status).toBe(200);
       expect((await call('GET', '/cp/sandbox/scenarios', dev.accessToken)).body).toMatchObject({ emptyState: true, latencyMs: 250 });
       const mine = await signIn('DEVELOPER');

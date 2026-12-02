@@ -3,6 +3,10 @@ import { billingOf, pushAudit } from './adminDb';
 import { allAudit } from './adminDb';
 import {
   abuseView,
+  allSandboxIds,
+  clearSandboxLabel,
+  sandboxStateOf,
+  setSandboxState,
   addBlock,
   allPrivacy,
   allSupport,
@@ -290,6 +294,72 @@ export const platformHandlers = [
       const saved = saveSupport({ ...found, status, assigneeId: assignee.id, assigneeLabel: assignee.label, resolution: status === 'resolved' ? resolution : null, version: found.version + 1, updatedAt: new Date().toISOString() });
       pushAudit({ actor: { accountId: guarded.account.id, role: guarded.account.role }, action: 'support.update', summary: `Solicitud ${found.status} → ${status}.`, resource: { type: 'support_ticket', id: found.id, tenantId: found.tenantId }, reason: null });
       return { status: 200, body: saved };
+    });
+  }),
+
+  /* ───────────── Negocios de pruebas ───────────── */
+  http.get(`${BASE}/sandbox/tenants`, async ({ request }) => {
+    const guarded = await guard(request, 'sandbox:use');
+    if (!isGuarded(guarded)) return guarded;
+    const items = hasScenario('empty') ? [] : allTenants().filter((tenant) => allSandboxIds().includes(tenant.id)).map((tenant) => ({ tenantId: tenant.id, name: tenant.name, sandbox: true, state: sandboxStateOf(tenant.id) ?? 'trial' }));
+    return HttpResponse.json({ items });
+  }),
+
+  http.put(`${BASE}/sandbox/tenants/:tenantId`, async ({ request, params }) => {
+    const guarded = await guard(request, 'sandbox:manage');
+    if (!isGuarded(guarded)) return guarded;
+    const key = readKey(request);
+    if (key instanceof Response) return key;
+    const body = await jsonBody(request);
+    const reason = cleanReason(body['reason']);
+    if (reason instanceof Response) return reason;
+    const tenant = allTenants().find((item) => item.id === params['tenantId']);
+    if (!tenant) return notFoundFail();
+    const label = body['sandbox'] === true;
+    return idempotent(guarded.account, 'sandbox-label', key, JSON.stringify([tenant.id, label, reason]), () => {
+      if (label) setSandboxState(tenant.id, sandboxStateOf(tenant.id) ?? 'trial');
+      else clearSandboxLabel(tenant.id);
+      pushAudit({ actor: { accountId: guarded.account.id, role: guarded.account.role }, action: label ? 'sandbox.tenant_label' : 'sandbox.tenant_unlabel', summary: label ? 'Negocio etiquetado como de pruebas.' : 'Negocio liberado de la etiqueta de pruebas.', resource: { type: 'tenant', id: tenant.id, tenantId: tenant.id }, reason });
+      return { status: 200, body: { tenantId: tenant.id, name: tenant.name, sandbox: label, state: sandboxStateOf(tenant.id) ?? 'trial' } };
+    });
+  }),
+
+  http.post(`${BASE}/sandbox/tenants/:tenantId/state`, async ({ request, params }) => {
+    const guarded = await guard(request, 'sandbox:use');
+    if (!isGuarded(guarded)) return guarded;
+    const key = readKey(request);
+    if (key instanceof Response) return key;
+    const body = await jsonBody(request);
+    const reason = cleanReason(body['reason']);
+    if (reason instanceof Response) return reason;
+    const states = ['trial', 'trial_expired', 'active', 'past_due', 'canceled'] as const;
+    if (!isMember(states, body['state'])) return validationFail([{ field: 'state', error: 'Elige un estado válido.' }]);
+    const state = states.find((candidate) => candidate === body['state']) ?? 'trial';
+    const tenant = allTenants().find((item) => item.id === params['tenantId']);
+    if (!tenant) return notFoundFail();
+    return idempotent(guarded.account, 'sandbox-state', key, JSON.stringify([tenant.id, state, reason]), () => {
+      if (sandboxStateOf(tenant.id) === undefined) return fail(409, 'not_sandbox_tenant', 'Ese negocio no está etiquetado como de pruebas.');
+      setSandboxState(tenant.id, state);
+      pushAudit({ actor: { accountId: guarded.account.id, role: guarded.account.role }, action: 'sandbox.tenant_state', summary: `Estado de la suscripción de pruebas forzado a ${state}.`, resource: { type: 'tenant', id: tenant.id, tenantId: tenant.id }, reason });
+      return { status: 200, body: { tenantId: tenant.id, name: tenant.name, sandbox: true, state } };
+    });
+  }),
+
+  http.post(`${BASE}/sandbox/tenants/:tenantId/reset`, async ({ request, params }) => {
+    const guarded = await guard(request, 'sandbox:use');
+    if (!isGuarded(guarded)) return guarded;
+    const key = readKey(request);
+    if (key instanceof Response) return key;
+    const body = await jsonBody(request);
+    const reason = cleanReason(body['reason']);
+    if (reason instanceof Response) return reason;
+    const tenant = allTenants().find((item) => item.id === params['tenantId']);
+    if (!tenant) return notFoundFail();
+    return idempotent(guarded.account, 'sandbox-reset', key, JSON.stringify([tenant.id, reason]), () => {
+      if (sandboxStateOf(tenant.id) === undefined) return fail(409, 'not_sandbox_tenant', 'Ese negocio no está etiquetado como de pruebas.');
+      setSandboxState(tenant.id, 'trial');
+      pushAudit({ actor: { accountId: guarded.account.id, role: guarded.account.role }, action: 'sandbox.tenant_reset', summary: 'Negocio de pruebas restablecido a una prueba nueva, sin cupos extra.', resource: { type: 'tenant', id: tenant.id, tenantId: tenant.id }, reason });
+      return { status: 200, body: { tenantId: tenant.id, name: tenant.name, sandbox: true, state: 'trial' } };
     });
   }),
 

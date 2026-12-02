@@ -4,6 +4,7 @@ import type {
   CpPlanImpactPort,
   CpPlansStore,
   CpPrivacyStore,
+  CpSandboxTenantStore,
   CpSupportStore,
   CpTenantOverviewPort,
   CpWebhookFailureStore,
@@ -46,6 +47,21 @@ export const ensurePlatformIndexes = async (db: Db): Promise<void> => {
   await db.collection('cp_abuse_blocks').createIndex({ subjectId: 1, expiresAt: -1 });
   await db.collection('cp_abuse_blocks').createIndex({ createdAt: -1 });
   await db.collection('cp_abuse_blocks').createIndex({ purgeAt: 1 }, { expireAfterSeconds: 0 });
+};
+
+/* ───────────────────────────── Negocios de pruebas ───────────────────────────── */
+
+/** Etiqueta `sandbox: true` del documento del negocio. Solo se lee y escribe ese campo y el nombre. */
+export const createMongoSandboxTenantStore = (db: Db): CpSandboxTenantStore => {
+  const tenants = db.collection<StringIdDoc>('tenants');
+  return {
+    get: async (tenantId) => {
+      const doc = await tenants.findOne({ _id: tenantId }, { projection: { name: 1, sandbox: 1 } });
+      return doc ? { id: doc._id, name: String(doc['name'] ?? ''), sandbox: doc['sandbox'] === true } : null;
+    },
+    list: async () => (await tenants.find({ sandbox: true }, { projection: { name: 1 } }).sort({ name: 1 }).limit(50).toArray()).map((doc) => ({ id: doc._id, name: String(doc['name'] ?? '') })),
+    setLabel: async (tenantId, sandbox) => (await tenants.updateOne({ _id: tenantId }, sandbox ? { $set: { sandbox: true } } : { $unset: { sandbox: '' } })).matchedCount === 1,
+  };
 };
 
 /* ───────────────────────────── Planes ───────────────────────────── */

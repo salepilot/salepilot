@@ -2,14 +2,16 @@ import type { JsonResponse } from '../../../http/contract/routeKit.js';
 import { validationFailed } from '../../../shared/errors.js';
 import type { Clock } from '../../auth/application/ports.js';
 import { findFlag } from '../domain/flags.js';
-import { DEFAULT_SCENARIOS, SANDBOX_POLICY, type SandboxEnvironment, type SandboxScenarios } from '../domain/sandbox.js';
+import { DEFAULT_SCENARIOS, FORCED_STATUSES, SANDBOX_POLICY, type SandboxEnvironment, type SandboxScenarios } from '../domain/sandbox.js';
 import type { CpRequestContext } from '../domain/types.js';
 import { recordAudit } from './audit.js';
-import type { AuditStore, CpHealthChecks, CpSandboxStore } from './ports.js';
+import type { AuditStore, CpHealthChecks, CpSandboxStore, CpSandboxSubscriptionPort, CpSandboxTenantStore } from './ports.js';
 import type { RequestOrigin } from './tenantUseCases.js';
 
 export interface CpSandboxDeps {
   sandbox: CpSandboxStore;
+  sandboxTenants: CpSandboxTenantStore;
+  sandboxSubscriptions: CpSandboxSubscriptionPort;
   healthChecks: CpHealthChecks;
   environment: SandboxEnvironment;
   audit: AuditStore;
@@ -42,6 +44,9 @@ export const setScenarios = async (
   if (!Number.isInteger(input.latencyMs) || input.latencyMs < 0 || input.latencyMs > SANDBOX_POLICY.maxLatencyMs) {
     throw validationFailed([{ field: 'latencyMs', error: `La latencia debe estar entre 0 y ${SANDBOX_POLICY.maxLatencyMs} ms.` }]);
   }
+  if (input.forcedStatus !== null && !FORCED_STATUSES.includes(input.forcedStatus)) {
+    throw validationFailed([{ field: 'forcedStatus', error: 'Usa 401, 403 o 429.' }]);
+  }
   const unknown = Object.keys(input.flagOverrides).filter((key) => findFlag(key) === undefined);
   if (unknown.length > 0) {
     throw validationFailed(unknown.map((key) => ({ field: `flagOverrides.${key}`, error: 'La bandera no existe en el catálogo.' })));
@@ -49,6 +54,7 @@ export const setScenarios = async (
   const clean: SandboxScenarios = {
     emptyState: input.emptyState,
     forceError: input.forceError,
+    forcedStatus: input.forcedStatus,
     latencyMs: input.latencyMs,
     quotaExceeded: input.quotaExceeded,
     flagOverrides: { ...input.flagOverrides },
@@ -61,7 +67,7 @@ export const setScenarios = async (
     origin,
     impersonationId: null,
     reason: null,
-    summary: `Escenarios: vacío ${clean.emptyState ? 'sí' : 'no'}, error forzado ${clean.forceError ? 'sí' : 'no'}, cupo agotado ${clean.quotaExceeded ? 'sí' : 'no'}, latencia ${clean.latencyMs} ms.`,
+    summary: `Escenarios: vacío ${clean.emptyState ? 'sí' : 'no'}, error forzado ${clean.forceError ? 'sí' : 'no'}, respuesta forzada ${clean.forcedStatus ?? 'ninguna'}, cupo agotado ${clean.quotaExceeded ? 'sí' : 'no'}, latencia ${clean.latencyMs} ms.`,
   });
   return clean;
 };

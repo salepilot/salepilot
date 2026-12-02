@@ -39,6 +39,9 @@ export interface BillingAdminDeps extends PlansDeps {
   grants: QuotaGrantStore;
 }
 
+/** Estado de pruebas que se ve desde el Control Plane (el estado efectivo, con el reloj del servidor). */
+export type SandboxSubscriptionState = 'trial' | 'trial_expired' | 'active' | 'past_due' | 'canceled';
+
 const dateOf = (iso: string | null): Date | null => (iso === null ? null : new Date(iso));
 
 /** El tope de un cupo extra: el doble del límite más alto de cualquier plan (frena un cero de más). */

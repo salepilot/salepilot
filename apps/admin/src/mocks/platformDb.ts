@@ -127,7 +127,7 @@ export const nextPrivacyId = (): string => `prv_${privacy.length + 1}`;
 const seedSupport = (): MockSupport[] => [
   { id: 'sup_1', tenantId: 'ten_0007', tenantName: 'Gran Ferretería Central', kind: 'claim', subject: 'Cobro duplicado de la suscripción', summary: 'El negocio reporta dos cobros en el mismo ciclo; ver el caso interno 31.', priority: 'high', status: 'open', assigneeId: null, assigneeLabel: null, resolution: null, createdAt: at(-6 * HOUR_MS), updatedAt: at(-6 * HOUR_MS), version: 1 },
   { id: 'sup_2', tenantId: null, tenantName: null, kind: 'suggestion', subject: 'Exportar el Audit Log a CSV', summary: 'Sugerencia interna: exportar el Audit Log filtrado a CSV para las revisiones mensuales.', priority: 'low', status: 'waiting', assigneeId: 'cpa_1', assigneeLabel: 'Cuenta de soporte', resolution: null, createdAt: at(-4 * DAY_MS), updatedAt: at(-2 * DAY_MS), version: 3 },
-  { id: 'sup_3', tenantId: 'ten_0002', tenantName: 'Bravo Calzado', kind: 'petition', subject: 'Cambiar el correo del propietario', summary: 'Petición del propietario: pasar el acceso a otra persona del equipo con verificación.', priority: 'normal', status: 'resolved', assigneeId: 'cpa_1', assigneeLabel: 'Cuenta de soporte', resolution: 'Se verificó la identidad y se cambió el propietario según el procedimiento.', createdAt: at(-9 * DAY_MS), updatedAt: at(-7 * DAY_MS), version: 4 },
+  { id: 'sup_3', tenantId: 'ten_1001', tenantName: 'Bravo Calzado', kind: 'petition', subject: 'Cambiar el correo del propietario', summary: 'Petición del propietario: pasar el acceso a otra persona del equipo con verificación.', priority: 'normal', status: 'resolved', assigneeId: 'cpa_1', assigneeLabel: 'Cuenta de soporte', resolution: 'Se verificó la identidad y se cambió el propietario según el procedimiento.', createdAt: at(-9 * DAY_MS), updatedAt: at(-7 * DAY_MS), version: 4 },
 ];
 let support: MockSupport[] = seedSupport();
 export const allSupport = (): readonly MockSupport[] => support;
@@ -168,7 +168,26 @@ export const releaseBlockOf = (id: string): MockAbuseBlock | null => {
 };
 export const hasActiveBlock = (subjectId: string): boolean => blockOf(subjectId) !== null;
 
+/* ───────────── Negocios de pruebas ───────────── */
+
+export type MockSandboxTenant = components['schemas']['CpSandboxTenant'];
+const sandboxLabels = new Map<string, MockSandboxTenant['state']>([
+  ['ten_1000', 'trial'],
+  ['ten_1001', 'past_due'],
+]);
+export const sandboxStateOf = (tenantId: string): MockSandboxTenant['state'] | undefined => sandboxLabels.get(tenantId);
+export const allSandboxIds = (): string[] => [...sandboxLabels.keys()];
+export const setSandboxState = (tenantId: string, state: MockSandboxTenant['state']): void => {
+  sandboxLabels.set(tenantId, state);
+};
+export const clearSandboxLabel = (tenantId: string): void => {
+  sandboxLabels.delete(tenantId);
+};
+
 export const resetPlatformDb = (): void => {
+  sandboxLabels.clear();
+  sandboxLabels.set('ten_1000', 'trial');
+  sandboxLabels.set('ten_1001', 'past_due');
   plans = defaultPlans();
   ops = seedOps();
   privacy = seedPrivacy();

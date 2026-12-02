@@ -32,6 +32,7 @@ export const ERROR_CODES = {
   planChangeImpactsTenants: 'plan_change_impacts_tenants',
   requestAlreadyClosed: 'request_already_closed',
   blockExists: 'abuse_block_exists',
+  notSandboxTenant: 'not_sandbox_tenant',
   blockNotActive: 'abuse_block_not_active',
   storeNotReady: 'store_not_ready',
   versionConflict: 'version_conflict',
@@ -229,6 +230,9 @@ export const planChangeImpactsTenants = (impacts: readonly unknown[]): AppError 
 
 /** 409: la solicitud ya estaba cerrada. */
 export const requestAlreadyClosed = (): AppError => new AppError(409, ERROR_CODES.requestAlreadyClosed, 'Esa solicitud ya estaba cerrada. Recarga la lista.');
+
+/** 409: el negocio no está etiquetado como de pruebas; solo esos aceptan estados forzados y restablecimiento. */
+export const notSandboxTenant = (): AppError => new AppError(409, ERROR_CODES.notSandboxTenant, 'Ese negocio no está etiquetado como de pruebas: no se puede forzar su estado ni restablecerlo.');
 
 /** 409: ese origen ya tiene un bloqueo vigente (o se llegó al máximo de bloqueos). */
 export const blockExists = (message: string): AppError => new AppError(409, ERROR_CODES.blockExists, message);

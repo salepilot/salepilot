@@ -2,6 +2,19 @@ import type { PlanId, PriceBook } from '../domain/catalog.js';
 import type { QuotaGrantRecord } from '../domain/adminPolicy.js';
 import type { SubscriptionRecord } from '../domain/subscription.js';
 
+/** Campos de estado que el sandbox puede forzar; ningún dato de pago. */
+export interface ForcedSubscriptionFields {
+  planId: PlanId;
+  status: SubscriptionRecord['status'];
+  trialEndsAt: Date | null;
+  currentPeriodEnd: Date | null;
+  subscribedAt: Date | null;
+  billingInterval: SubscriptionRecord['billingInterval'];
+  cancelAtPeriodEnd: boolean;
+  manual: boolean;
+  trialExtensions: number;
+}
+
 export interface Clock {
   now(): Date;
 }
@@ -23,6 +36,11 @@ export interface SubscriptionStore {
   extendTrial(tenantId: string, trialEndsAt: Date, maxExtensions: number): Promise<boolean>;
   /** Asigna un plan de pago a mano (sin cobro) salvo que ya lo cobre la pasarela (atómico). `false` si lo cobra la pasarela. */
   setManualPlan(tenantId: string, input: { planId: PlanId; subscribedAt: Date; currentPeriodEnd: Date }): Promise<boolean>;
+  /**
+   * Sobrescribe los campos de estado de la suscripción. SOLO lo usa el sandbox del Control Plane sobre un negocio etiquetado como
+   * de pruebas (el caso de uso lo comprueba): nunca sobre un negocio real.
+   */
+  forceState(tenantId: string, fields: ForcedSubscriptionFields): Promise<void>;
 }
 
 /** Cupos extra temporales por negocio (los concede el Control Plane). */

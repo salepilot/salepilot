@@ -859,3 +859,12 @@ Todo límite, plazo o regla de esta sección es **PROPUESTA (ajustable)**. Regla
 - **Escenarios del sandbox.** Solo se aplican a una llamada **suplantada** sobre un negocio **etiquetado como de pruebas** (`sandbox: true` en su documento) y de una cuenta que guardó escenarios: latencia, error forzado (503 `sandbox_forced_error`), cupo agotado (402 en escrituras) y excepciones de banderas. «Estado vacío» es solo de la interfaz y no cambia respuestas del servidor. Un negocio real nunca se ve afectado. La etiqueta se pone en la base (no hay operación del contrato que la cambie: es a propósito).
 - **`staging` como entorno propio.** `APP_ENVIRONMENT` (`production`, `staging`, `sandbox`) fija lo que muestra `cpSandboxHealth`; sin valor, `production` si `NODE_ENV=production` y `sandbox` en otro caso.
 - **`seed-dev`** guarda `createdAt` del negocio (la ficha mostraba «31/12/1969»).
+
+## Control Plane — negocios de pruebas y estados forzados (2026-12-03)
+
+Todo valor es **PROPUESTA (ajustable)**. Sustituye, del lado del servidor, a las pestañas Plan, Datos y Red del panel de escenarios del mock. Permiso nuevo `sandbox:manage` (**no concedible**: solo SUPER_ADMIN).
+
+- **Etiqueta de negocio de pruebas** (`cpSandboxTenantLabel`, `cpSandboxTenantsList`). Un negocio es de pruebas si su documento trae `sandbox: true`. Solo SUPER_ADMIN etiqueta o libera, con motivo y auditoría; **un negocio que paga con la pasarela no se etiqueta** (409 `subscription_managed_by_gateway`). Etiquetar no cambia nada del negocio: solo habilita lo siguiente.
+- **Estado forzado** (`cpSandboxTenantState`, `sandbox:use`). Prueba, prueba terminada, activo, pago pendiente o cancelado; escribe solo campos de estado de la suscripción (plan Pro manual para los de pago, sin datos de pago). **Reset** (`cpSandboxTenantReset`): prueba nueva y sin cupos extra vigentes. En un negocio sin etiqueta responden **409 `not_sandbox_tenant`**: ninguna de estas operaciones toca un negocio real.
+- **Respuesta forzada** en los escenarios (`forcedStatus`: 401, 403 o 429): rige en la misma condición de siempre (llamada suplantada, negocio etiquetado y cuenta que guardó escenarios).
+- **Pendiente (no cubierto):** los escenarios de checkout del panel de escenarios (sin stock, cambió el precio, dirección sin cobertura, pago rechazado, pendiente o agotado, contra entrega) dependen de simular al proveedor de pagos y no se pueden provocar sobre datos reales de un negocio; «sin conexión» es solo del navegador.

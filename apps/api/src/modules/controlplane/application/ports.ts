@@ -2,7 +2,7 @@ import type { CpAccessClaims, CpPermission, CpRole, ImpersonationMode } from '@s
 import type { DesignDraftRecord, DesignTokens, DesignVersionRecord } from '../domain/design.js';
 import type { FlagRecord } from '../domain/flags.js';
 import type { ImpersonationRecord } from '../domain/impersonation.js';
-import type { SandboxScenarios } from '../domain/sandbox.js';
+import type { SandboxScenarios, SandboxState } from '../domain/sandbox.js';
 import type { BannerRecord, PricingConfig, PricingRecord, PromotionRecord } from '../domain/commercial.js';
 import type { CpUserRecord, TenantRole, UserListQuery } from '../domain/users.js';
 import type { CpHealth, DailyCount, MetricsFilter, TimeWindow } from '../domain/metrics.js';
@@ -183,6 +183,23 @@ export interface CpFlagStore {
    * `conflict` si otra persona la cambió antes.
    */
   save(record: Omit<FlagRecord, 'version' | 'updatedAt'>, expectedVersion: number, now: Date): Promise<'ok' | 'conflict'>;
+}
+
+/** Negocios etiquetados como de pruebas (campo `sandbox` de su documento). */
+export interface CpSandboxTenantStore {
+  get(tenantId: string): Promise<{ id: string; name: string; sandbox: boolean } | null>;
+  list(): Promise<Array<{ id: string; name: string }>>;
+  setLabel(tenantId: string, sandbox: boolean): Promise<boolean>;
+}
+
+/** Suscripción de un negocio de pruebas. La implementa `compose.ts` sobre el módulo de planes. */
+export interface CpSandboxSubscriptionPort {
+  stateOf(tenantId: string): Promise<SandboxState>;
+  /** `true` si la cobra la pasarela (no se etiqueta ni se toca). */
+  isGatewayManaged(tenantId: string): Promise<boolean>;
+  setState(tenantId: string, state: SandboxState): Promise<void>;
+  /** Prueba nueva y sin cupos extra. */
+  reset(tenantId: string): Promise<void>;
 }
 
 export interface CpSandboxStore {

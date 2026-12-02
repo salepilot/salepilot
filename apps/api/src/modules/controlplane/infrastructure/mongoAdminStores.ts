@@ -288,6 +288,7 @@ export const createMongoSandboxStore = (db: Db): CpSandboxStore => {
       return {
         emptyState: doc['emptyState'] === true,
         forceError: doc['forceError'] === true,
+        forcedStatus: doc['forcedStatus'] === 401 || doc['forcedStatus'] === 403 || doc['forcedStatus'] === 429 ? doc['forcedStatus'] : null,
         latencyMs: typeof doc['latencyMs'] === 'number' ? doc['latencyMs'] : DEFAULT_SCENARIOS.latencyMs,
         quotaExceeded: doc['quotaExceeded'] === true,
         flagOverrides: overrides,
@@ -300,6 +301,7 @@ export const createMongoSandboxStore = (db: Db): CpSandboxStore => {
           $set: {
             emptyState: scenarios.emptyState,
             forceError: scenarios.forceError,
+            forcedStatus: scenarios.forcedStatus,
             latencyMs: scenarios.latencyMs,
             quotaExceeded: scenarios.quotaExceeded,
             flagOverrides: scenarios.flagOverrides,

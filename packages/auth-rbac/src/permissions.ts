@@ -32,6 +32,7 @@ export const CP_PERMISSIONS = [
   'support:write',
   'abuse:read',
   'abuse:block',
+  'sandbox:manage',
 ] as const;
 
 export const cpPermissionSchema = z.enum(CP_PERMISSIONS);
@@ -50,6 +51,7 @@ export const NON_GRANTABLE_PERMISSIONS: readonly CpPermission[] = [
   'plans:write',
   'ops:run',
   'abuse:block',
+  'sandbox:manage',
 ];
 
 /** Acciones que dejan registro en el Audit Log. Cada mutación del Control Plane debe estar aquí o ser de solo lectura. */
@@ -70,4 +72,5 @@ export const AUDITED_PERMISSIONS: readonly CpPermission[] = [
   'privacy:write',
   'support:write',
   'abuse:block',
+  'sandbox:manage',
 ];

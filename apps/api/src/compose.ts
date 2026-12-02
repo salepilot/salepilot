@@ -24,10 +24,12 @@ import {
   createMongoPlanImpact,
   createMongoPlansStore,
   createMongoPrivacyStore,
+  createMongoSandboxTenantStore,
   createMongoSupportStore,
   createMongoTenantOverview,
   createMongoWebhookFailureStore,
 } from './modules/controlplane/infrastructure/mongoPlatformStores.js';
+import { isGatewayManaged, resetSandbox, sandboxStateOf, setSandboxState } from './modules/plans/application/sandboxService.js';
 import { createRequestObserver } from './modules/controlplane/infrastructure/requestObserver.js';
 import { createMongoTenantStore } from './modules/controlplane/infrastructure/mongoTenantStore.js';
 import {
@@ -1296,6 +1298,13 @@ export const composeApp = async (
       },
       flags: cpFlags,
       sandbox: cpSandbox,
+      sandboxTenants: createMongoSandboxTenantStore(mongo.db),
+      sandboxSubscriptions: {
+        stateOf: (tenantId) => sandboxStateOf(billingAdminDeps, tenantId),
+        isGatewayManaged: (tenantId) => isGatewayManaged(billingAdminDeps, tenantId),
+        setState: (tenantId, state) => setSandboxState(billingAdminDeps, tenantId, state),
+        reset: (tenantId) => resetSandbox(billingAdminDeps, tenantId),
+      },
       healthChecks: createHealthChecks(mongo.ping, () => performance.now()),
       environment: config.APP_ENVIRONMENT ?? (config.NODE_ENV === 'production' ? 'production' : 'sandbox'),
       design: createMongoDesignStore(mongo.db),

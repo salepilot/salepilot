@@ -19,6 +19,8 @@ import {
 } from '../application/impersonationUseCases.js';
 import { requireIdempotencyKey, runIdempotent, type IdempotencyDeps } from '../application/idempotency.js';
 import { getScenarios, sandboxHealth, setScenarios, type CpSandboxDeps } from '../application/sandboxUseCases.js';
+import { forceSandboxState, labelSandboxTenant, listSandboxTenants, resetSandboxTenant } from '../application/sandboxTenantUseCases.js';
+import { SANDBOX_STATES } from '../domain/sandbox.js';
 import type { RequestOrigin } from '../application/tenantUseCases.js';
 import { changeUserRole, getUser, inviteUser, listUsers, resetUserAccess, type CpUserDeps } from '../application/userUseCases.js';
 import { FLAG_POLICY } from '../domain/flags.js';
@@ -67,6 +69,7 @@ const flagBody = z.object({ enabled: z.boolean(), overrides: z.array(overrideSch
 const scenariosBody = z.object({
   emptyState: z.boolean(),
   forceError: z.boolean(),
+  forcedStatus: z.union([z.literal(401), z.literal(403), z.literal(429), z.null()]),
   latencyMs: z.number().int().min(0).max(10_000),
   quotaExceeded: z.boolean(),
   flagOverrides: z.record(z.string().max(64), z.boolean()),
@@ -253,6 +256,46 @@ export const registerAdminRoutes = (
   });
 
   /* Diseño */
+  const sandboxTenantParam = z.object({ tenantId: z.string().min(1).max(64) });
+  const sandboxReason = z.object({ reason: z.string().max(1000) });
+  const sandboxIdempotent = async (request: FastifyRequest, reply: FastifyReply, operation: string, payload: unknown, run: () => Promise<unknown>) => {
+    const actor = requireCp(request);
+    const key = requireIdempotencyKey(request.headers['idempotency-key']);
+    const result = await runIdempotent(deps, { accountId: actor.account.id, operation, key, payload }, async () => ({ statusCode: 200, body: await run() }));
+    reply.header('cache-control', 'no-store');
+    return reply.code(result.statusCode).send(result.body);
+  };
+
+  kit.defineControl(app, 'cpSandboxTenantsList', guardFor, async (_request, reply) => {
+    noStore(reply);
+    const body: JsonResponse<'cpSandboxTenantsList', 200> = { items: await listSandboxTenants(deps) };
+    return body;
+  });
+
+  kit.defineControl(app, 'cpSandboxTenantLabel', guardFor, async (request, reply) => {
+    const { tenantId } = parse(sandboxTenantParam, request.params);
+    const input = parse(z.object({ sandbox: z.boolean(), reason: z.string().max(1000) }), request.body);
+    const actor = requireCp(request);
+    const origin = originOf(request);
+    return sandboxIdempotent(request, reply, 'cpSandboxTenantLabel', { tenantId, ...input }, () => labelSandboxTenant(deps, actor, tenantId, input, origin));
+  });
+
+  kit.defineControl(app, 'cpSandboxTenantState', guardFor, async (request, reply) => {
+    const { tenantId } = parse(sandboxTenantParam, request.params);
+    const input = parse(z.object({ state: z.enum(SANDBOX_STATES), reason: z.string().max(1000) }), request.body);
+    const actor = requireCp(request);
+    const origin = originOf(request);
+    return sandboxIdempotent(request, reply, 'cpSandboxTenantState', { tenantId, ...input }, () => forceSandboxState(deps, actor, tenantId, input, origin));
+  });
+
+  kit.defineControl(app, 'cpSandboxTenantReset', guardFor, async (request, reply) => {
+    const { tenantId } = parse(sandboxTenantParam, request.params);
+    const { reason } = parse(sandboxReason, request.body);
+    const actor = requireCp(request);
+    const origin = originOf(request);
+    return sandboxIdempotent(request, reply, 'cpSandboxTenantReset', { tenantId, reason }, () => resetSandboxTenant(deps, actor, tenantId, reason, origin));
+  });
+
   kit.defineControl(app, 'cpDesignActive', guardFor, async (_request, reply) => {
     noStore(reply);
     const body: JsonResponse<'cpDesignActive', 200> = await activeDesign(deps);

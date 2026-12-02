@@ -3,6 +3,7 @@ import { useSession } from '@/features/auth';
 import { usePageTitle } from '@/shared/hooks';
 import { t } from '@/shared/i18n';
 import { HealthPanel } from '../components/HealthPanel';
+import { SandboxTenants } from '../components/SandboxTenants';
 import { ScenariosForm } from '../components/ScenariosForm';
 
 /**
@@ -22,6 +23,9 @@ const SandboxPage = () => {
             <ScenariosForm enabled />
           </div>
           <HealthPanel enabled />
+          <div className="lg:col-span-3">
+            <SandboxTenants />
+          </div>
         </div>
       ) : (
         <EmptyState title={t('sandbox.forbiddenTitle')} description={t('forbidden.body')} icon={<Icon name="Lock" size="lg" />} />

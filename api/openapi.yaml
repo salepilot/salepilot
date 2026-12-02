@@ -8967,6 +8967,157 @@ paths:
         '422':
           $ref: '#/components/responses/422Error'
 
+  /cp/sandbox/tenants:
+    get:
+      summary: Control Plane, negocios de pruebas etiquetados
+      operationId: cpSandboxTenantsList
+      x-cp-permission: 'sandbox:use'
+      x-consumer: "apps/admin: Pruebas; API: negocios con la etiqueta de pruebas y el estado de su suscripción. Solo estos aceptan estados forzados, restablecimiento y escenarios."
+      responses:
+        '200':
+          description: Negocios de pruebas.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/CpSandboxTenant'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+
+  /cp/sandbox/tenants/{tenantId}:
+    put:
+      summary: Control Plane, etiquetar o liberar un negocio de pruebas
+      operationId: cpSandboxTenantLabel
+      x-cp-permission: 'sandbox:manage'
+      x-consumer: "apps/admin: Pruebas; API: solo SUPER_ADMIN, con motivo. No etiqueta un negocio que paga con la pasarela. Etiquetar permite forzar estados y restablecer datos de ese negocio."
+      parameters:
+        - name: tenantId
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/CpIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sandbox, reason]
+              properties:
+                sandbox:
+                  type: boolean
+                reason:
+                  type: string
+                  minLength: 10
+                  maxLength: 500
+      responses:
+        '200':
+          description: Negocio actualizado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpSandboxTenant'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /cp/sandbox/tenants/{tenantId}/state:
+    post:
+      summary: Control Plane, forzar el estado de la suscripción de un negocio de pruebas
+      operationId: cpSandboxTenantState
+      x-cp-permission: 'sandbox:use'
+      x-consumer: "apps/admin: Pruebas; API: solo en un negocio etiquetado como de pruebas (409 `not_sandbox_tenant` si no). Estados: prueba, prueba terminada, activo, pago pendiente y cancelado; sin cobro ni datos de pago."
+      parameters:
+        - name: tenantId
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/CpIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [state, reason]
+              properties:
+                state:
+                  $ref: '#/components/schemas/CpSandboxState'
+                reason:
+                  type: string
+                  minLength: 10
+                  maxLength: 500
+      responses:
+        '200':
+          description: Estado aplicado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpSandboxTenant'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
+  /cp/sandbox/tenants/{tenantId}/reset:
+    post:
+      summary: Control Plane, restablecer los datos de prueba de un negocio
+      operationId: cpSandboxTenantReset
+      x-cp-permission: 'sandbox:use'
+      x-consumer: "apps/admin: Pruebas; API: vuelve la suscripción a una prueba nueva y retira los cupos extra del negocio de pruebas. Solo en un negocio etiquetado (409 `not_sandbox_tenant`)."
+      parameters:
+        - name: tenantId
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/CpIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CpReasonBody'
+      responses:
+        '200':
+          description: Negocio restablecido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CpSandboxTenant'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
   /cp/design/active:
     get:
       summary: Control Plane, versión de diseño publicada
@@ -9623,6 +9774,7 @@ components:
         - 'support:write'
         - 'abuse:read'
         - 'abuse:block'
+        - 'sandbox:manage'
 
     CpAccount:
       type: object
@@ -10308,12 +10460,16 @@ components:
 
     CpSandboxScenarios:
       type: object
-      required: [emptyState, forceError, latencyMs, quotaExceeded, flagOverrides]
+      required: [emptyState, forceError, forcedStatus, latencyMs, quotaExceeded, flagOverrides]
       properties:
         emptyState:
           type: boolean
         forceError:
           type: boolean
+        forcedStatus:
+          type: [integer, 'null']
+          enum: [401, 403, 429, null]
+          description: Fuerza esa respuesta de error en las llamadas suplantadas al negocio de pruebas (sesión vencida, sin permiso, límite de frecuencia).
         latencyMs:
           type: integer
           minimum: 0
@@ -10324,6 +10480,23 @@ components:
           type: object
           additionalProperties:
             type: boolean
+
+    CpSandboxState:
+      type: string
+      enum: [trial, trial_expired, active, past_due, canceled]
+
+    CpSandboxTenant:
+      type: object
+      required: [tenantId, name, sandbox, state]
+      properties:
+        tenantId:
+          type: string
+        name:
+          type: string
+        sandbox:
+          type: boolean
+        state:
+          $ref: '#/components/schemas/CpSandboxState'
 
     CpDesignTokens:
       type: object

@@ -159,6 +159,27 @@ export const createMongoSubscriptionStore = (db: Db): SubscriptionStore => {
       return result.modifiedCount === 1;
     },
 
+    forceState: async (tenantId, fields) => {
+      await subscriptions.updateOne(
+        { tenantId },
+        {
+          $set: {
+            planId: fields.planId,
+            status: fields.status,
+            trialEndsAt: fields.trialEndsAt,
+            currentPeriodEnd: fields.currentPeriodEnd,
+            subscribedAt: fields.subscribedAt,
+            billingInterval: fields.billingInterval,
+            cancelAtPeriodEnd: fields.cancelAtPeriodEnd,
+            manual: fields.manual,
+            trialExtensions: fields.trialExtensions,
+            pendingPlan: null,
+            pendingChangeAt: null,
+          },
+        },
+      );
+    },
+
     setManualPlan: async (tenantId, input) => {
       // Una suscripción activa o en mora que NO es manual la cobra la pasarela: no se reemplaza a mano.
       const result = await subscriptions.updateOne(

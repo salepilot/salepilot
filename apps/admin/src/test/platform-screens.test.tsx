@@ -120,6 +120,32 @@ describe('Abuso', () => {
   });
 });
 
+describe('Negocios de pruebas', () => {
+  it('fuerza el estado de la suscripción y restablece un negocio de pruebas', async () => {
+    await openAt('super@salepilot.test', '/pruebas');
+    const cards = await screen.findAllByLabelText('Estado de la suscripción');
+    const card = cards[0];
+    if (!card) throw new Error('Sin negocios de pruebas');
+    await type(card, 'canceled');
+    await click(screen.getAllByRole('button', { name: 'Aplicar estado' })[0] ?? screen.getByRole('button'));
+    let dialog = await screen.findByRole('dialog');
+    await type(within(dialog).getByLabelText(/^Motivo/), 'Probar el panel con la suscripción cancelada');
+    await click(within(dialog).getByRole('button', { name: 'Confirmar' }));
+    expect(await screen.findByText('Estado aplicado.')).toBeInTheDocument();
+    await click(screen.getAllByRole('button', { name: 'Restablecer' })[0] ?? screen.getByRole('button'));
+    dialog = await screen.findByRole('dialog');
+    await type(within(dialog).getByLabelText(/^Motivo/), 'Volver a una prueba nueva para el siguiente caso');
+    await click(within(dialog).getByRole('button', { name: 'Confirmar' }));
+    expect(await screen.findByText('Negocio restablecido a una prueba nueva.')).toBeInTheDocument();
+  });
+
+  it('quien prueba no puede etiquetar negocios: solo SUPER_ADMIN ve el selector', async () => {
+    await openAt('qa@salepilot.test', '/pruebas');
+    expect((await screen.findAllByLabelText('Estado de la suscripción')).length).toBeGreaterThan(0);
+    expect(screen.queryByText('Etiquetar un negocio')).not.toBeInTheDocument();
+  });
+});
+
 describe('Soporte', () => {
   it('resolver exige una nota de resolución', async () => {
     await openAt('support@salepilot.test', '/soporte');

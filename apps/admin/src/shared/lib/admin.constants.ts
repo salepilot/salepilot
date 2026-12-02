@@ -31,6 +31,7 @@ export const RESOURCE = {
   promotions: 'promotions',
   impersonation: 'impersonation',
   scenarios: 'scenarios',
+  sandboxTenants: 'sandbox-tenants',
   tenantOptions: 'tenant-options',
   versions: 'versions',
 } as const;

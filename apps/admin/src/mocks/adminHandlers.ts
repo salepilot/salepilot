@@ -426,6 +426,7 @@ export const adminHandlers = [
     const next = {
       emptyState: body['emptyState'] === true,
       forceError: body['forceError'] === true,
+      forcedStatus: body['forcedStatus'] === 401 ? (401 as const) : body['forcedStatus'] === 403 ? (403 as const) : body['forcedStatus'] === 429 ? (429 as const) : null,
       latencyMs: latency,
       quotaExceeded: body['quotaExceeded'] === true,
       flagOverrides,

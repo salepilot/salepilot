@@ -4187,6 +4187,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cp/sandbox/tenants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Control Plane, negocios de pruebas etiquetados */
+        get: operations["cpSandboxTenantsList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/sandbox/tenants/{tenantId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Control Plane, etiquetar o liberar un negocio de pruebas */
+        put: operations["cpSandboxTenantLabel"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/sandbox/tenants/{tenantId}/state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Control Plane, forzar el estado de la suscripción de un negocio de pruebas */
+        post: operations["cpSandboxTenantState"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/sandbox/tenants/{tenantId}/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Control Plane, restablecer los datos de prueba de un negocio */
+        post: operations["cpSandboxTenantReset"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cp/design/active": {
         parameters: {
             query?: never;
@@ -4470,7 +4538,7 @@ export interface components {
         /** @enum {string} */
         CpRole: "SUPER_ADMIN" | "OPS_ADMIN" | "SUPPORT_ADMIN" | "UI_QA_ADMIN" | "DEVELOPER" | "DESIGN_ADMIN";
         /** @enum {string} */
-        CpPermission: "metrics:read" | "metrics:read_aggregate" | "tenant:read" | "tenant:suspend" | "user:read" | "user:role_change" | "user:role_grant_admin" | "user:invite" | "user:reset_access" | "impersonation:start" | "billing:read" | "billing:write" | "sandbox:use" | "uilab:read" | "design:read" | "design:edit_draft" | "design:publish" | "flags:read" | "flags:write" | "audit:read" | "cprole:manage" | "plans:write" | "ops:read" | "ops:run" | "privacy:read" | "privacy:write" | "support:read" | "support:write" | "abuse:read" | "abuse:block";
+        CpPermission: "metrics:read" | "metrics:read_aggregate" | "tenant:read" | "tenant:suspend" | "user:read" | "user:role_change" | "user:role_grant_admin" | "user:invite" | "user:reset_access" | "impersonation:start" | "billing:read" | "billing:write" | "sandbox:use" | "uilab:read" | "design:read" | "design:edit_draft" | "design:publish" | "flags:read" | "flags:write" | "audit:read" | "cprole:manage" | "plans:write" | "ops:read" | "ops:run" | "privacy:read" | "privacy:write" | "support:read" | "support:write" | "abuse:read" | "abuse:block" | "sandbox:manage";
         CpAccount: {
             /** @example cpa_01 */
             id: string;
@@ -4810,11 +4878,24 @@ export interface components {
         CpSandboxScenarios: {
             emptyState: boolean;
             forceError: boolean;
+            /**
+             * @description Fuerza esa respuesta de error en las llamadas suplantadas al negocio de pruebas (sesión vencida, sin permiso, límite de frecuencia).
+             * @enum {integer|null}
+             */
+            forcedStatus: 401 | 403 | 429 | null;
             latencyMs: number;
             quotaExceeded: boolean;
             flagOverrides: {
                 [key: string]: boolean;
             };
+        };
+        /** @enum {string} */
+        CpSandboxState: "trial" | "trial_expired" | "active" | "past_due" | "canceled";
+        CpSandboxTenant: {
+            tenantId: string;
+            name: string;
+            sandbox: boolean;
+            state: components["schemas"]["CpSandboxState"];
         };
         /** @description Conjunto cerrado de tokens editables. Nunca CSS libre; el servidor valida valores, formato y contraste AA. */
         CpDesignTokens: {
@@ -16919,6 +17000,138 @@ export interface operations {
             };
             401: components["responses"]["401Error"];
             403: components["responses"]["403Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    cpSandboxTenantsList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Negocios de pruebas. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["CpSandboxTenant"][];
+                    };
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+        };
+    };
+    cpSandboxTenantLabel: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Clave única por intento (UUID). Repetirla devuelve el mismo resultado sin repetir el efecto. */
+                "Idempotency-Key": components["parameters"]["CpIdempotencyKey"];
+            };
+            path: {
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    sandbox: boolean;
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Negocio actualizado. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpSandboxTenant"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    cpSandboxTenantState: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Clave única por intento (UUID). Repetirla devuelve el mismo resultado sin repetir el efecto. */
+                "Idempotency-Key": components["parameters"]["CpIdempotencyKey"];
+            };
+            path: {
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    state: components["schemas"]["CpSandboxState"];
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Estado aplicado. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpSandboxTenant"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            409: components["responses"]["409Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    cpSandboxTenantReset: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Clave única por intento (UUID). Repetirla devuelve el mismo resultado sin repetir el efecto. */
+                "Idempotency-Key": components["parameters"]["CpIdempotencyKey"];
+            };
+            path: {
+                tenantId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CpReasonBody"];
+            };
+        };
+        responses: {
+            /** @description Negocio restablecido. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CpSandboxTenant"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["403Error"];
+            404: components["responses"]["404Error"];
+            409: components["responses"]["409Error"];
             422: components["responses"]["422Error"];
         };
     };

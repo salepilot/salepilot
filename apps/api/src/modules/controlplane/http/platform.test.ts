@@ -229,6 +229,41 @@ describe('Administración de la plataforma (API completa, Mongo en memoria)', { 
     expect((await send('GET', '/team/members', disabled.panel)).status).toBe(401);
   });
 
+  it('negocio de pruebas: solo SUPER_ADMIN lo etiqueta; estados forzados y respuestas forzadas rigen solo ahí', async () => {
+    const root = await signIn('SUPER_ADMIN');
+    const qa = await h.newCpAccount({ role: 'UI_QA_ADMIN' });
+    const qaToken = (await h.cpLogin(qa, ip())).accessToken;
+    const tenant = await h.newTenant({ users: true });
+    const reason = { reason: 'Negocio para pruebas de interfaz' };
+    const base = `/cp/sandbox/tenants/${tenant.tenantId}`;
+    // Sin etiqueta no se fuerza nada (y quien prueba no puede etiquetar).
+    const refused = await mutate('POST', `${base}/state`, qaToken, { state: 'past_due', ...reason });
+    expect(refused.status).toBe(409);
+    expect(refused.body['code']).toBe('not_sandbox_tenant');
+    expect((await mutate('PUT', base, qaToken, { sandbox: true, ...reason })).status).toBe(403);
+    expect((await mutate('PUT', base, root, { sandbox: true, ...reason })).body).toMatchObject({ sandbox: true, state: 'trial' });
+    expect((await send('GET', '/cp/sandbox/tenants', qaToken)).body['items']).toEqual(expect.arrayContaining([expect.objectContaining({ tenantId: tenant.tenantId })]));
+
+    const owner = { authorization: `Bearer ${tenant.tokens.owner}` };
+    for (const state of ['past_due', 'canceled', 'trial_expired'] as const) {
+      expect((await mutate('POST', `${base}/state`, qaToken, { state, ...reason })).body).toMatchObject({ state });
+      expect((await h.call('GET', '/billing/subscription', undefined, owner, ip())).body['status']).toBe(state);
+    }
+    expect((await mutate('POST', `${base}/reset`, qaToken, reason)).body).toMatchObject({ state: 'trial' });
+    expect((await h.call('GET', '/billing/subscription', undefined, owner, ip())).body['status']).toBe('trialing');
+
+    // Respuesta forzada: solo en una llamada suplantada sobre el negocio etiquetado.
+    const scenarios = { emptyState: false, forceError: false, forcedStatus: 403, latencyMs: 0, quotaExceeded: false, flagOverrides: {} };
+    expect((await send('PUT', '/cp/sandbox/scenarios', root, scenarios)).status).toBe(200);
+    const started = await mutate('POST', '/cp/impersonation', root, { userId: tenant.userIds.admin, tenantId: tenant.tenantId, reason: 'Revisar el estado forzado' });
+    const forced = await send('GET', '/team/members', String(started.body['accessToken']));
+    expect(forced.status).toBe(403);
+    expect(forced.body['code']).toBe('forbidden');
+    const real = await h.newTenant({ users: true });
+    const realStarted = await mutate('POST', '/cp/impersonation', root, { userId: real.userIds.admin, tenantId: real.tenantId, reason: 'Revisar un negocio real' });
+    expect((await send('GET', '/team/members', String(realStarted.body['accessToken']))).status).toBe(200);
+  });
+
   it('la ficha del negocio resume canales, tienda e integraciones sin datos de clientes', async () => {
     const support = await signIn('SUPPORT_ADMIN');
     const tenant = await h.newTenant({ users: true });

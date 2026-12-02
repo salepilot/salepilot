@@ -1,6 +1,6 @@
 import type { Db } from 'mongodb';
 import type { ScenarioGate } from '../../../http/contract/routeKit.js';
-import { AppError, planLimitReached } from '../../../shared/errors.js';
+import { AppError, forbidden, planLimitReached, rateLimited, unauthenticated } from '../../../shared/errors.js';
 import type { CpSandboxStore } from '../application/ports.js';
 
 /** Cuánto se reutiliza la etiqueta «negocio de pruebas» de un negocio. PROPUESTA ajustable. */
@@ -43,6 +43,9 @@ export const createSandboxGate = (db: Db, store: CpSandboxStore): SandboxGate =>
       }
       overrides.set(tenantId, scenarios.flagOverrides);
       if (scenarios.latencyMs > 0) await sleep(scenarios.latencyMs);
+      if (scenarios.forcedStatus === 401) throw unauthenticated();
+      if (scenarios.forcedStatus === 403) throw forbidden();
+      if (scenarios.forcedStatus === 429) throw rateLimited(30);
       if (scenarios.forceError) throw new AppError(503, 'sandbox_forced_error', 'Error simulado por un escenario de pruebas.');
       if (scenarios.quotaExceeded && write) throw planLimitReached({ metric: 'messages_month', currentUsage: 1, planLimit: 1 });
     },
