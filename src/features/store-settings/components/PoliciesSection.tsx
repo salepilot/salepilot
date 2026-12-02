@@ -73,6 +73,7 @@ const PolicyRow: React.FC<PolicyRowProps> = ({ document, status, publicHref, onO
           </TextLink>
         )}
         <IconButton
+          data-write
           aria-label={t('storeSettings.policies.editNamed', { name: t(document.labelKey) })}
           variant="outline"
           onClick={onOpen}
@@ -185,6 +186,7 @@ export const PoliciesSection: React.FC<PoliciesSectionProps> = ({ state, setting
             <div className="flex flex-wrap items-center gap-2 pl-12 sm:shrink-0 sm:pl-0">
               <Badge variant="neutral">{t('storeSettings.policies.linksOptional')}</Badge>
               <IconButton
+                data-write
                 aria-label={t('storeSettings.policies.editNamed', { name: t('storeSettings.policies.linksTitle') })}
                 variant="outline"
                 onClick={() => open(POLICY_LINKS_ID)}

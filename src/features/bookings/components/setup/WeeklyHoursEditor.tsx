@@ -56,6 +56,7 @@ export const WeeklyHoursEditor: React.FC<WeeklyHoursEditorProps> = ({ value, onC
                   {!disabled && (
                     <IconButton
                       variant="ghost"
+                      data-write
                       aria-label={t('bookingsSetup.hours.remove', { day: dayName, index: index + 1 })}
                       title={t('bookingsSetup.hours.remove', { day: dayName, index: index + 1 })}
                       icon={<Icon name="X" size={16} />}

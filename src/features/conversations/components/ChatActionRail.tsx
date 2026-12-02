@@ -147,6 +147,7 @@ export const ChatActionRail: React.FC<ChatActionRailProps> = ({
             variant="ghost"
             onClick={onRelease}
             isLoading={isReleasing}
+            data-write
             aria-label={t('conversations.handoff.release')}
             tooltipPosition="right"
           />

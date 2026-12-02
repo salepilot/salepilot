@@ -180,6 +180,7 @@ export const IntegrationCard: React.FC<IntegrationCardProps> = ({
             )}
             {onEditCredentials && usesCredentials && !readOnly && (
               <IconButton
+                data-write
                 aria-label={t('settings.credentials.edit', { name: integration.name })}
                 variant="outline"
                 onClick={() => onEditCredentials(integration.id)}
@@ -189,6 +190,7 @@ export const IntegrationCard: React.FC<IntegrationCardProps> = ({
             )}
             {onEditWebhook && integration.provider === 'custom_webhook' && !readOnly && (
               <IconButton
+                data-write
                 aria-label={t('settings.webhook.edit', { name: integration.name })}
                 variant="outline"
                 onClick={() => onEditWebhook(integration.id)}
@@ -198,6 +200,7 @@ export const IntegrationCard: React.FC<IntegrationCardProps> = ({
             )}
             {canSync && (
               <IconButton
+                data-write
                 aria-label={t('settings.integrationCard.syncNow')}
                 variant="primary"
                 onClick={handleSyncClick}

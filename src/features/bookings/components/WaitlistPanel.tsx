@@ -147,6 +147,7 @@ export const WaitlistPanel: React.FC<WaitlistPanelProps> = ({ canEdit }) => {
                   {canLeave(entry) && (
                     <IconButton
                       variant="outline"
+                      data-write
                       aria-label={t('bookingsWaitlist.leaveOf', { name: entry.contactName })}
                       title={t('bookingsWaitlist.leaveOf', { name: entry.contactName })}
                       icon={<Icon name="UserMinus" size={16} />}

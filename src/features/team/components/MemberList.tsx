@@ -181,6 +181,7 @@ export const MemberList: React.FC<MemberListProps> = ({
                       variant="ghost"
                       onClick={() => setMemberToRemove(member)}
                       className="text-[var(--color-danger)]"
+                      data-write
                       aria-label={t('team.members.removeAria', { name: member.name })}
                       title={t('team.members.removeAria', { name: member.name })}
                     >
@@ -216,6 +217,7 @@ export const MemberList: React.FC<MemberListProps> = ({
                       size="sm"
                       onClick={() => setMemberToRemove(member)}
                       className="text-[var(--color-danger)]"
+                      data-write
                       aria-label={t('team.members.removeAria', { name: member.name })}
                     >
                       <Icon name="UserX" size={14} />

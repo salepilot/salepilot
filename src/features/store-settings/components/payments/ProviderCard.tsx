@@ -89,6 +89,7 @@ export const ProviderCard: React.FC<ProviderCardProps> = ({
           {isConnected && (
             <>
               <IconButton
+                data-write
                 aria-label={t('storeSettings.payments.verify', { name })}
                 icon={<Icon name="RefreshCw" size={16} />}
                 variant="outline"
@@ -96,6 +97,7 @@ export const ProviderCard: React.FC<ProviderCardProps> = ({
                 onClick={onVerify}
               />
               <IconButton
+                data-write
                 aria-label={t('storeSettings.payments.disconnect', { name })}
                 icon={<Icon name="Unplug" size={16} />}
                 variant="outline"

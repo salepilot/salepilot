@@ -3,7 +3,7 @@ import type { CpRole } from '@salepilot/auth-rbac';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startHarness, type Harness } from '../../../testing/harness.js';
 import { createFlagReader } from '../infrastructure/flagReader.js';
-import { dueDateOf, looksLikePersonalData, plansProblems, type PlansConfig } from '../domain/platform.js';
+import { CO_HOLIDAYS, colombianHolidays, dueDateOf, looksLikePersonalData, plansProblems, type PlansConfig } from '../domain/platform.js';
 
 const plan = (limits: Record<string, number>, features: Record<string, boolean>) => ({ limits, features });
 
@@ -31,6 +31,19 @@ describe('reglas de la plataforma (dominio)', () => {
     expect(dueDateOf(new Date('2026-12-01T15:00:00Z')).toISOString()).toBe('2026-12-24T04:59:59.000Z');
     // Lo recibido tarde en la noche de Bogotá (UTC ya es el día siguiente) cuenta como el día de Bogotá.
     expect(dueDateOf(new Date('2026-12-02T03:00:00Z')).toISOString()).toBe('2026-12-24T04:59:59.000Z');
+  });
+
+  it('calcula los festivos de Colombia (Ley Emiliani y Semana Santa) sin lista que caduque', () => {
+    // Referencia verificada: el calendario fijo que se usaba antes para 2027.
+    expect(colombianHolidays(2027)).toEqual([
+      '2027-01-01', '2027-01-11', '2027-03-22', '2027-03-25', '2027-03-26', '2027-05-01', '2027-05-10', '2027-05-31',
+      '2027-06-07', '2027-07-05', '2027-07-20', '2027-08-07', '2027-08-16', '2027-10-18', '2027-11-01', '2027-11-15',
+      '2027-12-08', '2027-12-25',
+    ]);
+    // 2028 ya no depende de una lista fija: Reyes y San José pasan al lunes y Pascua cae el 16 de abril.
+    expect(colombianHolidays(2028)).toEqual(expect.arrayContaining(['2028-01-10', '2028-03-20', '2028-04-13', '2028-04-14']));
+    expect(CO_HOLIDAYS).toContain('2035-12-25');
+    expect(new Set(CO_HOLIDAYS).size).toBe(CO_HOLIDAYS.length);
   });
 
   it('rechaza correos, teléfonos y documentos en textos libres', () => {

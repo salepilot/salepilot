@@ -193,6 +193,7 @@ export const ProfessionalsPanel: React.FC<ProfessionalsPanelProps> = ({ canEdit 
                   <div className="flex justify-end">
                     <IconButton
                       variant="outline"
+                      data-write
                       aria-label={t('bookingsSetup.pros.editOf', { name: professional.name })}
                       title={t('bookingsSetup.pros.editOf', { name: professional.name })}
                       icon={<Icon name="Pencil" size={16} />}

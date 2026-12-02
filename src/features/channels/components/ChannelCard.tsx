@@ -119,6 +119,7 @@ export const ChannelCard: React.FC<ChannelCardProps> = ({
         <span className="text-xs text-[var(--color-text-muted)] font-medium flex-1">{t('settings.channelCard.botReplies')}</span>
         {!readOnly && needsAttention && onReconnect && (
           <IconButton
+            data-write
             aria-label={t('settings.channelCard.reconnect', { name: channel.name })}
             variant="outline"
             disabled={offline || isUpdating}
@@ -128,6 +129,7 @@ export const ChannelCard: React.FC<ChannelCardProps> = ({
         )}
         {!readOnly && onDelete && (
           <IconButton
+            data-write
             aria-label={t('settings.channelCard.delete', { name: channel.name })}
             variant="ghost"
             disabled={offline || isUpdating}

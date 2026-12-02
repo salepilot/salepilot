@@ -102,7 +102,7 @@ const sourceFiles = () =>
 const LIST_TOOLBAR_BASELINE: string[] = [];
 
 /** Pantallas que muestran un `Spinner`: solo esperas sin forma conocida (retorno de pasarela o de acceso). */
-const SPINNER_ALLOWED = ['features/auth/pages/AccessReturn.tsx', 'features/storefront/pages/CheckoutResultPage.tsx'];
+const SPINNER_ALLOWED = ['features/auth/pages/AccessReturn.tsx', 'features/auth/pages/ImpersonationHandoff.tsx', 'features/storefront/pages/CheckoutResultPage.tsx'];
 
 /** Pantallas con retorno y título que aún no usan `DetailHeader`. Vacía: las fichas ya están migradas. */
 const DETAIL_HEADER_BASELINE: string[] = [];

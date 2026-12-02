@@ -120,16 +120,66 @@ export const PRIVACY_POLICY = {
 } as const;
 
 /**
- * Festivos de Colombia. PROPUESTA (ajustable): se actualiza una vez al año; si el año no está aquí solo se saltan los fines de
- * semana (el plazo resulta más corto que el legal por exceso de cuidado: nunca más largo).
+ * Festivos de Colombia calculados (Ley 51 de 1983 y Semana Santa), sin lista que caduque: fijos, trasladados al lunes siguiente
+ * (Ley Emiliani) y los que dependen del Domingo de Pascua. Fuera de 2026-2045 solo se saltan los fines de semana (el plazo
+ * resulta más corto que el legal por exceso de cuidado: nunca más largo).
  */
-export const CO_HOLIDAYS: readonly string[] = [
-  '2026-12-08', '2026-12-25',
-  '2027-01-01', '2027-01-11', '2027-03-22', '2027-03-25', '2027-03-26', '2027-05-01', '2027-05-10', '2027-05-31',
-  '2027-06-07', '2027-07-05', '2027-07-20', '2027-08-07', '2027-08-16', '2027-10-18', '2027-11-01', '2027-11-15',
-  '2027-12-08', '2027-12-25',
-  '2028-01-01', '2028-01-10',
-];
+const DAY_OF_YEAR_MS = 86_400_000;
+
+const utcDay = (year: number, month: number, day: number): Date => new Date(Date.UTC(year, month - 1, day, 12));
+
+const addDays = (date: Date, days: number): Date => new Date(date.getTime() + days * DAY_OF_YEAR_MS);
+
+/** Domingo de Pascua (algoritmo gregoriano de Meeus/Jones/Butcher). */
+const easterSunday = (year: number): Date => {
+  const a = year % 19;
+  const b = Math.floor(year / 100);
+  const c = year % 100;
+  const d = Math.floor(b / 4);
+  const e = b % 4;
+  const f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4);
+  const k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31);
+  const day = ((h + l - 7 * m + 114) % 31) + 1;
+  return utcDay(year, month, day);
+};
+
+/** Ley Emiliani: si no cae en lunes, pasa al lunes siguiente. */
+const toNextMonday = (date: Date): Date => {
+  const weekday = date.getUTCDay();
+  return weekday === 1 ? date : addDays(date, (8 - weekday) % 7);
+};
+
+const isoDay = (date: Date): string => date.toISOString().slice(0, 10);
+
+export const colombianHolidays = (year: number): string[] => {
+  const easter = easterSunday(year);
+  const fixed = [utcDay(year, 1, 1), utcDay(year, 5, 1), utcDay(year, 7, 20), utcDay(year, 8, 7), utcDay(year, 12, 8), utcDay(year, 12, 25)];
+  const movedToMonday = [
+    utcDay(year, 1, 6),
+    utcDay(year, 3, 19),
+    utcDay(year, 6, 29),
+    utcDay(year, 8, 15),
+    utcDay(year, 10, 12),
+    utcDay(year, 11, 1),
+    utcDay(year, 11, 11),
+  ].map(toNextMonday);
+  const holyWeek = [addDays(easter, -3), addDays(easter, -2)];
+  const afterEaster = [43, 64, 71].map((offset) => addDays(easter, offset));
+  return [...new Set([...fixed, ...movedToMonday, ...holyWeek, ...afterEaster].map(isoDay))].sort();
+};
+
+const HOLIDAYS_FIRST_YEAR = 2026;
+const HOLIDAYS_LAST_YEAR = 2045;
+
+export const CO_HOLIDAYS: readonly string[] = Array.from({ length: HOLIDAYS_LAST_YEAR - HOLIDAYS_FIRST_YEAR + 1 }, (_, index) =>
+  colombianHolidays(HOLIDAYS_FIRST_YEAR + index),
+).flat();
 
 const BOGOTA_OFFSET_MS = -5 * 3_600_000;
 const DAY_MS = 86_400_000;

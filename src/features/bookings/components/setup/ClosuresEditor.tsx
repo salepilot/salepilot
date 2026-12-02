@@ -48,6 +48,7 @@ export const ClosuresEditor: React.FC<ClosuresEditorProps> = ({ value, onChange,
             <div className="flex justify-end">
               <IconButton
                 variant="ghost"
+                data-write
                 aria-label={t('bookingsSetup.closures.remove', {
                   index: index + 1,
                 })}

@@ -256,6 +256,7 @@ export const ServicesPanel: React.FC<ServicesPanelProps> = ({ canEdit }) => {
                   <div className="flex justify-end">
                     <IconButton
                       variant="outline"
+                      data-write
                       aria-label={t('bookingsSetup.services.editOf', { name: service.productName })}
                       title={t('bookingsSetup.services.editOf', { name: service.productName })}
                       icon={<Icon name="Pencil" size={16} />}

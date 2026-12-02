@@ -39,6 +39,7 @@ export const PaymentIncidentActions: React.FC<PaymentIncidentActionsProps> = ({ 
         <IconButton
           variant="outline"
           onClick={() => onRefund(incident)}
+          data-write
           aria-label={t('paymentIncidents.actions.refund', { number })}
           title={t('paymentIncidents.actions.refund', { number })}
         >
@@ -49,6 +50,7 @@ export const PaymentIncidentActions: React.FC<PaymentIncidentActionsProps> = ({ 
         <IconButton
           variant="outline"
           onClick={() => onResolve(incident)}
+          data-write
           aria-label={t('paymentIncidents.actions.resolve', { number })}
           title={t('paymentIncidents.actions.resolve', { number })}
         >
