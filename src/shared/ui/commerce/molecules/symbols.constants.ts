@@ -1,3 +1,1 @@
-/** Símbolos tipográficos sin traducción. */
-export const SEPARATOR = '/';
-export const CHECK_MARK = '\u2713';
+export * from '@salepilot/ui/commerce/molecules/symbols.constants';

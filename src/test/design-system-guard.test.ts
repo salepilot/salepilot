@@ -14,6 +14,20 @@ const listFiles = (dir: string): string[] =>
 const read = (path: string) => readFileSync(path, 'utf8');
 const toPosix = (path: string) => path.split(/[\\/]/).join('/');
 
+const PKG = join(process.cwd(), 'packages', 'ui', 'src');
+const isShim = (path: string): boolean => /^export \* from '@salepilot\/ui\//.test(read(path).trim());
+
+/** Componentes de shared/ui: los que viven en el panel y los que ya viven en `packages/ui` (el panel solo conserva un atajo). */
+const uiFiles = (): Array<{ rel: string; abs: string }> => {
+  const own = listFiles(join(SRC, 'shared', 'ui')).filter((abs) => !isShim(abs)).map((abs) => ({ rel: toPosix(relative(join(SRC, 'shared', 'ui'), abs)), abs }));
+  const shared = listFiles(PKG)
+    .map((abs) => ({ rel: toPosix(relative(PKG, abs)), abs }))
+    .filter(({ rel }) => !/^(i18n|icons)\//.test(rel) && !/(^|\/)index\.ts$/.test(rel));
+  const seen = new Set(own.map(({ rel }) => rel));
+  return [...own, ...shared.filter(({ rel }) => !seen.has(rel))];
+};
+const uiFile = (rel: string): string => (uiFiles().find((file) => file.rel === rel)?.abs ?? join(SRC, 'shared', 'ui', rel));
+
 /**
  * Archivos que aún definen columnas responsive propias (sm:grid-cols-*, etc.). Es un trinquete: no se pueden
  * añadir archivos nuevos (usa RESPONSIVE_GRID) y, al migrar uno, hay que quitarlo de la lista. Las herramientas de
@@ -34,7 +48,8 @@ describe('Design System: guardas de consistencia', () => {
       .map(read)
       .join('\n');
     const inventory = new Set(DS_COMPONENTS.map((component) => component.name));
-    const components = listFiles(join(SRC, 'shared', 'ui'))
+    const components = uiFiles()
+      .map(({ abs }) => abs)
       .filter((file) => /[\\/][A-Z][A-Za-z]+\.tsx$/.test(file))
       .map((file) => file.split(/[\\/]/).pop()?.replace('.tsx', '') ?? '');
 
@@ -47,9 +62,9 @@ describe('Design System: guardas de consistencia', () => {
   });
 
   it('Card es un contenedor pasivo: lo pulsable es CardButton (botón real)', () => {
-    const card = read(join(SRC, 'shared', 'ui', 'atoms', 'Card.tsx'));
+    const card = read(uiFile('atoms/Card.tsx'));
     expect(card).not.toMatch(/role=|tabIndex|onKeyDown|as unknown as/);
-    expect(read(join(SRC, 'shared', 'ui', 'atoms', 'CardButton.tsx'))).toContain('<button');
+    expect(read(uiFile('atoms/CardButton.tsx'))).toContain('<button');
   });
 
   it('el centro de ayuda usa las recetas de rejilla y no define columnas propias', () => {
@@ -169,15 +184,14 @@ describe('Design System: muestra en vivo en alguna sección', () => {
       .concat([{ file: 'DesignSystemShowcase.tsx', source: read(join(SRC, 'app', 'pages', 'DesignSystemShowcase.tsx')) }])
       .filter((sample) => !sample.file.includes('InventorySection'));
 
-    const uiRoot = join(SRC, 'shared', 'ui');
-    const pending = listFiles(uiRoot)
-      .map((file) => toPosix(relative(uiRoot, file)))
+    const pending = uiFiles()
+      .map(({ rel }) => rel)
       .filter((file) => /(^|\/)[A-Z][A-Za-z]+\.tsx$/.test(file))
       .map((file) => file.replace(/\.tsx$/, ''))
       .filter((component) => {
         // Un archivo puede exportar el componente con otro nombre (p. ej. `TrialBanner` en `TrialManagerBanner`).
         const names = new Set([component.split('/').pop() ?? '']);
-        for (const match of read(join(uiRoot, `${component}.tsx`)).matchAll(/export (?:const|function|class) ([A-Z][A-Za-z0-9]*)/g)) {
+        for (const match of read(uiFile(`${component}.tsx`)).matchAll(/export (?:const|function|class) ([A-Z][A-Za-z0-9]*)/g)) {
           if (match[1]) names.add(match[1]);
         }
         const viaHook = SAMPLE_VIA_HOOK[component];

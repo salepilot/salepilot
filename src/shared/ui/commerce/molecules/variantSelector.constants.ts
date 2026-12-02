@@ -1,1 +1,1 @@
-export const VARIANT_SELECTOR_NAME = 'VariantSelector';
+export * from '@salepilot/ui/commerce/molecules/variantSelector.constants';
