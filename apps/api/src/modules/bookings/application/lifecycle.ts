@@ -1,9 +1,9 @@
 import { notFound, validationFailed } from '../../../shared/errors.js';
 import { newId } from '../../../shared/ids.js';
 import { findSlot, slotFits } from '../domain/availability.js';
-import { OPEN_STATUSES, amountsFor, initialPaymentStatus, needsOnlinePayment } from '../domain/rules.js';
+import { OPEN_STATUSES, amountsFor, kindOf, initialPaymentStatus, needsOnlinePayment } from '../domain/rules.js';
 import { DAY_MS, MINUTE_MS, dateKeyOf, dateKeyStart, monthStart, toBogotaIso } from '../domain/time.js';
-import type { BookingRecord, BookingSource, Recurrence, ServiceRecord, WaitlistRecord } from '../domain/types.js';
+import type { BookingRecord, BookingSource, BookingVenue, Recurrence, ServiceRecord, WaitlistRecord } from '../domain/types.js';
 import { bookingProblem, loadAgenda, settingsOf } from './agenda.js';
 import { announceBooking, announceWaitlist, mailBooking, mailWaitlist } from './announce.js';
 import type { BookingDeps, ServiceProduct } from './ports.js';
@@ -88,6 +88,8 @@ export interface CreateParams {
   professionalId: string | null;
   person: { contactId: string; fullName: string; phone: string; email: string | null };
   notes: string | null;
+  /** Lugar del evento: obligatorio si el servicio es un evento. */
+  venue?: BookingVenue | null;
   conversationId: string | null;
   source: BookingSource;
   recurrence: Recurrence | null;
@@ -105,6 +107,9 @@ export const createBookings = async (deps: BookingDeps, params: CreateParams): P
     throw validationFailed([{ field: 'participants', error: `Este servicio admite hasta ${service.maxParticipantsPerBooking} personas por reserva.` }]);
   }
   if (needsOnlinePayment(service.paymentMode)) throw bookingProblem.onlinePaymentUnavailable();
+  const isEvent = kindOf(service) === 'event';
+  const venue = isEvent ? (params.venue ?? null) : null;
+  if (isEvent && !venue) throw validationFailed([{ field: 'venue', error: 'Escribe dónde se hace el evento (dirección y ciudad).' }]);
   if (recurrence) {
     await deps.gate.requireFeature(tenantId, 'bookings.recurrence');
     if (!service.allowsRecurrence) throw bookingProblem.recurrenceNotAllowed();
@@ -146,7 +151,8 @@ export const createBookings = async (deps: BookingDeps, params: CreateParams): P
   const amounts = amountsFor(service, product.priceCop, product.tax, participants);
   const first = await deps.store.nextSequence(tenantId, starts.length);
   const seriesId = recurrence ? newId('ser') : null;
-  const status = !params.fromPanel && settings.confirmationMode === 'manual' ? 'pending_confirmation' : 'confirmed';
+  // Un evento de la tienda siempre lo acepta el negocio; en el panel, quien lo anota ya lo acordó.
+  const status = !params.fromPanel && (isEvent || settings.confirmationMode === 'manual') ? 'pending_confirmation' : 'confirmed';
   const records = starts.map((start, index): BookingRecord => {
     const professionalId = assigned[index] ?? null;
     const endsAt = start + service.durationMinutes * MINUTE_MS;
@@ -167,6 +173,7 @@ export const createBookings = async (deps: BookingDeps, params: CreateParams): P
       contactPhone: params.person.phone,
       contactEmail: params.person.email,
       notes: params.notes,
+      venue,
       source: params.source,
       conversationId: params.conversationId,
       ...amounts,
@@ -259,7 +266,7 @@ export const rescheduleBooking = async (
     professionalId,
     professionalName: professionals.find((item) => item.id === professionalId)?.name ?? null,
     rescheduleCount: record.rescheduleCount + 1,
-    status: options.byCustomer && settings.confirmationMode === 'manual' ? 'pending_confirmation' : record.status,
+    status: options.byCustomer && (kindOf(service) === 'event' || settings.confirmationMode === 'manual') ? 'pending_confirmation' : record.status,
     updatedAt: now,
   };
   await deps.store.saveBooking(next);

@@ -3,6 +3,7 @@ import { includedTaxCop } from '../../../shared/tax.js';
 import { HOUR_MS, clockToMinutes, isDateKey } from './time.js';
 import type {
   AgendaSettings,
+  BookableServiceKind,
   BookingPaymentMode,
   BookingPaymentStatus,
   BookingRecord,
@@ -77,7 +78,12 @@ export const DEFAULT_SERVICE: ServiceConfig = {
   depositPercent: null,
   professionalIds: [],
   allowsRecurrence: false,
+  kind: 'appointment',
+  ownHours: null,
 };
+
+/** Un servicio sin tipo guardado (anterior a los eventos) es una cita. */
+export const kindOf = (service: Pick<ServiceConfig, 'kind'>): BookableServiceKind => service.kind ?? 'appointment';
 
 export const OPEN_STATUSES: readonly BookingStatus[] = ['pending_payment', 'pending_confirmation', 'confirmed'];
 const RESCHEDULABLE_BY_CUSTOMER: readonly BookingStatus[] = ['pending_confirmation', 'confirmed'];
@@ -193,6 +199,10 @@ export const validateService = (service: ServiceConfig): FieldError[] => {
   }
   if ((service.paymentMode === 'deposit') !== (service.depositPercent !== null)) {
     problems.push({ field: 'depositPercent', error: 'El porcentaje de depósito va solo con el pago por depósito.' });
+  }
+  if (service.ownHours) problems.push(...hoursProblems(service.ownHours, 'ownHours'));
+  if (kindOf(service) === 'event' && service.allowsRecurrence) {
+    problems.push({ field: 'allowsRecurrence', error: 'Un evento no se repite: cada fecha se reserva por separado.' });
   }
   if (service.allowsRecurrence && needsOnlinePayment(service.paymentMode)) {
     problems.push({ field: 'allowsRecurrence', error: 'Las reservas recurrentes solo se admiten sin pago en línea.' });

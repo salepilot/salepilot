@@ -3,7 +3,7 @@ import { AppError, notFound, validationFailed } from '../../../shared/errors.js'
 import { newId } from '../../../shared/ids.js';
 import { enforceRateLimit } from '../../../shared/rateLimit/rateLimiter.js';
 import { findSlot, slotFits } from '../domain/availability.js';
-import { BOOKING_LIMITS, BOOKING_RATE_LIMITS, OPEN_STATUSES, amountsFor, needsOnlinePayment, windowOf } from '../domain/rules.js';
+import { BOOKING_LIMITS, BOOKING_RATE_LIMITS, OPEN_STATUSES, amountsFor, kindOf, needsOnlinePayment, windowOf } from '../domain/rules.js';
 import { MINUTE_MS, toBogotaIso } from '../domain/time.js';
 import type { BookingRecord, ServiceRecord, WaitlistRecord } from '../domain/types.js';
 import { requireServices, servicesEnabled, SERVICES_NOT_ENABLED } from './activation.js';
@@ -103,6 +103,7 @@ export const createStoreBooking = async (
         professionalId: input.professionalId ?? null,
         person: { contactId, fullName, phone, email },
         notes: input.notes?.trim() || null,
+        venue: input.venue ? { address: input.venue.address.trim(), city: input.venue.city.trim(), reference: input.venue.reference?.trim() || null } : null,
         conversationId,
         source: conversationId ? 'assistant' : 'store',
         recurrence: input.recurrence ?? null,
@@ -235,7 +236,7 @@ export const joinWaitlist = async (
     const { product, service } = await storeService(deps, tenantId, await deps.catalog.findBySlug(tenantId, slug));
     await publicly(() => deps.gate.requireFeature(tenantId, 'bookings.waitlist'));
     const settings = await settingsOf(deps, tenantId);
-    if (!settings.waitlistEnabled) throw bookingProblem.waitlistDisabled();
+    if (!settings.waitlistEnabled || kindOf(service) === 'event') throw bookingProblem.waitlistDisabled();
     if (input.participants > service.maxParticipantsPerBooking) {
       throw validationFailed([{ field: 'participants', error: `Este servicio admite hasta ${service.maxParticipantsPerBooking} personas por reserva.` }]);
     }
@@ -374,7 +375,9 @@ export const bookingInfo = async (deps: BookingDeps, tenantId: string, productId
     maxParticipantsPerBooking: service.maxParticipantsPerBooking,
     paymentMode: service.paymentMode,
     depositPercent: service.depositPercent,
-    confirmationMode: settings.confirmationMode,
+    kind: kindOf(service),
+    // Un evento siempre lo acepta el negocio, diga lo que diga la regla general de la agenda.
+    confirmationMode: kindOf(service) === 'event' ? 'manual' : settings.confirmationMode,
     cancellationWindowHours: settings.cancellationWindowHours,
     rescheduleWindowHours: settings.rescheduleWindowHours,
     maxReschedulesPerBooking: settings.maxReschedulesPerBooking,

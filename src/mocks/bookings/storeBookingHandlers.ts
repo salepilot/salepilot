@@ -15,7 +15,7 @@ import {
 } from './domain';
 import { computeSlots } from './engine';
 import { quoteOf, storeCreatedOf, toStoreBooking, toStoreWaitlist, windowOf } from './records';
-import { apiError, calendarDate, customerSchema, guarded, isoInstant, notFoundError, notesSchema, parseBody, recurrenceSchema, validationError } from './http';
+import { apiError, calendarDate, customerSchema, guarded, isoInstant, notFoundError, notesSchema, parseBody, recurrenceSchema, validationError, venueSchema } from './http';
 import { sellsServicesOf, type BookingRecord, type BookingState, type WaitlistRecord } from './state';
 import { DAY_MS, dateKeyStart, toBogotaIso } from './time';
 
@@ -71,6 +71,7 @@ const createSchema = z.object({
   recurrence: recurrenceSchema.nullable().optional(),
   customer: customerSchema,
   notes: notesSchema,
+  venue: venueSchema,
   acceptedPrivacy: z.literal(true),
   conversationId: z.string().nullable().optional(),
 });
@@ -201,6 +202,7 @@ export const storeBookingHandlers = [
           professionalId: data.professionalId ?? null,
           contactId,
           notes: data.notes ?? null,
+          venue: data.venue ?? null,
           conversationId,
           source: conversationId ? 'assistant' : 'store',
           recurrence: data.recurrence ?? null,
@@ -400,7 +402,9 @@ export const bookingInfoFor = (productId: string): components['schemas']['StoreB
     maxParticipantsPerBooking: config.maxParticipantsPerBooking,
     paymentMode: config.paymentMode,
     depositPercent: config.depositPercent,
-    confirmationMode: settings.confirmationMode,
+    kind: config.kind ?? 'appointment',
+    // Un evento siempre lo acepta el negocio, diga lo que diga la regla general de la agenda.
+    confirmationMode: config.kind === 'event' ? 'manual' : settings.confirmationMode,
     cancellationWindowHours: settings.cancellationWindowHours,
     rescheduleWindowHours: settings.rescheduleWindowHours,
     maxReschedulesPerBooking: settings.maxReschedulesPerBooking,

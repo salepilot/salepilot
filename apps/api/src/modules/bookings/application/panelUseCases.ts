@@ -7,6 +7,7 @@ import {
   DEFAULT_SERVICE,
   ONLINE_BOOKING_PAYMENTS_AVAILABLE,
   PANEL_TRANSITIONS,
+  kindOf,
   needsOnlinePayment,
   validateAgenda,
   validateProfessional,
@@ -61,8 +62,10 @@ export const updateSettings = async (
     };
     // Un cambio de horario no cancela lo ya aceptado: primero se reprograma o cancela de forma explícita.
     const now = deps.clock.now();
+    // Los servicios con horario propio no dependen del semanal del negocio: sus reservas no cuentan aquí.
+    const ownHoursProducts = new Set((await deps.store.listServices(tenantId)).filter((service) => service.ownHours).map((service) => service.productId));
     const outside = (await deps.store.openBookings(tenantId, now)).filter(
-      (record) => !fitsSchedule(next, null, record.startsAt.getTime(), record.endsAt.getTime()),
+      (record) => !ownHoursProducts.has(record.productId) && !fitsSchedule(next, null, record.startsAt.getTime(), record.endsAt.getTime()),
     );
     if (outside.length > 0) throw bookingProblem.outsideNewHours(outside.slice(0, BOOKING_LIMITS.conflictIds).map((record) => record.id));
     await deps.store.saveSettings(tenantId, next, now);
@@ -82,6 +85,8 @@ const toServiceView = (product: ServiceProduct, record: ServiceRecord | null): S
     depositPercent: config.depositPercent,
     professionalIds: config.professionalIds,
     allowsRecurrence: config.allowsRecurrence,
+    kind: kindOf(config),
+    ownHours: config.ownHours ?? null,
     productId: product.id,
     productName: product.title,
     productSlug: product.slug,
@@ -156,6 +161,8 @@ export const updateService = async (
       depositPercent: input.depositPercent,
       professionalIds: [...new Set(input.professionalIds)],
       allowsRecurrence: input.allowsRecurrence,
+      kind: kindOf(input),
+      ownHours: input.ownHours ?? null,
       updatedAt: deps.clock.now(),
     };
     await deps.store.saveService(record);
@@ -349,6 +356,7 @@ export const createPanelBooking = async (
       professionalId: input.professionalId ?? null,
       person,
       notes: input.notes ?? null,
+      venue: input.venue ?? null,
       conversationId: null,
       source: 'panel',
       recurrence: input.recurrence ?? null,

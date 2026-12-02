@@ -7,3 +7,6 @@ export const BOOKING_NOTES_MAX = 300;
 export const normalizePhone = (value: string): string => value.replace(/[\s()-]/g, '');
 
 export const isValidBookingPhone = (value: string): boolean => BOOKING_PHONE.test(normalizePhone(value.trim()));
+
+/** Campos del lugar de un evento en los formularios de reserva (identificadores, no texto visible). */
+export const VENUE_FIELDS = { address: 'venueAddress', city: 'venueCity' } as const;

@@ -14,6 +14,8 @@ export type ServiceConfig = Schemas['BookableServiceUpdate'];
 export type ProfessionalInput = Schemas['BookingProfessionalUpdate'];
 export type Recurrence = Schemas['BookingRecurrence'];
 export type BookingSource = Schemas['Booking']['source'];
+export type BookableServiceKind = Schemas['BookableServiceKind'];
+export type BookingVenue = Schemas['BookingVenue'];
 
 export interface AgendaSettings extends BookingRules {
   version: number;
@@ -56,6 +58,8 @@ export interface BookingRecord {
   /** Correo para los avisos de esta reserva; no se expone en la API. */
   contactEmail: string | null;
   notes: string | null;
+  /** Lugar del evento; `null` (o ausente en reservas anteriores) en una cita. */
+  venue?: BookingVenue | null;
   source: BookingSource;
   conversationId: string | null;
   totalCop: number;

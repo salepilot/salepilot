@@ -27,6 +27,30 @@ export const DEFAULT_DEPOSIT_PERCENT = 30;
 export const PAYMENT_MODES = ['none', 'on_site', 'online', 'deposit'] as const;
 export const ONLINE_PAYMENT_MODES: readonly string[] = ['online', 'deposit'];
 
+export const SERVICE_KINDS = ['appointment', 'event'] as const;
+
+/**
+ * PROPUESTA (ajustable): valores de partida al activar un servicio como evento (un show, una hora loca). Dos horas de
+ * duración y una de margen para montar y desmontar, un evento a la vez, pago en el lugar (no hay cobro en línea) y sin
+ * profesionales ni horario propio: el negocio los ajusta después desde cada servicio.
+ */
+export const EVENT_PRESET = {
+  isEnabled: true,
+  kind: 'event',
+  durationMinutes: 120,
+  bufferMinutes: 60,
+  capacityPerSlot: 1,
+  maxParticipantsPerBooking: 1,
+  paymentMode: 'on_site',
+  depositPercent: null,
+  professionalIds: [],
+  allowsRecurrence: false,
+  ownHours: null,
+} as const;
+
+/** Horario propio de partida de un evento: todos los días de 14:00 a 22:00 (PROPUESTA ajustable). */
+export const EVENT_OWN_HOURS_INTERVAL = { start: '14:00', end: '22:00' } as const;
+
 export const PROFESSIONAL_NAME_MIN = 2;
 export const PROFESSIONAL_NAME_MAX = 80;
 

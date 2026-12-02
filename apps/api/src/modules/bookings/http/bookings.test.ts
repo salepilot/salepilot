@@ -319,6 +319,68 @@ describe('reservas: agenda del panel y de la tienda', { timeout: 240_000 }, () =
     });
   });
 
+  describe('eventos (shows, hora loca)', () => {
+    const night = [1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ weekday, intervals: [{ start: '19:00', end: '23:00' }] }));
+    const venue = { address: 'Calle 10 # 20-30, salón comunal', city: 'Medellín', reference: 'Torre 2' };
+    const eventBody = (change: Json = {}): Json => serviceBody({ kind: 'event', durationMinutes: 120, bufferMinutes: 60, ownHours: night, ...change });
+
+    it('ofrece horarios solo dentro del horario propio, aunque el negocio cierre antes', async () => {
+      const { store, slug } = await newAgenda(eventBody());
+      const slots = await slotsOf(store, slug);
+      expect(slots.length).toBeGreaterThan(0);
+      for (const slot of slots) expect(String(slot['startsAt'])).toMatch(/T(19|20|21):/);
+    });
+
+    it('exige el lugar, nace por confirmar y el negocio la acepta; la lista de espera no aplica', async () => {
+      const { store, slug } = await newAgenda(eventBody());
+      const startsAt = (await slotsOf(store, slug))[0]?.['startsAt'];
+
+      const withoutVenue = await book(store, startsAt);
+      expect(withoutVenue.status).toBe(422);
+      expect(JSON.stringify(withoutVenue.body)).toContain('venue');
+
+      const created = await book(store, startsAt, key(), { venue });
+      expect(created.status).toBe(201);
+      const booking = Object(created.body['booking']);
+      expect(booking['status']).toBe('pending_confirmation');
+      expect(booking['venue']).toMatchObject({ address: venue.address, city: 'Medellín' });
+
+      const id = String(booking['id']);
+      const panel = await h.api(store.tenant, 'owner', 'GET', `/bookings/${id}`);
+      expect(panel.body['venue']).toMatchObject({ city: 'Medellín', reference: 'Torre 2' });
+      const confirmed = await h.api(store.tenant, 'owner', 'PUT', `/bookings/${id}/status`, { status: 'confirmed' });
+      expect(confirmed.body['status']).toBe('confirmed');
+
+      await h.api(store.tenant, 'owner', 'PUT', '/bookings/settings', await settingsBody(store, { waitlistEnabled: true }));
+      const full = await h.shop(store, 'POST', `/services/${slug}/waitlist`, { startsAt, participants: 1, customer: customer(), acceptedPrivacy: true }, key(), ip());
+      expect(full.status).toBe(422);
+    });
+
+    it('cambiar el horario del negocio no afecta a un evento con horario propio', async () => {
+      const { store, slug } = await newAgenda(eventBody());
+      expect((await book(store, (await slotsOf(store, slug))[0]?.['startsAt'], key(), { venue })).status).toBe(201);
+      const closedWeek = [1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ weekday, intervals: [] }));
+      const response = await h.api(store.tenant, 'owner', 'PUT', '/bookings/settings', await settingsBody(store, { weeklyHours: closedWeek }));
+      expect(response.status).toBe(200);
+    });
+
+    it('rechaza repetir un evento y un horario propio mal formado', async () => {
+      const { store } = await newAgenda(eventBody());
+      const recurrence = await h.api(store.tenant, 'owner', 'PUT', `/bookings/services/${store.productId}`, eventBody({ allowsRecurrence: true }));
+      expect(recurrence.status).toBe(422);
+      const overlapping = night.map((day) => ({ ...day, intervals: [{ start: '19:00', end: '22:00' }, { start: '21:00', end: '23:00' }] }));
+      const bad = await h.api(store.tenant, 'owner', 'PUT', `/bookings/services/${store.productId}`, eventBody({ ownHours: overlapping }));
+      expect(bad.status).toBe(422);
+    });
+
+    it('una cita sigue sin pedir lugar y su vista lo trae vacío', async () => {
+      const { store, slug } = await newAgenda();
+      const created = await book(store, (await slotsOf(store, slug))[0]?.['startsAt']);
+      expect(created.status).toBe(201);
+      expect(Object(created.body['booking'])['venue']).toBeNull();
+    });
+  });
+
   it('otro negocio no ve ni cambia las reservas', async () => {
     const { store, slug } = await newAgenda();
     const created = await book(store, (await slotsOf(store, slug))[0]?.['startsAt']);

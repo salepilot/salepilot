@@ -97,8 +97,10 @@ export const fitsSchedule = (
 };
 
 export const computeSlots = (agenda: Agenda, range: { from: string; to: string }, query: SlotQuery, now: number): Slot[] => {
-  const { settings, service, productId, holds } = agenda;
+  const { service, productId, holds } = agenda;
   if (!service.isEnabled) return [];
+  // Un servicio con horario propio (un show nocturno) no usa el semanal del negocio; los cierres del negocio siguen valiendo.
+  const settings: Agenda['settings'] = service.ownHours ? { ...agenda.settings, weeklyHours: service.ownHours } : agenda.settings;
   const durationMs = service.durationMinutes * MINUTE_MS;
   const bufferMs = service.bufferMinutes * MINUTE_MS;
   // El panel puede saltarse la antelación mínima, pero nunca ofrecer una hora que ya pasó.

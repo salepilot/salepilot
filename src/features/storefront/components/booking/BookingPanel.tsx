@@ -17,6 +17,9 @@ import {
   BOOKING_FORM_DEFAULTS,
   BOOKING_NOTES_MAX,
   BOOKING_OCCURRENCES,
+  VENUE_ADDRESS,
+  VENUE_CITY,
+  VENUE_REFERENCE_MAX,
   createBookingFormSchema,
   normalizePhone,
   type BookingFormValues,
@@ -61,7 +64,8 @@ export const BookingPanel: React.FC<BookingPanelProps> = ({ productId, productSl
   const [notice, setNotice] = useState<string | null>(null);
   const [idempotencyKey, setIdempotencyKey] = useState<string>(() => uuidv4());
 
-  const schema = useMemo(() => createBookingFormSchema(t), [t]);
+  const isEvent = info.kind === 'event';
+  const schema = useMemo(() => createBookingFormSchema(t, { requiresVenue: isEvent }), [t, isEvent]);
   const form = useForm<BookingFormValues>({ resolver: zodResolver(schema), defaultValues: BOOKING_FORM_DEFAULTS });
   const repeat = useWatch({ control: form.control, name: 'repeat' });
   const occurrences = useWatch({ control: form.control, name: 'occurrences' });
@@ -144,6 +148,9 @@ export const BookingPanel: React.FC<BookingPanelProps> = ({ productId, productSl
           recurrence: values.repeat === 'none' ? null : { frequency: values.repeat, occurrences: values.occurrences },
           customer,
           notes: values.notes === '' ? null : values.notes,
+          ...(isEvent
+            ? { venue: { address: values.venueAddress, city: values.venueCity, reference: values.venueReference === '' ? null : values.venueReference } }
+            : {}),
           acceptedPrivacy: true,
           ...(conversationId ? { conversationId } : {}),
         },
@@ -170,7 +177,9 @@ export const BookingPanel: React.FC<BookingPanelProps> = ({ productId, productSl
   ];
   const submitLabel = isWaitlist
     ? t('storefront.booking.joinWaitlist')
-    : info.paymentMode === 'online'
+    : isEvent
+      ? t('storefront.booking.submitEvent')
+      : info.paymentMode === 'online'
       ? t('storefront.booking.submitOnline')
       : info.paymentMode === 'deposit'
         ? t('storefront.booking.submitDeposit')
@@ -181,7 +190,7 @@ export const BookingPanel: React.FC<BookingPanelProps> = ({ productId, productSl
       <section aria-labelledby="booking-panel-title" className="space-y-5">
       <div className="space-y-1">
         <h2 id="booking-panel-title" className="text-lg font-bold text-[var(--color-text)]">
-          {t('storefront.booking.panelTitle')}
+          {t(isEvent ? 'storefront.booking.panelTitleEvent' : 'storefront.booking.panelTitle')}
         </h2>
         <p className="text-sm text-[var(--color-text-muted)]">{t('storefront.booking.duration', { minutes: info.durationMinutes })}</p>
       </div>
@@ -257,6 +266,19 @@ export const BookingPanel: React.FC<BookingPanelProps> = ({ productId, productSl
           <FormField label={t('storefront.booking.email')} error={errors.email?.message}>
             <Input type="email" autoComplete="email" {...form.register('email')} />
           </FormField>
+          {isEvent && !isWaitlist && (
+            <>
+              <FormField label={t('storefront.booking.venueAddress')} error={errors.venueAddress?.message} required>
+                <Input autoComplete="street-address" maxLength={VENUE_ADDRESS.max} {...form.register('venueAddress')} />
+              </FormField>
+              <FormField label={t('storefront.booking.venueCity')} error={errors.venueCity?.message} required>
+                <Input autoComplete="address-level2" maxLength={VENUE_CITY.max} {...form.register('venueCity')} />
+              </FormField>
+              <FormField label={t('storefront.booking.venueReference')} hint={t('storefront.booking.venueReferenceHint')}>
+                <Input maxLength={VENUE_REFERENCE_MAX} {...form.register('venueReference')} />
+              </FormField>
+            </>
+          )}
           {!isWaitlist && (
             <FormField label={t('storefront.booking.notes')}>
               <Textarea rows={2} maxLength={BOOKING_NOTES_MAX} {...form.register('notes')} />
@@ -306,6 +328,7 @@ export const BookingPanel: React.FC<BookingPanelProps> = ({ productId, productSl
               depositPercent={info.depositPercent}
             />
             {repeat !== 'none' && <p className="text-xs text-[var(--color-text-muted)]">{t('storefront.booking.totalPerOccurrence')}</p>}
+            {isEvent && <p className="text-xs text-[var(--color-text-muted)]">{t('storefront.booking.priceFrom')}</p>}
           </div>
         )}
 

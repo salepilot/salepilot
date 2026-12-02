@@ -67,6 +67,7 @@ export const toStoreBooking = (state: BookingState, record: BookingRecord, now: 
     seriesIndex: record.seriesIndex,
     seriesTotal: record.seriesTotal,
     notes: record.notes,
+    venue: record.venue ?? null,
     createdAt: record.createdAt,
   };
 };

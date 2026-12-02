@@ -137,6 +137,14 @@ export const BookingDetail: React.FC = () => {
               <Row label={t('bookingsDetail.people')}>{booking.participants}</Row>
               {booking.professionalName && <Row label={t('bookingsDetail.professional')}>{booking.professionalName}</Row>}
               {booking.rescheduleCount > 0 && <Row label={t('bookingsDetail.reschedules')}>{booking.rescheduleCount}</Row>}
+              {booking.venue && (
+                <div className="sm:col-span-2">
+                  <Row label={t('bookingsDetail.venue')}>
+                    {booking.venue.address}, {booking.venue.city}
+                    {booking.venue.reference ? ` · ${booking.venue.reference}` : ''}
+                  </Row>
+                </div>
+              )}
               {booking.notes && (
                 <div className="sm:col-span-2">
                   <Row label={t('bookingsDetail.notes')}>{booking.notes}</Row>

@@ -42,4 +42,11 @@ export const recurrenceSchema = z.object({
 
 export const isoInstant = z.string().refine((value) => !Number.isNaN(Date.parse(value)), 'Fecha y hora inválidas');
 export const notesSchema = z.string().trim().max(300).nullable().optional();
+
+/** Lugar de un evento (mismos límites que el contrato). */
+export const venueSchema = z
+  .object({ address: z.string().trim().min(5).max(200), city: z.string().trim().min(2).max(80), reference: z.string().trim().max(120).nullable().optional() })
+  .strict()
+  .nullable()
+  .optional();
 export const calendarDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);

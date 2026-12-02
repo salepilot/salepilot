@@ -260,6 +260,12 @@ export const BookingPage: React.FC = () => {
               <MoneyText amount={booking.balanceCop} mode="exact" size="md" />
             </DetailRow>
           )}
+          {booking.venue && (
+            <DetailRow label={t('storefront.bookingPage.venue')}>
+              {booking.venue.address}, {booking.venue.city}
+              {booking.venue.reference ? ` · ${booking.venue.reference}` : ''}
+            </DetailRow>
+          )}
           {booking.notes && <DetailRow label={t('storefront.bookingPage.notes')}>{booking.notes}</DetailRow>}
           {booking.cancelDeadline && (
             <DetailRow label={t('storefront.bookingPage.cancelUntil')}>

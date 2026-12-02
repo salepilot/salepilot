@@ -97,7 +97,8 @@ export const computeSlots = (state: BookingState, query: SlotQuery, now: number)
     const dayStart = dateKeyStart(key);
     if (dayStart >= horizonEnd || dayStart + DAY_MS <= todayStart || isClosed(settings.closures, key)) continue;
     const weekday = weekdayOfKey(key);
-    const business = intervalsOf(settings.weeklyHours, weekday);
+    // Un servicio con horario propio no usa el semanal del negocio; los cierres del negocio siguen valiendo.
+    const business = intervalsOf(config.ownHours ?? settings.weeklyHours, weekday);
     const resources: { id: string | null; intervals: Interval[] }[] = usesProfessionals
       ? professionals
           .filter((professional) => !isClosed(professional.closures, key))

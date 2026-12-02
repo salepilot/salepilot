@@ -11,7 +11,7 @@ import {
   refreshState,
   rescheduleRecord,
 } from './domain';
-import { apiError, calendarDate, customerSchema, guarded, isoInstant, notFoundError, notesSchema, parseBody, recurrenceSchema, validationError } from './http';
+import { apiError, calendarDate, customerSchema, guarded, isoInstant, notFoundError, notesSchema, parseBody, recurrenceSchema, validationError, venueSchema } from './http';
 import { toPanelBooking, toPanelWaitlist } from './records';
 import { sellsServicesOf } from './state';
 import type { BookableServiceConfig, BookingRecord, BookingState, BookingStatus } from './state';
@@ -70,7 +70,11 @@ const serviceSchema = z
     depositPercent: z.number().int().min(10).max(90).nullable(),
     professionalIds: z.array(z.string()).max(50),
     allowsRecurrence: z.boolean(),
+    kind: z.enum(['appointment', 'event']).optional(),
+    ownHours: weekly.nullable().optional(),
   })
+  .refine((value) => value.kind !== 'event' || !value.allowsRecurrence, { path: ['allowsRecurrence'], message: 'Un evento no se repite' })
+  .refine((value) => !value.ownHours || withoutOverlaps(value.ownHours), { path: ['ownHours'], message: 'Los intervalos de un día se solapan' })
   .refine((value) => value.maxParticipantsPerBooking <= value.capacityPerSlot, { path: ['maxParticipantsPerBooking'], message: 'No puede superar el cupo' })
   .refine((value) => (value.paymentMode === 'deposit') === (value.depositPercent !== null), { path: ['depositPercent'], message: 'El depósito aplica solo con pago por depósito' });
 
@@ -116,6 +120,8 @@ const serviceView = (productId: string, config: BookableServiceConfig | undefine
     depositPercent: null,
     professionalIds: [],
     allowsRecurrence: false,
+    kind: 'appointment',
+    ownHours: null,
     updatedAt: product.updatedAt,
   };
   return { ...base, productId: product.id, productName: product.name, productSlug: product.slug, priceCop: product.priceCop };
@@ -332,6 +338,7 @@ export const panelBookingHandlers = [
         contactId: z.string().nullable().optional(),
         customer: customerSchema.nullable().optional(),
         notes: notesSchema,
+        venue: venueSchema,
       }),
     );
     if ('response' in body) return body.response;
@@ -355,6 +362,7 @@ export const panelBookingHandlers = [
           professionalId: data.professionalId ?? null,
           contactId,
           notes: data.notes ?? null,
+          venue: data.venue ?? null,
           conversationId: null,
           source: 'panel',
           recurrence: data.recurrence ?? null,

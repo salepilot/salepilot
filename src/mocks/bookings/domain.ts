@@ -212,6 +212,7 @@ export interface CreateParams {
   professionalId: string | null;
   contactId: string;
   notes: string | null;
+  venue?: Schemas['BookingVenue'] | null | undefined;
   conversationId: string | null;
   source: BookingSource;
   recurrence: { frequency: 'weekly' | 'biweekly'; occurrences: number } | null;
@@ -241,6 +242,8 @@ export const createBookings = (state: BookingState, params: CreateParams, now: n
   }
   const contact = db.contacts.find((candidate) => candidate.id === params.contactId);
   if (!contact) throw new BookingError(404, 'not_found', 'Contacto no encontrado.');
+  const isEvent = config.kind === 'event';
+  if (isEvent && !params.venue) throw new BookingError(422, 'validation_error', 'Escribe dónde se hace el evento (dirección y ciudad).', { fields: ['venue'] });
 
   const { recurrence } = params;
   if (recurrence) {
@@ -301,7 +304,7 @@ export const createBookings = (state: BookingState, params: CreateParams, now: n
     const status: BookingStatus =
       isPaidOnline && !params.fromPanel
         ? 'pending_payment'
-        : state.settings.confirmationMode === 'manual' && params.source !== 'panel'
+        : (isEvent || state.settings.confirmationMode === 'manual') && params.source !== 'panel'
           ? 'pending_confirmation'
           : 'confirmed';
     return {
@@ -319,6 +322,7 @@ export const createBookings = (state: BookingState, params: CreateParams, now: n
       contactName: contact.fullName,
       contactPhone: contact.phone,
       notes: params.notes,
+      venue: isEvent && params.venue ? { address: params.venue.address, city: params.venue.city, reference: params.venue.reference ?? null } : null,
       source: params.source,
       conversationId: params.conversationId,
       seriesId,
@@ -407,7 +411,7 @@ export const joinWaitlist = (
   const product = db.products.find((candidate) => candidate.id === params.productId && candidate.status === 'active');
   const config = state.services[params.productId];
   if (!product || !config?.isEnabled || !sellsServicesOf(state)) throw new BookingError(422, 'service_not_bookable', 'Este servicio no se puede reservar.');
-  if (!state.settings.waitlistEnabled) throw new BookingError(422, 'waitlist_disabled', 'La lista de espera no está activa.');
+  if (!state.settings.waitlistEnabled || config.kind === 'event') throw new BookingError(422, 'waitlist_disabled', 'La lista de espera no está activa.');
   if (params.participants < 1 || params.participants > config.maxParticipantsPerBooking) {
     throw new BookingError(422, 'validation_error', 'La cantidad de personas no es válida para este servicio.', { fields: ['participants'] });
   }

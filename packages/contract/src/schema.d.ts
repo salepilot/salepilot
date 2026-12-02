@@ -6226,6 +6226,28 @@ export interface components {
             timezone: "America/Bogota";
             closures: components["schemas"]["BookingClosure"][];
         };
+        /**
+         * @description `appointment` (cita): se atiende en el negocio y la confirmación sigue la regla de la agenda.
+         *     `event` (por ejemplo un show de hora loca): se hace en el lugar de la persona (`venue` obligatorio), el precio del
+         *     catálogo es un valor «desde» y toda reserva de la tienda nace `pending_confirmation`: el negocio la acepta o la rechaza.
+         *     Un evento no admite repetición ni lista de espera.
+         * @default appointment
+         * @example event
+         * @enum {string}
+         */
+        BookableServiceKind: "appointment" | "event";
+        /** @description Lugar de un evento. */
+        BookingVenue: {
+            /** @example Calle 10 */
+            address: string;
+            /** @example Medellín */
+            city: string;
+            /**
+             * @description Indicación para llegar (torre, apartamento, portería).
+             * @example Torre 2, apartamento 501
+             */
+            reference?: string | null;
+        };
         BookableServiceUpdate: {
             /** @example true */
             isEnabled: boolean;
@@ -6259,6 +6281,9 @@ export interface components {
              * @example false
              */
             allowsRecurrence: boolean;
+            kind?: components["schemas"]["BookableServiceKind"];
+            /** @description Horario semanal propio del servicio (un evento nocturno, por ejemplo). `null` o ausente = el horario del negocio. Los cierres del negocio siguen valiendo y los intervalos de un día no pueden solaparse. */
+            ownHours?: components["schemas"]["BookingDayHours"][] | null;
         };
         BookableService: components["schemas"]["BookableServiceUpdate"] & {
             /** @example prd_301 */
@@ -6309,6 +6334,8 @@ export interface components {
             contactPhone: string;
             /** @description Nota de la persona al reservar. */
             notes: string | null;
+            /** @description Lugar del evento; `null` en una cita. */
+            venue?: components["schemas"]["BookingVenue"] | null;
             /**
              * @description `store` (botón Reservar), `assistant` (nació en una conversación, con acción explícita de la persona) o `panel`.
              * @example store
@@ -6405,6 +6432,8 @@ export interface components {
             contactId?: string | null;
             customer?: components["schemas"]["BookingCustomer"] | null;
             notes?: string | null;
+            /** @description Dónde se hace el evento. Obligatorio (422 en `venue`) si el servicio es de tipo `event`; para una cita se ignora. */
+            venue?: components["schemas"]["BookingVenue"] | null;
         };
         BookingCustomer: {
             /** @example María Paula Torres */
@@ -6469,6 +6498,7 @@ export interface components {
         };
         /** @description Reglas de reserva de un servicio que la ficha muestra antes de elegir horario. Solo viene si el servicio tiene la reserva activa. */
         StoreBookingInfo: {
+            kind?: components["schemas"]["BookableServiceKind"];
             /** @example 45 */
             durationMinutes: number;
             /** @example 1 */
@@ -6511,6 +6541,8 @@ export interface components {
             recurrence?: components["schemas"]["BookingRecurrence"] | null;
             customer: components["schemas"]["BookingCustomer"];
             notes?: string | null;
+            /** @description Dónde se hace el evento. Obligatorio (422 en `venue`) si el servicio es de tipo `event`; para una cita se ignora. */
+            venue?: components["schemas"]["BookingVenue"] | null;
             /**
              * @description Debe ser `true`: la persona acepta la política de tratamiento de datos antes de reservar.
              * @constant
@@ -6594,6 +6626,8 @@ export interface components {
              */
             cancelDeadline: string | null;
             notes: string | null;
+            /** @description Lugar del evento; `null` en una cita. */
+            venue?: components["schemas"]["BookingVenue"] | null;
             /**
              * Format: date-time
              * @example 2026-10-30T15:00:00Z

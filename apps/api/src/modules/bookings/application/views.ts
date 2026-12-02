@@ -21,6 +21,7 @@ export const toPanelBooking = (record: BookingRecord): Schemas['Booking'] => ({
   contactName: record.contactName,
   contactPhone: record.contactPhone,
   notes: record.notes,
+  venue: record.venue ?? null,
   source: record.source,
   conversationId: record.conversationId,
   totalCop: record.totalCop,
@@ -67,6 +68,7 @@ export const toStoreBooking = (settings: AgendaSettings, record: BookingRecord, 
     seriesIndex: record.seriesIndex,
     seriesTotal: record.seriesTotal,
     notes: record.notes,
+    venue: record.venue ?? null,
     createdAt: record.createdAt.toISOString(),
   };
 };

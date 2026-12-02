@@ -8,7 +8,7 @@ import { ApiError } from '@/shared/api';
 import { AlertBanner, Button, DetailHeader, Card, EmptyState, ErrorState, FormField, Icon, Input, MoneyText, SegmentedControl, Select, Skeleton, Textarea, type SegmentedOption } from '@/shared/ui';
 import { useTranslation, translateKey } from '@/shared/i18n';
 import { addDaysToKey, formatWhen, todayKey } from '@/shared/commerce/bookingTime';
-import { BOOKING_EMAIL, BOOKING_NOTES_MAX, isValidBookingPhone, normalizePhone } from '@/shared/commerce/bookingCustomer';
+import { BOOKING_EMAIL, BOOKING_NOTES_MAX, VENUE_FIELDS, isValidBookingPhone, normalizePhone } from '@/shared/commerce/bookingCustomer';
 import { BOOKING_PAYMENT_MODE_LABEL } from '@/shared/commerce/bookingLabels';
 import { panelPath } from '@/shared/navigation';
 import { QuantityStepper } from '@/shared/ui/commerce/molecules/QuantityStepper';
@@ -22,16 +22,28 @@ const OCCURRENCES = { min: 2, max: 12 } as const;
 
 type Repeat = 'none' | 'weekly' | 'biweekly';
 
-const createSchema = (t: ReturnType<typeof useTranslation>['t']) =>
-  z.object({
+const VENUE_ADDRESS_MIN = 5;
+const VENUE_CITY_MIN = 2;
+
+const createSchema = (t: ReturnType<typeof useTranslation>['t'], requiresVenue: boolean) =>
+  z
+    .object({
     fullName: z.string().trim().min(2, t('bookingsNew.errName')),
     phone: z.string().refine(isValidBookingPhone, t('bookingsNew.errPhone')),
     email: z.string().trim().refine((value) => value === '' || BOOKING_EMAIL.test(value), t('bookingsNew.errEmail')),
     notes: z.string().trim().max(BOOKING_NOTES_MAX),
+    venueAddress: z.string().trim().max(200),
+    venueCity: z.string().trim().max(80),
+    venueReference: z.string().trim().max(120),
+  })
+  .superRefine((value, context) => {
+    if (!requiresVenue) return;
+    if (value.venueAddress.length < VENUE_ADDRESS_MIN) context.addIssue({ code: 'custom', path: [VENUE_FIELDS.address], message: t('bookingsNew.errVenueAddress') });
+    if (value.venueCity.length < VENUE_CITY_MIN) context.addIssue({ code: 'custom', path: [VENUE_FIELDS.city], message: t('bookingsNew.errVenueCity') });
   });
 
 type FormValues = z.infer<ReturnType<typeof createSchema>>;
-const DEFAULTS: FormValues = { fullName: '', phone: '', email: '', notes: '' };
+const DEFAULTS: FormValues = { fullName: '', phone: '', email: '', notes: '', venueAddress: '', venueCity: '', venueReference: '' };
 
 const unavailableDates = (error: ApiError): string => {
   const raw = error.details?.['unavailable'];
@@ -61,12 +73,13 @@ export const BookingNew: React.FC = () => {
   const [idempotencyKey, setIdempotencyKey] = useState<string>(() => uuidv4());
   const [heading, setHeading] = useState<HTMLHeadingElement | null>(null);
 
-  const schema = useMemo(() => createSchema(t), [t]);
+  const service = services.data?.find((candidate) => candidate.productId === productId);
+  const isEvent = service?.kind === 'event';
+  const schema = useMemo(() => createSchema(t, isEvent), [t, isEvent]);
   const form = useForm<FormValues>({ resolver: zodResolver(schema), defaultValues: DEFAULTS });
   const { errors } = form.formState;
   useWatch({ control: form.control });
 
-  const service = services.data?.find((candidate) => candidate.productId === productId);
   const servicePros = (professionals.data ?? []).filter((professional) => professional.isActive && (service?.professionalIds ?? []).includes(professional.id));
 
   const availability = usePanelAvailability({
@@ -107,6 +120,9 @@ export const BookingNew: React.FC = () => {
           recurrence: repeat === 'none' ? null : { frequency: repeat, occurrences },
           customer: { fullName: values.fullName, phone: normalizePhone(values.phone.trim()), email: values.email === '' ? null : values.email },
           notes: values.notes === '' ? null : values.notes,
+          ...(isEvent
+            ? { venue: { address: values.venueAddress, city: values.venueCity, reference: values.venueReference === '' ? null : values.venueReference } }
+            : {}),
         },
       });
       navigate(panelPath.booking(created.id));
@@ -316,6 +332,19 @@ export const BookingNew: React.FC = () => {
         <FormField label={t('bookingsNew.email')} error={errors.email?.message}>
           <Input type="email" autoComplete="off" {...form.register('email')} />
         </FormField>
+        {isEvent && (
+          <>
+            <FormField label={t('bookingsNew.venueAddress')} error={errors.venueAddress?.message} required>
+              <Input autoComplete="off" maxLength={200} {...form.register('venueAddress')} />
+            </FormField>
+            <FormField label={t('bookingsNew.venueCity')} error={errors.venueCity?.message} required>
+              <Input autoComplete="off" maxLength={80} {...form.register('venueCity')} />
+            </FormField>
+            <FormField label={t('bookingsNew.venueReference')}>
+              <Input autoComplete="off" maxLength={120} {...form.register('venueReference')} />
+            </FormField>
+          </>
+        )}
         <FormField label={t('bookingsNew.notes')}>
           <Textarea rows={2} maxLength={BOOKING_NOTES_MAX} {...form.register('notes')} />
         </FormField>
