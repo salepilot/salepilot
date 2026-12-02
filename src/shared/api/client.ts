@@ -195,6 +195,8 @@ const requestRefresh = async (): Promise<string | null> => {
         'Content-Type': 'application/json',
         [CSRF_HEADER_NAME]: CSRF_HEADER_VALUE,
       },
+      // Con `Content-Type: application/json` el API (Fastify) rechaza un cuerpo vacío con 400 (`bad_request`).
+      body: '{}',
       credentials: 'include',
     });
     // La sesión se cerró mientras se esperaba: la respuesta ya no se adopta.
