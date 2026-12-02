@@ -29,7 +29,7 @@ const list = () => {
   out('Un servicio de cron de Railway por trabajo (imagen curlimages/curl, variables JOBS_SECRET y API_PUBLIC_URL por referencia al servicio api):');
   for (const job of JOBS) {
     out(`\n# ${job.name}: ${job.what}\nCron Schedule: ${job.cron}  (UTC)`);
-    out(`Start Command: curl -fsS -X POST -H "Authorization: Bearer $JOBS_SECRET" "$API_PUBLIC_URL/internal/jobs/${job.name}"`);
+    out(`Start Command: sh -c 'curl -fsS -X POST -H "Authorization: Bearer $JOBS_SECRET" "$API_PUBLIC_URL/internal/jobs/${job.name}"'`);
   }
 };
 

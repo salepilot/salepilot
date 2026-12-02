@@ -49,12 +49,26 @@ curl -fsS -X POST -H "Authorization: Bearer $JOBS_SECRET" "$API_PUBLIC_URL/inter
 
 Cada llamada responde `{ name, status, result }`; un 401 es el secreto equivocado y un 404 un nombre que no existe. Los trabajos son idempotentes: repetir uno no duplica nada.
 
-**Cómo se programan en Railway (un servicio de cron por trabajo).** El CLI no crea la programación; se hace una vez en el panel de Railway, por trabajo:
+**Cómo se programan en Railway (IaC, recomendado).** Los 7 servicios de cron están declarados en `.railway/railway.ts` (imagen `curlimages/curl`, comando, programación UTC y `restartPolicyType: NEVER`). Las variables no se gestionan desde código (`managed: false`): cada servicio lleva `JOBS_SECRET=${{api.JOBS_SECRET}}` y `API_PUBLIC_URL=${{api.API_PUBLIC_URL}}`, referencias al servicio `api`.
+
+```
+npm install --no-save railway        # SDK oficial; no entra al package.json
+railway config plan                  # debe listar solo servicios cron-*; nunca `api`
+railway config apply --yes
+railway variables --service cron-<trabajo> --environment staging --set 'JOBS_SECRET=${{api.JOBS_SECRET}}' --set 'API_PUBLIC_URL=${{api.API_PUBLIC_URL}}'   # solo en servicios nuevos
+railway cron run --service cron-queue --yes && railway cron list --service cron-queue
+```
+
+En Windows, el SDK llama a `railway --version` con el ejecutable de `$_`/PATH y falla con el shim `railway.cmd` (Git Bash pisa `$_`). Desde PowerShell: `$env:_ = "$env:APPDATA
+pm
+ode_modules@railwaycliinailway.exe"` antes de `railway config plan|apply`.
+
+**Alternativa manual (panel de Railway, un servicio por trabajo):**
 
 1. En el proyecto `salepilot_api`, entorno **staging**: *New → Empty Service*, nombre `cron-<trabajo>` (por ejemplo `cron-queue`).
 2. *Settings → Source → Docker Image*: `curlimages/curl:8.10.1`.
 3. *Variables*: `JOBS_SECRET=${{api.JOBS_SECRET}}` y `API_PUBLIC_URL=${{api.API_PUBLIC_URL}}` (referencias al servicio `api`: el secreto no se copia ni se pega).
-4. *Settings → Deploy → Custom Start Command*: `curl -fsS -X POST -H "Authorization: Bearer $JOBS_SECRET" "$API_PUBLIC_URL/internal/jobs/<trabajo>"`.
+4. *Settings → Deploy → Custom Start Command*: `sh -c 'curl -fsS -X POST -H "Authorization: Bearer $JOBS_SECRET" "$API_PUBLIC_URL/internal/jobs/<trabajo>"'` (con `sh -c`: Railway no usa shell y sin él las variables no se expanden).
 5. *Settings → Cron Schedule* (UTC) con la frecuencia de la tabla. Un cron de Railway debe terminar solo: `curl -f` falla con código distinto de 0 si el API responde 4xx/5xx y la ejecución queda marcada como fallida.
 
 `node scripts/jobs.mjs list` imprime los siete bloques (programación y comando) listos para copiar. Para probar un trabajo sin esperar al cron, sin imprimir el secreto:
