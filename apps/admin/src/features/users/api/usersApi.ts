@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { ApiError, cpClient } from '@/shared/api';
 import { INVALID_RESPONSE, PAGE_SIZE } from '@/shared/lib';
 import type { UsersParams } from '../lib/usersParams';
@@ -100,6 +101,16 @@ export const fetchCurrentImpersonation = async (signal: AbortSignal): Promise<Im
     if (error instanceof ApiError && error.status === 404) return null;
     throw error;
   }
+};
+
+const handoffSchema = z.object({ code: z.string().min(16), expiresIn: z.number().int().positive() });
+
+/** Código de un solo uso (60 s) para abrir el panel suplantado. Se usa de inmediato y no se guarda. */
+export const requestHandoffCode = async (): Promise<string> => {
+  const { data, response } = await cpClient.POST('/cp/impersonation/handoff');
+  const parsed = handoffSchema.safeParse(data);
+  if (!parsed.success) throw invalid(response);
+  return parsed.data.code;
 };
 
 export const endImpersonation = async (): Promise<void> => {

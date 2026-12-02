@@ -259,6 +259,15 @@ export const adminHandlers = [
     return current ? HttpResponse.json(current) : notFoundFail();
   }),
 
+  http.post(`${BASE}/impersonation/handoff`, async ({ request }) => {
+    const guarded = await guard(request, 'session');
+    if (!isGuarded(guarded)) return guarded;
+    const current = impersonationOf(guarded.account.id);
+    if (!current) return notFoundFail();
+    pushAudit({ actor: current.actor, action: 'impersonation.handoff', summary: 'Código de un solo uso emitido para abrir el panel suplantado.', resource: { type: 'user', id: current.userId, tenantId: current.tenantId }, reason: null, impersonationId: current.id });
+    return HttpResponse.json({ code: `mock-handoff-${Math.random().toString(36).slice(2, 12)}`, expiresIn: 60 }, { status: 201 });
+  }),
+
   http.post(`${BASE}/impersonation/end`, async ({ request }) => {
     const guarded = await guard(request, 'session');
     if (!isGuarded(guarded)) return guarded;

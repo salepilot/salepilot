@@ -23,4 +23,7 @@ export const COUNTDOWN_ANNOUNCE_STEP_S = 30;
 export const MISSING_AUTH_PROVIDER = 'useAuth requiere AuthProvider';
 export const UNKNOWN_MEMBERSHIP = 'La persona no pertenece al negocio solicitado';
 export const EMPTY_SWITCH_RESPONSE = 'Respuesta vacía del servidor (cambio de negocio)';
+export const HANDOFF_CODE_PARAM = 'code';
+export const EMPTY_HANDOFF_RESPONSE = 'Respuesta vacía del servidor (traspaso de suplantación)';
+export const EMPTY_HANDOFF_PROFILE = 'Sin perfil de la persona suplantada';
 export const INVALID_PROVIDER_URL = 'La URL del proveedor no es https';

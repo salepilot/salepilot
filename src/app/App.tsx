@@ -75,6 +75,7 @@ export const RegisterRoute = lazy(() => import('@/features/auth').then((m) => ({
 const Welcome = lazy(() => import('@/features/onboarding').then((m) => ({ default: m.WelcomePage })));
 const AccessMethods = lazy(() => import('@/features/auth').then((m) => ({ default: m.AccessMethods })));
 const AccessReturn = lazy(() => import('@/features/auth').then((m) => ({ default: m.AccessReturn })));
+const ImpersonationHandoff = lazy(() => import('@/features/auth').then((m) => ({ default: m.ImpersonationHandoff })));
 const ForgotPassword = lazy(() => import('@/features/auth').then((m) => ({ default: m.ForgotPassword })));
 const ResetPassword = lazy(() => import('@/features/auth').then((m) => ({ default: m.ResetPassword })));
 const AcceptInvitation = lazy(() => import('@/features/auth').then((m) => ({ default: m.AcceptInvitation })));
@@ -179,6 +180,7 @@ export const panelRoutes = createRoutesFromElements(
       <Route path={AUTH_PATHS.signup} element={<Suspense fallback={<AuthPageSkeleton />}><GuestOnly><RegisterRoute /></GuestOnly></Suspense>} />
       <Route path={AUTH_PATHS.forgotPassword} element={<Suspense fallback={<AuthPageSkeleton />}><GuestOnly><ForgotPassword /></GuestOnly></Suspense>} />
       <Route path={AUTH_PATHS.accessReturn} element={<Suspense fallback={<AuthPageSkeleton />}><AccessReturn /></Suspense>} />
+      <Route path={AUTH_PATHS.impersonation} element={<Suspense fallback={<AuthPageSkeleton />}><ImpersonationHandoff /></Suspense>} />
       <Route path={AUTH_PATHS.register} element={<GuestOnly><Navigate to={AUTH_PATHS.signup} replace /></GuestOnly>} />
       <Route path={AUTH_PATHS.resetPassword} element={<Suspense fallback={<AuthPageSkeleton />}><ResetPassword /></Suspense>} />
       <Route path={AUTH_PATHS.acceptInvitation} element={<Suspense fallback={<AuthPageSkeleton />}><AcceptInvitation /></Suspense>} />

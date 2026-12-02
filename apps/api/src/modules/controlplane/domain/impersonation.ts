@@ -14,6 +14,13 @@ export interface ImpersonationRecord {
   endedAt: Date | null;
 }
 
+/** PROPUESTA (ajustable): el código de traspaso vive 60 s, es de un solo uso y se pide a lo sumo 10 veces por minuto por cuenta. */
+export const HANDOFF_POLICY = {
+  codeTtlSeconds: 60,
+  byAccount: { scope: 'cp-handoff-account', limit: 10, windowSeconds: 60 },
+  exchangeByIp: { scope: 'imp-exchange-ip', limit: 20, windowSeconds: 900 },
+} as const;
+
 /** Una suplantación está vigente si no terminó y no venció. El reloj es el del servidor. */
 export const isImpersonationLive = (record: ImpersonationRecord, now: Date): boolean =>
   record.endedAt === null && record.expiresAt.getTime() > now.getTime();

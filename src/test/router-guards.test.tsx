@@ -50,6 +50,8 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
       can: () => false,
       dismissInactivityWarning: vi.fn(),
       startSession: vi.fn(),
+
+      startImpersonatedSession: vi.fn(),
       postAuthPath: null,
       clearPostAuthPath: vi.fn(),
       memberships: [],
@@ -88,6 +90,8 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
       can: () => false,
       dismissInactivityWarning: vi.fn(),
       startSession: vi.fn(),
+
+      startImpersonatedSession: vi.fn(),
       postAuthPath: null,
       clearPostAuthPath: vi.fn(),
       memberships: [],
@@ -143,6 +147,8 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
       can: () => false,
       dismissInactivityWarning: vi.fn(),
       startSession: vi.fn(),
+
+      startImpersonatedSession: vi.fn(),
       postAuthPath: null,
       clearPostAuthPath: vi.fn(),
       memberships: [],
@@ -180,6 +186,8 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
       can: () => false,
       dismissInactivityWarning: vi.fn(),
       startSession: vi.fn(),
+
+      startImpersonatedSession: vi.fn(),
       postAuthPath: null,
       clearPostAuthPath: vi.fn(),
       memberships: [],
@@ -216,6 +224,8 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
       can: () => false,
       dismissInactivityWarning: vi.fn(),
       startSession: vi.fn(),
+
+      startImpersonatedSession: vi.fn(),
       postAuthPath: null,
       clearPostAuthPath: vi.fn(),
       memberships: [],
@@ -251,6 +261,8 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
       can: () => false,
       dismissInactivityWarning: vi.fn(),
       startSession: vi.fn(),
+
+      startImpersonatedSession: vi.fn(),
       postAuthPath: null,
       clearPostAuthPath: vi.fn(),
       memberships: [],
@@ -477,6 +489,8 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
       can: () => true,
       dismissInactivityWarning: vi.fn(),
       startSession: vi.fn(),
+
+      startImpersonatedSession: vi.fn(),
       postAuthPath: null,
       clearPostAuthPath: vi.fn(),
       memberships: [],
@@ -512,6 +526,8 @@ describe('Navigation Guards & ErrorBoundary Tests', () => {
       can: () => false,
       dismissInactivityWarning: vi.fn(),
       startSession: vi.fn(),
+
+      startImpersonatedSession: vi.fn(),
       postAuthPath: null,
       clearPostAuthPath: vi.fn(),
       memberships: [],

@@ -1,5 +1,6 @@
 import {
   Activity,
+  ExternalLink,
   Eye,
   History,
   Inbox,
@@ -69,6 +70,7 @@ import { registerIcons } from '../atoms/iconRegistry';
 /** Iconos de apps/admin. Un icono nuevo en el admin se añade aquí (la prueba `admin-icons` falla si falta). */
 registerIcons({
   Activity,
+  ExternalLink,
   Eye,
   History,
   Inbox,

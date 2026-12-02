@@ -9,8 +9,10 @@ import { requireCp } from '../application/guard.js';
 import { activeDesign, getDraft, listVersions, publishDraft, putDraft, rollbackDesign, type CpDesignDeps } from '../application/designUseCases.js';
 import { listFlags, setFlag, type CpFlagDeps } from '../application/flagUseCases.js';
 import {
+  createHandoff,
   currentImpersonation,
   endImpersonation,
+  exchangeHandoff,
   issueImpersonationToken,
   startImpersonation,
   type CpImpersonationDeps,
@@ -55,6 +57,7 @@ const impersonationBody = z.object({
   reason: z.string().max(1000),
   mode: impersonationModeSchema.default('read_only'),
 });
+const exchangeBody = z.object({ code: z.string().min(16).max(128) });
 const flagKeyParam = z.object({ key: z.string().regex(/^[a-z][a-z0-9_.-]{1,63}$/) });
 const overrideSchema = z.object({
   scope: z.object({ kind: z.enum(['tenant', 'segment']), id: z.string().min(1).max(64) }),
@@ -188,6 +191,20 @@ export const registerAdminRoutes = (
   kit.defineControl(app, 'cpImpersonationCurrent', guardFor, async (request, reply) => {
     noStore(reply);
     const body: JsonResponse<'cpImpersonationCurrent', 200> = await currentImpersonation(deps, requireCp(request));
+    return body;
+  });
+
+  kit.defineControl(app, 'cpImpersonationHandoff', guardFor, async (request, reply) => {
+    noStore(reply);
+    const body: JsonResponse<'cpImpersonationHandoff', 201> = await createHandoff(deps, requireCp(request), originOf(request));
+    return reply.code(201).send(body);
+  });
+
+  // Pública (sin sesión): el código de un solo uso es la credencial. Nunca se cachea ni se registra.
+  kit.define(app, 'impersonationExchange', async (request, reply) => {
+    const { code } = parse(exchangeBody, request.body);
+    noStore(reply);
+    const body: JsonResponse<'impersonationExchange', 200> = await exchangeHandoff(deps, code, originOf(request));
     return body;
   });
 

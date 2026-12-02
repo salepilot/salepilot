@@ -304,6 +304,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/impersonation/exchange": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Canjear el código de traspaso por la sesión suplantada del panel */
+        post: operations["impersonationExchange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/logout": {
         parameters: {
             query?: never;
@@ -3837,6 +3854,23 @@ export interface paths {
         put?: never;
         /** Control Plane, iniciar una suplantación */
         post: operations["cpImpersonationStart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cp/impersonation/handoff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Control Plane, pedir un código de un solo uso para abrir el panel suplantado */
+        post: operations["cpImpersonationHandoff"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8970,6 +9004,45 @@ export interface operations {
             };
             401: components["responses"]["401Error"];
             403: components["responses"]["AccountNotOperationalError"];
+        };
+    };
+    impersonationExchange: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    code: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Sesión suplantada. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        accessToken: string;
+                        expiresIn: number;
+                        impersonation: {
+                            id: string;
+                            /** @enum {string} */
+                            mode: "read_only" | "read_write";
+                            /** Format: date-time */
+                            expiresAt: string;
+                            actorRole: components["schemas"]["CpRole"];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["401Error"];
+            429: components["responses"]["429Error"];
         };
     };
     authLogout: {
@@ -15336,6 +15409,34 @@ export interface operations {
             403: components["responses"]["403Error"];
             404: components["responses"]["404Error"];
             422: components["responses"]["422Error"];
+        };
+    };
+    cpImpersonationHandoff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Código de traspaso. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Valor opaco de un solo uso. Nunca se registra ni se guarda en claro. */
+                        code: string;
+                        /** @description Segundos de vigencia (PROPUESTA ajustable 60). */
+                        expiresIn: number;
+                    };
+                };
+            };
+            401: components["responses"]["401Error"];
+            404: components["responses"]["404Error"];
+            429: components["responses"]["429Error"];
         };
     };
     cpImpersonationCurrent: {

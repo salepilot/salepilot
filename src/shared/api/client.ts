@@ -19,6 +19,16 @@ export const setAccessToken = (token: string | null): void => {
   accessTokenInMemory = token;
 };
 
+/**
+ * Sesión suplantada (traspaso del Control Plane): su token no tiene refresh y NUNCA se renueva con la cookie del navegador,
+ * que podría ser la sesión propia de la persona. Al vencer, la sesión termina.
+ */
+let impersonatedSession = false;
+export const setImpersonatedSession = (value: boolean): void => {
+  impersonatedSession = value;
+};
+export const isImpersonatedSession = (): boolean => impersonatedSession;
+
 export class ApiError extends Error {
   readonly code: string;
   readonly status: number;
@@ -165,6 +175,11 @@ const REFRESH_LOCK = 'salepilot.auth.refresh';
 const refreshResponseSchema = z.object({ accessToken: z.string().min(1) });
 
 const requestRefresh = async (): Promise<string | null> => {
+  if (impersonatedSession) {
+    setAccessToken(null);
+    apiEvents.emit('session_expired', {});
+    return null;
+  }
   const epoch = sessionEpoch;
   try {
     const response = await apiFetch(`${getBaseUrl()}/auth/refresh`, {

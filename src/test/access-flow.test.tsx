@@ -17,6 +17,8 @@ import { SignupEmailStep } from '@/features/auth/components/SignupEmailStep';
 
 const { startSession, login, googleEnabled, startGoogleAuth } = vi.hoisted(() => ({
   startSession: vi.fn(),
+
+  startImpersonatedSession: vi.fn(),
   login: vi.fn(),
   googleEnabled: { value: false },
   startGoogleAuth: vi.fn(),

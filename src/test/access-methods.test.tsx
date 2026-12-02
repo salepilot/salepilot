@@ -16,6 +16,8 @@ const { googleEnabled, redirectToProvider, startSession } = vi.hoisted(() => ({
   googleEnabled: { value: true },
   redirectToProvider: vi.fn(),
   startSession: vi.fn(),
+
+  startImpersonatedSession: vi.fn(),
 }));
 
 vi.mock('@/features/auth/model/AuthContext', () => ({

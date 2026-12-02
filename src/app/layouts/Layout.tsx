@@ -11,7 +11,7 @@ import type { TranslationKey } from '@/shared/i18n/types';
 import { useTheme, type ThemeMode } from '@/shared/theme';
 import { TrialManagerBanner, TrialStatus, Sheet, Avatar, Icon, NoticeBar, TextLink } from '@/shared/ui';
 import { useTrial } from '@/shared/entitlements';
-import { BusinessSwitcher, useAuth } from '@/features/auth';
+import { BusinessSwitcher, ImpersonationBanner, useAuth } from '@/features/auth';
 import { SetupGuideMenuLink } from '@/features/onboarding';
 import { useApp } from '@/app/providers/AppContext';
 import { useMaintenance } from '@/app/providers';
@@ -175,6 +175,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
       </a>
 
       {/* Account Status & Offline Banners: un solo mensaje, por prioridad. */}
+      <ImpersonationBanner />
       <div className="w-full shrink-0 z-30">
         {isOffline ? (
           <NoticeBar

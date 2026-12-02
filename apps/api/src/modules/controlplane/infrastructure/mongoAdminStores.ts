@@ -2,6 +2,7 @@ import { MongoServerError, type Db, type Document } from 'mongodb';
 import type {
   CpDesignStore,
   CpFlagStore,
+  CpHandoffStore,
   CpHealthChecks,
   CpImpersonationStore,
   CpSandboxStore,
@@ -31,6 +32,8 @@ export const ensureControlPlaneAdminIndexes = async (db: Db): Promise<void> => {
   // La suplantación es parte de la evidencia (el Audit Log la referencia por id): se conserva 400 días.
   await impersonations.createIndex({ startedAt: 1 }, { expireAfterSeconds: 400 * 86_400 });
   await db.collection('cp_design_versions').createIndex({ publishedAt: -1 });
+  // Los códigos de traspaso valen 60 s: Mongo los borra una hora después de vencer.
+  await db.collection('cp_impersonation_codes').createIndex({ expiresAt: 1 }, { expireAfterSeconds: 3600 });
 };
 
 /* ───────────────────────────── Usuarios ───────────────────────────── */
@@ -201,6 +204,19 @@ export const createMongoImpersonationStore = (db: Db): CpImpersonationStore => {
     end: async (id, now) => (await collection.updateOne({ _id: id, endedAt: null }, { $set: { endedAt: now } })).modifiedCount === 1,
     endAllForActor: async (accountId, now) =>
       (await collection.updateMany({ 'actor.accountId': accountId, endedAt: null }, { $set: { endedAt: now } })).modifiedCount,
+  };
+};
+
+export const createMongoHandoffStore = (db: Db): CpHandoffStore => {
+  const codes = db.collection<StringIdDoc>('cp_impersonation_codes');
+  return {
+    insert: async (entry) => {
+      await codes.insertOne({ _id: entry.codeHash, impersonationId: entry.impersonationId, expiresAt: entry.expiresAt, usedAt: null });
+    },
+    consume: async (codeHash, now) => {
+      const doc = await codes.findOneAndUpdate({ _id: codeHash, usedAt: null, expiresAt: { $gt: now } }, { $set: { usedAt: now } });
+      return doc ? { impersonationId: String(doc['impersonationId']) } : null;
+    },
   };
 };
 

@@ -11,6 +11,8 @@ export const AUTH_ROUTE = {
   login: '/login',
   signup: '/signup',
   accessReturn: '/acceso/retorno',
+  /** Traspaso de una suplantación del Control Plane (el código viaja en el fragmento `#code=`). */
+  impersonation: '/suplantacion',
   register: '/register',
   forgotPassword: '/forgot-password',
   resetPassword: '/reset-password',
@@ -129,6 +131,7 @@ export const authPath = {
   acceptInvitation: (): string => AUTH_ROUTE.acceptInvitation,
   /** Retorno del acceso con Google; `query` es la cadena ya armada (`status=error&reason=…`). */
   accessReturn: (query?: string): string => (query ? `${AUTH_ROUTE.accessReturn}?${query}` : AUTH_ROUTE.accessReturn),
+  impersonation: (): string => AUTH_ROUTE.impersonation,
   terms: (): string => AUTH_ROUTE.terms,
   privacy: (): string => AUTH_ROUTE.privacy,
   legal: (): string => AUTH_ROUTE.legal,

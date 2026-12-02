@@ -413,6 +413,14 @@ export const esCO = {
     design_system: 'Design System',
   },
   auth: {
+    impersonation: {
+      processing: 'Abriendo el panel…',
+      errorTitle: 'No pudimos abrir el panel',
+      errorBody: 'El enlace ya se usó, venció o la suplantación terminó. Pídelo de nuevo desde el Control Plane.',
+      bannerReadOnly: 'Estás viendo este negocio como otra persona, en modo solo lectura. La sesión termina hacia las {{until}}.',
+      bannerReadWrite: 'Estás actuando en este negocio como otra persona, con lectura y escritura. La sesión termina hacia las {{until}}.',
+      exit: 'Salir',
+    },
     loginTitle: 'Acceso a tu cuenta',
     registerTitle: 'Crear cuenta',
     email: 'Correo electrónico',

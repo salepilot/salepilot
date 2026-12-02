@@ -143,6 +143,13 @@ export interface CpInviteGateway {
   >;
 }
 
+/** Códigos de un solo uso para abrir el panel suplantado. Solo se guarda el hash: un volcado de la base no sirve. */
+export interface CpHandoffStore {
+  insert(entry: { codeHash: string; impersonationId: string; expiresAt: Date }): Promise<void>;
+  /** Consume el código solo si seguía sin usar y vigente (atómico): un segundo intento recibe `null`. */
+  consume(codeHash: string, now: Date): Promise<{ impersonationId: string } | null>;
+}
+
 export interface CpImpersonationStore {
   insert(record: ImpersonationRecord): Promise<void>;
   find(id: string): Promise<ImpersonationRecord | null>;

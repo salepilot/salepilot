@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
-import { apiClient, attemptTokenRefresh, getAccessToken, setAccessToken } from '@/shared/api/client';
+import { apiClient, attemptTokenRefresh, getAccessToken, isImpersonatedSession, setAccessToken, setImpersonatedSession } from '@/shared/api/client';
 import { apiEvents } from '@/shared/api/events';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRealtime } from '@/shared/realtime';
@@ -12,6 +12,7 @@ import { resetDismissedBanners } from '@/shared/hooks';
 import { InactivityDialog } from '../components/InactivityDialog';
 import { ACTIVITY_MESSAGE, AUTH_CHANNEL, EMPTY_SWITCH_RESPONSE, INACTIVITY_REASON, LOGOUT_MESSAGE, MISSING_AUTH_PROVIDER, SESSION_MESSAGE, UNKNOWN_MEMBERSHIP } from './auth.session.constants';
 import { parseMemberships, type Membership } from './membership';
+import { setImpersonation, type ImpersonationInfo } from './impersonationSession';
 import { useInactivityGuard } from './useInactivityGuard';
 
 type AuthContextType = {
@@ -25,6 +26,11 @@ type AuthContextType = {
   /** Adopta una sesión que el servidor ya emitió (p. ej. al completar el registro). */
   /** Adopta la sesión; con redirectTo, GuestOnly manda a esa ruta en cuanto hay sesión (sin carreras con el router). */
   startSession: (accessToken: string, user: User, redirectTo?: string) => void;
+  /**
+   * Adopta la sesión suplantada que entregó el Control Plane. No se anuncia a otras pestañas ni se renueva: la persona
+   * suplantada puede ser otra que la de este navegador.
+   */
+  startImpersonatedSession: (accessToken: string, user: User, info: ImpersonationInfo) => void;
   /** Ruta interna a la que ir justo después de iniciar sesión; null si no hay. */
   postAuthPath: string | null;
   clearPostAuthPath: () => void;
@@ -90,6 +96,8 @@ export const AuthProvider = ({
 
   const performLogoutLocal = useCallback(async () => {
     setAccessToken(null);
+    setImpersonatedSession(false);
+    setImpersonation(null);
     setUser(null);
     setMemberships([]);
     setPostAuthPath(null);
@@ -100,6 +108,11 @@ export const AuthProvider = ({
   }, [queryClient, realtimeClient]);
 
   const closeSession = useCallback(async (reason?: typeof INACTIVITY_REASON) => {
+    // Una sesión suplantada se cierra solo aquí: ni revoca la cookie de la persona de este navegador ni cierra sus otras pestañas.
+    if (isImpersonatedSession()) {
+      await performLogoutLocal();
+      return;
+    }
     try {
       await apiClient.POST('/auth/logout');
     } catch {
@@ -271,6 +284,20 @@ export const AuthProvider = ({
     realtimeClient.connect();
   };
 
+  const startImpersonatedSession = (accessToken: string, sessionUser: User, info: ImpersonationInfo): void => {
+    setPostAuthPath(null);
+    setSessionEndedByInactivity(false);
+    queryClient.clear();
+    realtimeClient.disconnect();
+    setImpersonatedSession(true);
+    setImpersonation(info);
+    setAccessToken(accessToken);
+    profileUserIdRef.current = sessionUser.id;
+    setUser(sessionUser);
+    setMemberships([]);
+    realtimeClient.connect();
+  };
+
   const login = async (email: string, password: string): Promise<boolean> => {
     const res = await apiClient.POST('/auth/login', {
       body: {
@@ -331,6 +358,7 @@ export const AuthProvider = ({
         sessionEndedByInactivity,
         login,
         startSession,
+        startImpersonatedSession,
         postAuthPath,
         clearPostAuthPath,
         memberships,

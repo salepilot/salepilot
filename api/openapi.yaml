@@ -931,6 +931,57 @@ paths:
         '403':
           $ref: '#/components/responses/AccountNotOperationalError'
 
+  /auth/impersonation/exchange:
+    post:
+      summary: Canjear el código de traspaso por la sesión suplantada del panel
+      operationId: impersonationExchange
+      x-roles: [public]
+      security: []
+      x-consumer: "Panel: ruta /suplantacion; API: consume el código de forma atómica (un segundo intento falla) y emite el token del panel de la persona suplantada, sin refresh token. Código inexistente, usado, vencido o de una suplantación ya terminada: 401."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code:
+                  type: string
+                  minLength: 16
+                  maxLength: 128
+      responses:
+        '200':
+          description: Sesión suplantada.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [accessToken, expiresIn, impersonation]
+                properties:
+                  accessToken:
+                    type: string
+                  expiresIn:
+                    type: integer
+                  impersonation:
+                    type: object
+                    required: [id, mode, expiresAt, actorRole]
+                    properties:
+                      id:
+                        type: string
+                      mode:
+                        type: string
+                        enum: [read_only, read_write]
+                      expiresAt:
+                        type: string
+                        format: date-time
+                      actorRole:
+                        $ref: '#/components/schemas/CpRole'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '429':
+          $ref: '#/components/responses/429Error'
+
   /auth/logout:
     post:
       summary: Cerrar sesión (invalida cookie y token)
@@ -8180,6 +8231,34 @@ paths:
           $ref: '#/components/responses/404Error'
         '422':
           $ref: '#/components/responses/422Error'
+
+  /cp/impersonation/handoff:
+    post:
+      summary: Control Plane, pedir un código de un solo uso para abrir el panel suplantado
+      operationId: cpImpersonationHandoff
+      x-cp-permission: session
+      x-consumer: "apps/admin: ficha del usuario, «Abrir el panel»; API: emite un código aleatorio de un solo uso que vence en 60 s (solo se guarda su hash) para la suplantación vigente de la cuenta. El navegador lo lleva al panel en el fragmento de la dirección y el panel lo canjea con impersonationExchange."
+      responses:
+        '201':
+          description: Código de traspaso.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [code, expiresIn]
+                properties:
+                  code:
+                    type: string
+                    description: Valor opaco de un solo uso. Nunca se registra ni se guarda en claro.
+                  expiresIn:
+                    type: integer
+                    description: Segundos de vigencia (PROPUESTA ajustable 60).
+        '401':
+          $ref: '#/components/responses/401Error'
+        '404':
+          $ref: '#/components/responses/404Error'
+        '429':
+          $ref: '#/components/responses/429Error'
 
   /cp/impersonation/current:
     get:

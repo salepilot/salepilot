@@ -1,5 +1,6 @@
 export * from './auth';
 export * from './AuthContext';
+export * from './impersonationSession';
 
 export * from './returnPath';
 export * from './membership';

@@ -23,6 +23,7 @@ import {
   createHealthChecks,
   createMongoDesignStore,
   createMongoFlagStore,
+  createMongoHandoffStore,
   createMongoImpersonationStore,
   createMongoSandboxStore,
   createMongoUserStore,
@@ -1167,6 +1168,7 @@ export const composeApp = async (
         },
       },
       impersonations: cpImpersonations,
+      handoffs: createMongoHandoffStore(mongo.db),
       panelTokens: {
         issueImpersonated: ({ userId, tenantId, role, impersonation, ttlSeconds }) =>
           accessTokens.issue({ userId, tenantId, role, impersonation }, { ttlSeconds }),

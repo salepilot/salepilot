@@ -16,6 +16,8 @@ export const esCOAdmin = {
   impersonation: {
     banner: 'Estás suplantando a una persona en modo {{mode}}; la sesión termina hacia las {{until}}',
     end: 'Salir de la suplantación',
+    openPanel: 'Abrir el panel',
+    openFailed: 'No pudimos abrir el panel. Permite las ventanas emergentes e inténtalo de nuevo.',
     endFailed: 'No pudimos terminarla. Intenta de nuevo.',
     mode: {
       read_only: 'solo lectura',
@@ -135,7 +137,7 @@ export const esCOAdmin = {
         modeHint: 'Solo lectura por defecto. La escritura la puede pedir solo un superadministrador.',
         warning: 'Úsala solo para atender una solicitud real. El servidor la termina sola al vencer.',
         confirm: 'Iniciar suplantación',
-        success: 'Suplantación iniciada. Puedes terminarla desde el aviso de arriba.',
+        success: 'Suplantación iniciada. Ábrela con «Abrir el panel» en el aviso de arriba; termina sola a los 15 minutos.',
       },
     },
   },
