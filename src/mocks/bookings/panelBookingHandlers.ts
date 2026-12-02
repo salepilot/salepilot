@@ -13,6 +13,7 @@ import {
 } from './domain';
 import { apiError, calendarDate, customerSchema, guarded, isoInstant, notFoundError, notesSchema, parseBody, recurrenceSchema, validationError } from './http';
 import { toPanelBooking, toPanelWaitlist } from './records';
+import { sellsServicesOf } from './state';
 import type { BookableServiceConfig, BookingRecord, BookingState, BookingStatus } from './state';
 import { computeSlots } from './engine';
 import { DAY_MS, clockToMinutes, dateKeyOf, dateKeyStart, localParts, toBogotaIso } from './time';
@@ -122,7 +123,32 @@ const serviceView = (productId: string, config: BookableServiceConfig | undefine
 
 const findBooking = (id: string): BookingRecord | undefined => state().bookings.find((record) => record.id === id);
 
+const SERVICES_NOT_ENABLED = 'services_not_enabled';
+const activationBody = z.object({ sellsServices: z.boolean() }).strict();
+const activationView = (): Schemas['BookingActivation'] => ({ sellsServices: sellsServicesOf(state()), isDeclared: state().sellsServicesDeclared !== null });
+/** Con el negocio sin servicios, nada de `/bookings/*` (salvo la activación) responde: devuelve 403 como el servidor. */
+const requireServices = () =>
+  sellsServicesOf(state()) ? undefined : apiError(403, SERVICES_NOT_ENABLED, 'Este negocio no vende servicios con cita. Actívalo en «Mi tienda» para usar la agenda.');
+
 export const panelBookingHandlers = [
+  /* Activación: ¿el negocio vende servicios con cita? */
+  http.get(`${PREFIX}/activation`, () => HttpResponse.json(activationView())),
+
+  http.put(`${PREFIX}/activation`, async ({ request }) => {
+    const parsed = await parseBody(request, activationBody);
+    if ('response' in parsed) return parsed.response;
+    if (!parsed.data.sellsServices) {
+      const count = state().bookings.filter((record) => OPEN_STATUSES.includes(record.status) && new Date(record.endsAt).getTime() > Date.now()).length;
+      if (count > 0) return apiError(409, 'open_bookings_exist', 'Hay reservas abiertas. Atiéndelas o cancélalas antes de desactivar la agenda.', { count });
+    }
+    state().sellsServicesDeclared = parsed.data.sellsServices;
+    return HttpResponse.json(activationView());
+  }),
+
+  /* Todo lo demás exige que el negocio venda servicios */
+  http.all(PREFIX, () => requireServices()),
+  http.all(`${PREFIX}/*`, () => requireServices()),
+
   /* Ajustes de la agenda */
   http.get(`${PREFIX}/settings`, () => HttpResponse.json(state().settings)),
 

@@ -26,6 +26,7 @@ import { PaymentsSection } from '../components/payments/PaymentsSection';
 import { PoliciesSection } from '../components/PoliciesSection';
 import { ExtensionsSection } from '../components/ExtensionsSection';
 import { PurchaseRulesSection } from '../components/PurchaseRulesSection';
+import { ServicesSection } from '../components/ServicesSection';
 import { ReadinessChecklist } from '../components/ReadinessChecklist';
 import { RutReminder } from '../components/RutReminder';
 import { SettingsFormPanel } from '../components/SettingsFormPanel';
@@ -161,6 +162,7 @@ const StoreSettingsContent: React.FC<StoreSettingsContentProps> = ({ settings, o
     payments: <PaymentsSection canManageProviders={user?.role === 'owner'} canEditManual={canEdit} />,
     purchase: (
       <div className="space-y-6">
+        <ServicesSection canEdit={canEdit} />
         <PurchaseRulesSection canEdit={user?.role === 'owner'} />
         {formPanel(<StoreAssistantSection form={state.form} />)}
       </div>

@@ -47,6 +47,8 @@ describe('reservas: agenda del panel y de la tienda', { timeout: 240_000 }, () =
   /** Tienda publicada cuyo producto se reserva. */
   const newAgenda = async (change: Json = {}): Promise<{ store: TestStore; slug: string }> => {
     const store = await h.newStore(await h.newTenant(), { stock: 10 });
+    // La agenda solo existe para negocios que venden servicios: se declara antes de configurarla.
+    expect((await h.api(store.tenant, 'owner', 'PUT', '/bookings/activation', { sellsServices: true })).status).toBe(200);
     const saved = await h.api(store.tenant, 'owner', 'PUT', `/bookings/services/${store.productId}`, serviceBody(change));
     expect(saved.status).toBe(200);
     return { store, slug: String(saved.body['productSlug']) };
@@ -256,10 +258,72 @@ describe('reservas: agenda del panel y de la tienda', { timeout: 240_000 }, () =
     expect(await h.countDocs('bookings', { tenantId: store.tenant.tenantId })).toBe(1);
   });
 
+  describe('solo para negocios que venden servicios', () => {
+    it('sin declarar y sin servicios, la agenda no aplica y la activación sí se lee', async () => {
+      const store = await h.newStore(await h.newTenant(), { stock: 10 });
+      const activation = await h.api(store.tenant, 'owner', 'GET', '/bookings/activation');
+      expect(activation.body).toEqual({ sellsServices: false, isDeclared: false });
+      for (const path of ['/bookings', '/bookings/settings', '/bookings/services', '/bookings/professionals']) {
+        const response = await h.api(store.tenant, 'owner', 'GET', path);
+        expect(response.status, path).toBe(403);
+        expect(response.body['code']).toBe('services_not_enabled');
+      }
+      const configure = await h.api(store.tenant, 'owner', 'PUT', `/bookings/services/${store.productId}`, serviceBody());
+      expect(configure.body['code']).toBe('services_not_enabled');
+    });
+
+    it('solo propietario y administración declaran; el resto solo lee', async () => {
+      const store = await h.newStore(await h.newTenant(), { stock: 10 });
+      expect((await h.api(store.tenant, 'agent', 'PUT', '/bookings/activation', { sellsServices: true })).status).toBe(403);
+      expect((await h.api(store.tenant, 'agent', 'GET', '/bookings/activation')).status).toBe(200);
+      expect((await h.api(store.tenant, 'owner', 'PUT', '/bookings/activation', { sellsServices: 'sí' })).status).toBe(422);
+      const declared = await h.api(store.tenant, 'admin', 'PUT', '/bookings/activation', { sellsServices: true });
+      expect(declared.body).toEqual({ sellsServices: true, isDeclared: true });
+      expect((await h.api(store.tenant, 'owner', 'GET', '/bookings/settings')).status).toBe(200);
+    });
+
+    it('un negocio que ya usaba la agenda sigue activo sin declarar nada', async () => {
+      const store = await h.newStore(await h.newTenant(), { stock: 10 });
+      await h.api(store.tenant, 'owner', 'PUT', '/bookings/activation', { sellsServices: true });
+      await h.api(store.tenant, 'owner', 'PUT', `/bookings/services/${store.productId}`, serviceBody());
+      await h.mongo.db.collection<{ _id: string }>('booking_activation').deleteOne({ _id: store.tenant.tenantId });
+      expect((await h.api(store.tenant, 'owner', 'GET', '/bookings/activation')).body).toEqual({ sellsServices: true, isDeclared: false });
+    });
+
+    it('apagarla no borra nada, la tienda deja de ofrecer reservas y lo ya reservado sigue accesible', async () => {
+      const { store, slug } = await newAgenda();
+      const created = await book(store, (await slotsOf(store, slug))[0]?.['startsAt']);
+      expect(created.status).toBe(201);
+      const id = String(Object(created.body['booking'])['id']);
+
+      // Con una reserva abierta no se puede apagar.
+      const blocked = await h.api(store.tenant, 'owner', 'PUT', '/bookings/activation', { sellsServices: false });
+      expect(blocked.status).toBe(409);
+      expect(blocked.body['code']).toBe('open_bookings_exist');
+      expect(Object(blocked.body['details'])['count']).toBe(1);
+
+      expect((await h.api(store.tenant, 'owner', 'PUT', `/bookings/${id}/status`, { status: 'cancelled', reason: 'Prueba' })).status).toBe(200);
+      const off = await h.api(store.tenant, 'owner', 'PUT', '/bookings/activation', { sellsServices: false });
+      expect(off.body).toEqual({ sellsServices: false, isDeclared: true });
+
+      expect((await h.api(store.tenant, 'owner', 'GET', '/bookings')).status).toBe(403);
+      const availability = await h.shop(store, 'GET', `/services/${slug}/availability?${range()}`);
+      expect(availability.status).toBe(422);
+      expect(availability.body['code']).toBe('service_not_bookable');
+      expect((await book(store, new Date(h.clock.now().getTime() + 5 * DAY_MS).toISOString())).status).toBe(422);
+
+      // Nada se borró: al volver a activarla, el servicio y la reserva siguen.
+      await h.api(store.tenant, 'owner', 'PUT', '/bookings/activation', { sellsServices: true });
+      expect((await h.api(store.tenant, 'owner', 'GET', `/bookings/${id}`)).status).toBe(200);
+      expect(list((await h.api(store.tenant, 'owner', 'GET', '/bookings/services?isEnabled=true')).body['items'])).toHaveLength(1);
+    });
+  });
+
   it('otro negocio no ve ni cambia las reservas', async () => {
     const { store, slug } = await newAgenda();
     const created = await book(store, (await slotsOf(store, slug))[0]?.['startsAt']);
     const other = await h.newTenant();
+    await h.api(other, 'owner', 'PUT', '/bookings/activation', { sellsServices: true });
     const id = String(Object(created.body['booking'])['id']);
     expect((await h.api(other, 'owner', 'GET', `/bookings/${id}`)).status).toBe(404);
     expect(list((await h.api(other, 'owner', 'GET', '/bookings')).body['items'])).toHaveLength(0);

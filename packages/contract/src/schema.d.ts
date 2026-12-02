@@ -1668,6 +1668,36 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/bookings/activation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Saber si el negocio vende servicios con cita (si la agenda aplica)
+         * @description La agenda solo existe para negocios que venden servicios. `sellsServices` es el valor vigente: el que declaró
+         *     el propietario o la administración y, mientras nadie lo haya declarado (`isDeclared: false`), el que deduce el
+         *     servidor (hay algún servicio con reserva activa o ya hay reservas). Con `sellsServices: false` el resto de
+         *     `/bookings/*` responde 403 `services_not_enabled` y la tienda no ofrece reservas. Esta operación no exige la
+         *     función `bookings` del plan: el plan decide qué incluye la agenda, no si el negocio la necesita.
+         */
+        get: operations["getBookingActivation"];
+        /**
+         * Declarar si el negocio vende servicios con cita
+         * @description Apagarlo no borra nada: servicios, profesionales y reservas se conservan. Si hay reservas abiertas con fecha
+         *     futura, el servidor responde 409 `open_bookings_exist` (con `details.count`) y no cambia nada: hay que
+         *     atenderlas o cancelarlas antes. Es idempotente.
+         */
+        put: operations["updateBookingActivation"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/bookings/settings": {
         parameters: {
             query?: never;
@@ -6168,6 +6198,22 @@ export interface components {
              */
             version: number;
             closures: components["schemas"]["BookingClosureInput"][];
+        };
+        BookingActivation: {
+            /**
+             * @description Valor vigente. `false` oculta la agenda y la reserva en la tienda.
+             * @example true
+             */
+            sellsServices: boolean;
+            /**
+             * @description `true` si una persona del negocio lo declaró; `false` si lo deduce el servidor.
+             * @example false
+             */
+            isDeclared: boolean;
+        };
+        BookingActivationUpdate: {
+            /** @example true */
+            sellsServices: boolean;
         };
         BookingSettings: components["schemas"]["BookingRules"] & {
             /** @example 2 */
@@ -12187,6 +12233,54 @@ export interface operations {
                 };
             };
             403: components["responses"]["403Error"];
+            422: components["responses"]["422Error"];
+        };
+    };
+    getBookingActivation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Estado vigente */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingActivation"];
+                };
+            };
+            403: components["responses"]["403Error"];
+        };
+    };
+    updateBookingActivation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BookingActivationUpdate"];
+            };
+        };
+        responses: {
+            /** @description Estado guardado */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingActivation"];
+                };
+            };
+            403: components["responses"]["403Error"];
+            409: components["responses"]["409Error"];
             422: components["responses"]["422Error"];
         };
     };

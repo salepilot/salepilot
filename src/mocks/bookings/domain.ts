@@ -2,7 +2,7 @@ import type { components } from '@/shared/api';
 import { db } from '../db';
 import { HOLDING_STATUSES, findSlot } from './engine';
 import type { BookableServiceConfig, BookingRecord, BookingState, BookingStatus, WaitlistRecord } from './state';
-import { taxOf } from './state';
+import { sellsServicesOf, taxOf } from './state';
 import { DAY_MS, MINUTE_MS, dateKeyOf, dateKeyStart, toBogotaIso } from './time';
 
 type Schemas = components['schemas'];
@@ -235,7 +235,7 @@ const paymentUrlFor = (id: string): string => {
 export const createBookings = (state: BookingState, params: CreateParams, now: number): CreateResult => {
   const product = db.products.find((candidate) => candidate.id === params.productId && candidate.status === 'active');
   const config = state.services[params.productId];
-  if (!product || !config?.isEnabled) throw new BookingError(422, 'service_not_bookable', 'Este servicio no se puede reservar.');
+  if (!product || !config?.isEnabled || !sellsServicesOf(state)) throw new BookingError(422, 'service_not_bookable', 'Este servicio no se puede reservar.');
   if (params.participants < 1 || params.participants > config.maxParticipantsPerBooking) {
     throw new BookingError(422, 'validation_error', 'La cantidad de personas no es válida para este servicio.', { fields: ['participants'] });
   }
@@ -406,7 +406,7 @@ export const joinWaitlist = (
 ): WaitlistRecord => {
   const product = db.products.find((candidate) => candidate.id === params.productId && candidate.status === 'active');
   const config = state.services[params.productId];
-  if (!product || !config?.isEnabled) throw new BookingError(422, 'service_not_bookable', 'Este servicio no se puede reservar.');
+  if (!product || !config?.isEnabled || !sellsServicesOf(state)) throw new BookingError(422, 'service_not_bookable', 'Este servicio no se puede reservar.');
   if (!state.settings.waitlistEnabled) throw new BookingError(422, 'waitlist_disabled', 'La lista de espera no está activa.');
   if (params.participants < 1 || params.participants > config.maxParticipantsPerBooking) {
     throw new BookingError(422, 'validation_error', 'La cantidad de personas no es válida para este servicio.', { fields: ['participants'] });

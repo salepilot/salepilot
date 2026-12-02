@@ -76,6 +76,7 @@ export const getBaseUrl = (): string => `${getApiOrigin()}/api/v1`;
 
 /** Códigos del contrato por suspensión del negocio (Control Plane, fase 5). */
 export const ACCOUNT_NOT_OPERATIONAL_CODE = 'account_not_operational';
+export const SERVICES_NOT_ENABLED_CODE = 'services_not_enabled';
 export const STORE_SUSPENDED_CODE = 'store_suspended';
 
 /**
@@ -324,7 +325,8 @@ const apiMiddleware: Middleware = {
         apiEvents.emit('payment_required', { code, message, requestId, details });
       } else if (response.status === 403 && code === ACCOUNT_NOT_OPERATIONAL_CODE) {
         apiEvents.emit('account_not_operational', { requestId });
-      } else if (response.status === 403) {
+      } else if (response.status === 403 && code !== SERVICES_NOT_ENABLED_CODE) {
+        // «El negocio no vende servicios» no es un permiso que falte: la pantalla lo explica donde se pidió.
         apiEvents.emit('forbidden', { message, requestId, path: schemaPath });
       } else if (response.status === 429) {
         const retryAfterHeader = response.headers.get('Retry-After');

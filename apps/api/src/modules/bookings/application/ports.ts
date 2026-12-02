@@ -48,6 +48,10 @@ export interface BookingStore {
    */
   withAgendaLock<T>(tenantId: string, task: () => Promise<T>): Promise<T>;
 
+  /** Lo que declaró el negocio sobre si vende servicios con cita; `null` si nadie lo declaró. */
+  getActivation(tenantId: string): Promise<boolean | null>;
+  saveActivation(tenantId: string, sellsServices: boolean, now: Date): Promise<void>;
+
   getSettings(tenantId: string): Promise<AgendaSettings | null>;
   saveSettings(tenantId: string, settings: AgendaSettings, now: Date): Promise<void>;
 

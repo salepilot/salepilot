@@ -18,6 +18,7 @@ import {
   updateSettings,
   updateStatus,
 } from '../application/panelUseCases.js';
+import { getActivation, requireServices, updateActivation } from '../application/activation.js';
 import type { BookingDeps } from '../application/ports.js';
 
 const id = z.string().min(1).max(200);
@@ -78,90 +79,107 @@ export const createBookingPanelRoutes =
       return auth.tenantId;
     };
 
-    kit.define(app, 'getBookingSettings', async (request) => {
+    kit.define(app, 'getBookingActivation', async (request) => {
+      const body: JsonResponse<'getBookingActivation', 200> = await getActivation(deps, tenantOf(request.auth));
+      return body;
+    });
+
+    kit.define(app, 'updateBookingActivation', async (request) => {
+      const body: JsonResponse<'updateBookingActivation', 200> = await updateActivation(deps, tenantOf(request.auth), request.body);
+      return body;
+    });
+
+    // Todo lo demás de la agenda exige que el negocio venda servicios (403 `services_not_enabled`).
+    const define: typeof kit.define = (instance, id, handler) =>
+      kit.define(instance, id, async (request, reply) => {
+        await requireServices(deps, tenantOf(request.auth));
+        return handler(request, reply);
+      });
+
+    define(app, 'getBookingSettings', async (request) => {
       const body: JsonResponse<'getBookingSettings', 200> = await getSettings(deps, tenantOf(request.auth));
       return body;
     });
 
-    kit.define(app, 'updateBookingSettings', async (request) => {
+    define(app, 'updateBookingSettings', async (request) => {
       const body: JsonResponse<'updateBookingSettings', 200> = await updateSettings(deps, tenantOf(request.auth), request.body);
       return body;
     });
 
-    kit.define(app, 'listBookableServices', async (request) => {
+    define(app, 'listBookableServices', async (request) => {
       const body: JsonResponse<'listBookableServices', 200> = await listServices(deps, tenantOf(request.auth), servicesQuery.parse(request.query));
       return body;
     });
 
-    kit.define(app, 'updateBookableService', async (request) => {
+    define(app, 'updateBookableService', async (request) => {
       const { productId } = productParams.parse(request.params);
       const body: JsonResponse<'updateBookableService', 200> = await updateService(deps, tenantOf(request.auth), productId, request.body);
       return body;
     });
 
-    kit.define(app, 'listBookings', async (request) => {
+    define(app, 'listBookings', async (request) => {
       const body: JsonResponse<'listBookings', 200> = await listBookings(deps, tenantOf(request.auth), bookingsQuery.parse(request.query));
       return body;
     });
 
-    kit.define(app, 'createBooking', async (request, reply) => {
+    define(app, 'createBooking', async (request, reply) => {
       const body: JsonResponse<'createBooking', 201> = await createPanelBooking(deps, tenantOf(request.auth), idempotencyKey(request.headers), request.body);
       return reply.code(201).send(body);
     });
 
-    kit.define(app, 'getBookingAvailability', async (request) => {
+    define(app, 'getBookingAvailability', async (request) => {
       const { productId, ...input } = availabilityQuery.parse(request.query);
       const body: JsonResponse<'getBookingAvailability', 200> = await getPanelAvailability(deps, tenantOf(request.auth), productId, input);
       return body;
     });
 
-    kit.define(app, 'listBookingProfessionals', async (request) => {
+    define(app, 'listBookingProfessionals', async (request) => {
       const { isActive } = professionalsQuery.parse(request.query);
       const body: JsonResponse<'listBookingProfessionals', 200> = await listProfessionals(deps, tenantOf(request.auth), isActive);
       return body;
     });
 
-    kit.define(app, 'createBookingProfessional', async (request, reply) => {
+    define(app, 'createBookingProfessional', async (request, reply) => {
       const body: JsonResponse<'createBookingProfessional', 201> = await saveProfessional(deps, tenantOf(request.auth), null, request.body);
       return reply.code(201).send(body);
     });
 
-    kit.define(app, 'updateBookingProfessional', async (request) => {
+    define(app, 'updateBookingProfessional', async (request) => {
       const params = idParams.parse(request.params);
       const body: JsonResponse<'updateBookingProfessional', 200> = await saveProfessional(deps, tenantOf(request.auth), params.id, request.body);
       return body;
     });
 
-    kit.define(app, 'cancelBookingSeries', async (request) => {
+    define(app, 'cancelBookingSeries', async (request) => {
       const { seriesId } = seriesParams.parse(request.params);
       const body: JsonResponse<'cancelBookingSeries', 200> = await cancelSeries(deps, tenantOf(request.auth), seriesId, request.body);
       return body;
     });
 
-    kit.define(app, 'listWaitlistEntries', async (request) => {
+    define(app, 'listWaitlistEntries', async (request) => {
       const body: JsonResponse<'listWaitlistEntries', 200> = await listWaitlist(deps, tenantOf(request.auth), waitlistQuery.parse(request.query));
       return body;
     });
 
-    kit.define(app, 'updateWaitlistEntryStatus', async (request) => {
+    define(app, 'updateWaitlistEntryStatus', async (request) => {
       const params = idParams.parse(request.params);
       const body: JsonResponse<'updateWaitlistEntryStatus', 200> = await removeFromWaitlist(deps, tenantOf(request.auth), params.id);
       return body;
     });
 
-    kit.define(app, 'getBooking', async (request) => {
+    define(app, 'getBooking', async (request) => {
       const params = idParams.parse(request.params);
       const body: JsonResponse<'getBooking', 200> = await getBooking(deps, tenantOf(request.auth), params.id);
       return body;
     });
 
-    kit.define(app, 'updateBookingStatus', async (request) => {
+    define(app, 'updateBookingStatus', async (request) => {
       const params = idParams.parse(request.params);
       const body: JsonResponse<'updateBookingStatus', 200> = await updateStatus(deps, tenantOf(request.auth), params.id, request.body);
       return body;
     });
 
-    kit.define(app, 'rescheduleBooking', async (request) => {
+    define(app, 'rescheduleBooking', async (request) => {
       const params = idParams.parse(request.params);
       const body: JsonResponse<'rescheduleBooking', 200> = await reschedulePanelBooking(deps, tenantOf(request.auth), params.id, request.body);
       return body;

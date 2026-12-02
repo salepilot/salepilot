@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useTranslation } from '@/shared/i18n';
 import { formatDate } from '@/shared/i18n/formatters';
 import { panelPath } from '@/shared/navigation';
+import { useSellsServices } from '@/shared/commerce';
 import { Badge, Button, EmptyState, ErrorState, Icon, LinkButton, MoneyText, Sheet, Skeleton } from '@/shared/ui';
 import {
   CONTACT_ORDER_PAYMENT_LABEL,
@@ -30,6 +31,7 @@ interface ContactOrdersPanelProps {
 /** Pedidos recientes del cliente del chat, sin salir de la conversación. */
 export const ContactOrdersPanel: React.FC<ContactOrdersPanelProps> = ({ isOpen, onClose, contactId, contactName, conversationId, canCharge, query }) => {
   const { t } = useTranslation();
+  const sellsServices = useSellsServices();
   const [chargeOrder, setChargeOrder] = useState<ContactOrder | null>(null);
   const orders = query.data?.items ?? [];
 
@@ -120,10 +122,12 @@ export const ContactOrdersPanel: React.FC<ContactOrdersPanelProps> = ({ isOpen, 
               <span>{t('conversations.orders.viewAll')}</span>
             </LinkButton>
           )}
-          <LinkButton to={panelPath.bookingsOfContact(contactId)} variant="outline" size="md" fullWidth>
-            <Icon name="CalendarDays" size={16} />
-            <span>{t('conversations.orders.viewBookings', { name: contactName })}</span>
-          </LinkButton>
+          {sellsServices && (
+            <LinkButton to={panelPath.bookingsOfContact(contactId)} variant="outline" size="md" fullWidth>
+              <Icon name="CalendarDays" size={16} />
+              <span>{t('conversations.orders.viewBookings', { name: contactName })}</span>
+            </LinkButton>
+          )}
         </div>
       </Sheet>
 

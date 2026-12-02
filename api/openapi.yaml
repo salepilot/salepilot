@@ -3403,8 +3403,58 @@ paths:
   # ---------------------------------------------------------------------------
   # AGENDA Y RESERVAS (PANEL) - PROPUESTA 0.3.0, aprobada 2026-11-18
   # El servidor es la fuente de verdad: calcula la disponibilidad, valida cada horario y decide el estado de la
-  # reserva. Todas las operaciones responden 402 `feature_not_in_plan` si el plan no incluye reservas.
+  # reserva. Todas las operaciones (salvo `/bookings/activation`) responden 403 `services_not_enabled` si el negocio no
+  # vende servicios y 402 `feature_not_in_plan` si el plan no incluye reservas.
   # ---------------------------------------------------------------------------
+  /bookings/activation:
+    get:
+      summary: Saber si el negocio vende servicios con cita (si la agenda aplica)
+      description: |
+        La agenda solo existe para negocios que venden servicios. `sellsServices` es el valor vigente: el que declaró
+        el propietario o la administración y, mientras nadie lo haya declarado (`isDeclared: false`), el que deduce el
+        servidor (hay algún servicio con reserva activa o ya hay reservas). Con `sellsServices: false` el resto de
+        `/bookings/*` responde 403 `services_not_enabled` y la tienda no ofrece reservas. Esta operación no exige la
+        función `bookings` del plan: el plan decide qué incluye la agenda, no si el negocio la necesita.
+      operationId: getBookingActivation
+      x-roles: [owner, admin, agent, viewer]
+      responses:
+        '200':
+          description: Estado vigente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingActivation'
+        '403':
+          $ref: '#/components/responses/403Error'
+
+    put:
+      summary: Declarar si el negocio vende servicios con cita
+      description: |
+        Apagarlo no borra nada: servicios, profesionales y reservas se conservan. Si hay reservas abiertas con fecha
+        futura, el servidor responde 409 `open_bookings_exist` (con `details.count`) y no cambia nada: hay que
+        atenderlas o cancelarlas antes. Es idempotente.
+      operationId: updateBookingActivation
+      x-roles: [owner, admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingActivationUpdate'
+      responses:
+        '200':
+          description: Estado guardado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingActivation'
+        '403':
+          $ref: '#/components/responses/403Error'
+        '409':
+          $ref: '#/components/responses/409Error'
+        '422':
+          $ref: '#/components/responses/422Error'
+
   /bookings/settings:
     get:
       summary: Obtener la configuración de la agenda (horarios, cierres y reglas de reserva)
@@ -12511,6 +12561,28 @@ components:
               maxItems: 200
               items:
                 $ref: '#/components/schemas/BookingClosureInput'
+
+    BookingActivation:
+      type: object
+      required: [sellsServices, isDeclared]
+      properties:
+        sellsServices:
+          type: boolean
+          description: Valor vigente. `false` oculta la agenda y la reserva en la tienda.
+          example: true
+        isDeclared:
+          type: boolean
+          description: '`true` si una persona del negocio lo declaró; `false` si lo deduce el servidor.'
+          example: false
+
+    BookingActivationUpdate:
+      type: object
+      additionalProperties: false
+      required: [sellsServices]
+      properties:
+        sellsServices:
+          type: boolean
+          example: true
 
     BookingSettings:
       allOf:

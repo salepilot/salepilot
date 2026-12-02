@@ -6,3 +6,4 @@ export * from './commerce.constants';
 export * from './queryKeys';
 export * from './previewMode';
 export * from './assistantUi';
+export * from './bookingActivation';

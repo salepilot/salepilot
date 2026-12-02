@@ -88,6 +88,7 @@ export const createMongoBookingStore = (db: Db): BookingStore => {
   const services: Collection<ServiceDoc> = db.collection('booking_services');
   const professionals: Collection<ProfessionalDoc> = db.collection('booking_professionals');
   const settings: Collection<SettingsDoc> = db.collection('booking_settings');
+  const activation: Collection<{ _id: string; tenantId: string; sellsServices: boolean; updatedAt: Date }> = db.collection('booking_activation');
   const idempotency: Collection<IdempotencyDoc> = db.collection('booking_idempotency');
   const locks: Collection<LockDoc> = db.collection('booking_locks');
   const counters: Collection<{ _id: string; seq: number }> = db.collection('counters');
@@ -123,6 +124,11 @@ export const createMongoBookingStore = (db: Db): BookingStore => {
       } finally {
         await locks.updateOne({ _id: tenantId, owner }, { $set: { until: new Date(0) } });
       }
+    },
+
+    getActivation: async (tenantId) => (await activation.findOne({ _id: tenantId }))?.sellsServices ?? null,
+    saveActivation: async (tenantId, sellsServices, now) => {
+      await activation.replaceOne({ _id: tenantId }, { tenantId, sellsServices, updatedAt: now }, { upsert: true });
     },
 
     getSettings: async (tenantId) => {

@@ -23,6 +23,8 @@ export interface WaitlistRecord extends Omit<WaitlistEntry, 'position'> {
 }
 
 export interface BookingState {
+  /** Lo que declaró el negocio sobre si vende servicios con cita; `null` mientras nadie lo declare (se deduce). */
+  sellsServicesDeclared: boolean | null;
   settings: BookingSettings;
   /** Configuración de reserva por id de producto. */
   services: Record<string, BookableServiceConfig>;
@@ -194,6 +196,7 @@ export const createBookingState = (products: ProductLike[], now = Date.now()): B
     if (product) services[product.id] = { ...seed, professionalIds: [...seed.professionalIds], updatedAt: new Date(now).toISOString() };
   }
   return {
+    sellsServicesDeclared: null,
     settings: createSettings(),
     services,
     professionals: createProfessionals(),
@@ -205,5 +208,9 @@ export const createBookingState = (products: ProductLike[], now = Date.now()): B
     autoPayAfterMs: 4000,
   };
 };
+
+/** Igual que el servidor: lo declarado y, si nadie declaró, si hay un servicio con reserva activa o ya hay reservas. */
+export const sellsServicesOf = (state: BookingState): boolean =>
+  state.sellsServicesDeclared ?? (Object.values(state.services).some((service) => service.isEnabled) || state.bookings.length > 0);
 
 export const taxOf = (totalCop: number): number => Math.round(totalCop - totalCop / IVA_RATE);

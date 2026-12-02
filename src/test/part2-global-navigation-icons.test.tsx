@@ -7,11 +7,14 @@ import { describe, expect, it, vi } from 'vitest';
 import { DesktopSidebar } from '@/app/layouts/DesktopSidebar';
 import { NAV_ITEMS } from '@/app/layouts/navigation';
 import { CartIndicator } from '@/shared/ui/commerce/molecules/CartIndicator';
+import { BOOKING_ACTIVATION_KEY } from '@/shared/commerce';
 
 describe('Parte 2: iconografía de la navegación global', () => {
   it('cada enlace del menú lateral lleva un icono decorativo junto a su texto', () => {
+    const client = createTestQueryClient();
+    client.setQueryData(BOOKING_ACTIVATION_KEY, { sellsServices: true, isDeclared: true });
     render(
-      <QueryClientProvider client={createTestQueryClient()}><MemoryRouter initialEntries={['/orders']}>
+      <QueryClientProvider client={client}><MemoryRouter initialEntries={['/orders']}>
         <DesktopSidebar isOpen onToggle={vi.fn()} pathname="/orders" isRoleAllowed={() => true} />
       </MemoryRouter></QueryClientProvider>,
     );

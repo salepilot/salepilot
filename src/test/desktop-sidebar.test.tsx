@@ -4,10 +4,17 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { DesktopSidebar } from '@/app/layouts/DesktopSidebar';
+import { BOOKING_ACTIVATION_KEY } from '@/shared/commerce';
 
-const renderSidebar = (pathname = '/orders', isOpen = true) =>
+const clientWith = (sellsServices: boolean) => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  client.setQueryData(BOOKING_ACTIVATION_KEY, { sellsServices, isDeclared: true });
+  return client;
+};
+
+const renderSidebar = (pathname = '/orders', isOpen = true, sellsServices = true) =>
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider client={clientWith(sellsServices)}>
       <MemoryRouter initialEntries={[pathname]}>
         <DesktopSidebar isOpen={isOpen} onToggle={vi.fn()} pathname={pathname} isRoleAllowed={() => true} />
       </MemoryRouter>
@@ -15,6 +22,15 @@ const renderSidebar = (pathname = '/orders', isOpen = true) =>
   );
 
 describe('DesktopSidebar', () => {
+  it('oculta la Agenda si el negocio no vende servicios', () => {
+    renderSidebar('/orders', true, false);
+
+    const navigation = screen.getByRole('navigation', { name: 'Navegación principal de escritorio' });
+    const links = within(navigation).getAllByRole('link').map((link) => link.textContent?.trim());
+    expect(links).toContain('Pedidos');
+    expect(links).not.toContain('Agenda');
+  });
+
   it('agrupa los enlaces en Operación, Negocio y Sistema', () => {
     renderSidebar();
 

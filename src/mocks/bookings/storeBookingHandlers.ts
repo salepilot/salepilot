@@ -16,7 +16,7 @@ import {
 import { computeSlots } from './engine';
 import { quoteOf, storeCreatedOf, toStoreBooking, toStoreWaitlist, windowOf } from './records';
 import { apiError, calendarDate, customerSchema, guarded, isoInstant, notFoundError, notesSchema, parseBody, recurrenceSchema, validationError } from './http';
-import type { BookingRecord, BookingState, WaitlistRecord } from './state';
+import { sellsServicesOf, type BookingRecord, type BookingState, type WaitlistRecord } from './state';
 import { DAY_MS, dateKeyStart, toBogotaIso } from './time';
 
 const MAX_RANGE_DAYS = 31;
@@ -136,7 +136,7 @@ export const storeBookingHandlers = [
       const product = productBySlug(String(params['slug']));
       if (!product) return notFoundError('Servicio');
       const config = state().services[product.id];
-      if (!config?.isEnabled) return apiError(422, 'service_not_bookable', 'Este servicio no se puede reservar.');
+      if (!config?.isEnabled || !sellsServicesOf(state())) return apiError(422, 'service_not_bookable', 'Este servicio no se puede reservar.');
       const participants = Math.max(1, Number(url.searchParams.get('participants') ?? '1') || 1);
       const now = Date.now();
       refreshState(state(), now);
@@ -170,7 +170,7 @@ export const storeBookingHandlers = [
     guarded(() => {
       const product = productBySlug(String(params['slug']));
       if (!product) return notFoundError('Servicio');
-      if (!state().services[product.id]?.isEnabled) return apiError(422, 'service_not_bookable', 'Este servicio no se puede reservar.');
+      if (!state().services[product.id]?.isEnabled || !sellsServicesOf(state())) return apiError(422, 'service_not_bookable', 'Este servicio no se puede reservar.');
       const participants = Math.max(1, Number(new URL(request.url).searchParams.get('participants') ?? '1') || 1);
       const quote = quoteOf(state(), product.id, participants);
       return quote ? HttpResponse.json(quote) : notFoundError('Servicio');
@@ -393,7 +393,7 @@ export const storeBookingHandlers = [
 /** Datos del producto para la ficha pública: ¿se reserva? y con qué reglas. */
 export const bookingInfoFor = (productId: string): components['schemas']['StoreBookingInfo'] | null => {
   const config = state().services[productId];
-  if (!config?.isEnabled) return null;
+  if (!config?.isEnabled || !sellsServicesOf(state())) return null;
   const { settings, professionals } = state();
   return {
     durationMinutes: config.durationMinutes,
@@ -412,4 +412,4 @@ export const bookingInfoFor = (productId: string): components['schemas']['StoreB
   };
 };
 
-export const isBookableProduct = (productId: string): boolean => state().services[productId]?.isEnabled === true;
+export const isBookableProduct = (productId: string): boolean => state().services[productId]?.isEnabled === true && sellsServicesOf(state());

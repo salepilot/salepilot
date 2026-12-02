@@ -8,6 +8,7 @@ import { useTranslation } from '@/shared/i18n';
 import { PAGE_WIDTH_CLASSES, RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
 import { formatDate } from '@/shared/i18n/formatters';
 import { useSession } from '@/shared/session';
+import { useSellsServices } from '@/shared/commerce';
 import { can } from '@/shared/permissions';
 import { ApiError } from '@/shared/api';
 import { useContact } from '../api/useContacts';
@@ -17,6 +18,7 @@ import { TagEditor, NotesEditor, ConsentStatus, DeleteContactDataDialog } from '
 
 export const ContactDetail: React.FC = () => {
   const { t } = useTranslation();
+  const sellsServices = useSellsServices();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { goBack } = useBackNavigation();
@@ -202,16 +204,18 @@ export const ContactDetail: React.FC = () => {
               <span>{t('contacts.detail.viewOrders')}</span>
             </LinkButton>
             <p className="text-[11px] text-[var(--color-text-muted)] leading-snug">{t('contacts.detail.searchHint')}</p>
-            <LinkButton
-              to={panelPath.bookingsOfContact(contact.id)}
-              variant="outline"
-              size="sm"
-              fullWidth
-              aria-label={t('contacts.detail.viewBookingsAria', { name: contact.name })}
-            >
-              <Icon name="CalendarDays" size={14} />
-              <span>{t('contacts.detail.viewBookings')}</span>
-            </LinkButton>
+            {sellsServices && (
+              <LinkButton
+                to={panelPath.bookingsOfContact(contact.id)}
+                variant="outline"
+                size="sm"
+                fullWidth
+                aria-label={t('contacts.detail.viewBookingsAria', { name: contact.name })}
+              >
+                <Icon name="CalendarDays" size={14} />
+                <span>{t('contacts.detail.viewBookings')}</span>
+              </LinkButton>
+            )}
           </Card>
         </div>
       </div>

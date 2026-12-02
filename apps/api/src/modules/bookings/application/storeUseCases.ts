@@ -6,6 +6,7 @@ import { findSlot, slotFits } from '../domain/availability.js';
 import { BOOKING_LIMITS, BOOKING_RATE_LIMITS, OPEN_STATUSES, amountsFor, needsOnlinePayment, windowOf } from '../domain/rules.js';
 import { MINUTE_MS, toBogotaIso } from '../domain/time.js';
 import type { BookingRecord, ServiceRecord, WaitlistRecord } from '../domain/types.js';
+import { requireServices, servicesEnabled, SERVICES_NOT_ENABLED } from './activation.js';
 import { bookingProblem, loadAgenda, settingsOf } from './agenda.js';
 import { announceWaitlist, mailWaitlist } from './announce.js';
 import { beginAttempt } from './idempotency.js';
@@ -22,7 +23,7 @@ const publicly = async <T>(task: () => Promise<T>): Promise<T> => {
   try {
     return await task();
   } catch (error) {
-    if (error instanceof AppError && error.statusCode === 402) {
+    if (error instanceof AppError && (error.statusCode === 402 || error.code === SERVICES_NOT_ENABLED)) {
       throw new AppError(422, 'service_not_bookable', 'El negocio no puede recibir esta reserva por ahora. Escríbele directamente.');
     }
     throw error;
@@ -35,6 +36,7 @@ const storeService = async (
   product: ServiceProduct | null,
 ): Promise<{ product: ServiceProduct; service: ServiceRecord }> =>
   publicly(async () => {
+    await requireServices(deps, tenantId);
     await deps.gate.requireFeature(tenantId, 'bookings');
     const found = await bookableService(deps, tenantId, product);
     if (needsOnlinePayment(found.service.paymentMode)) throw bookingProblem.notBookable();
@@ -387,7 +389,7 @@ export const bookingInfo = async (deps: BookingDeps, tenantId: string, productId
 /** Productos que la tienda ofrece para reservar: con la función en el plan, activos y sin cobro en línea. */
 export const bookableIds = async (deps: BookingDeps, tenantId: string): Promise<ReadonlySet<string>> => {
   const services = (await deps.store.listServices(tenantId)).filter((item) => item.isEnabled && !needsOnlinePayment(item.paymentMode));
-  if (services.length === 0) return new Set();
+  if (services.length === 0 || !(await servicesEnabled(deps, tenantId))) return new Set();
   try {
     await deps.gate.requireFeature(tenantId, 'bookings');
   } catch (error) {
