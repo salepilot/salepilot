@@ -1,8 +1,10 @@
 import { esCOAdmin } from './es-CO.admin';
+import { uiLabEntries } from './es-CO.uilab-entries';
 
 /** Catálogo es-CO de apps/admin. Única fuente de textos visibles: los componentes no llevan literales. */
 export const esCO = {
   ...esCOAdmin,
+  uiLab: { ...esCOAdmin.uiLab, entries: uiLabEntries },
   common: {
     appName: 'SalePilot Control Plane',
     loading: 'Cargando',

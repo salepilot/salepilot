@@ -24,7 +24,8 @@ export const ProductSpecifications: React.FC<ProductSpecificationsProps> = ({ ro
             >
               {row.name}
             </th>
-            <TableCell>{row.value}</TableCell>          </TableRow>
+            <TableCell>{row.value}</TableCell>
+          </TableRow>
         ))}
       </TableBody>
     </Table>

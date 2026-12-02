@@ -1,4 +1,5 @@
 import '@salepilot/ui/icons/admin';
+import '@salepilot/ui/icons/ui';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { isMockingEnabled } from '@/shared/config';

@@ -1,3 +1,4 @@
+import { setUiErrorReader } from '@salepilot/ui/errors/errorReader';
 import { z } from 'zod';
 
 const errorBodySchema = z.object({ code: z.string().optional(), message: z.string().optional(), requestId: z.string().optional(), details: z.unknown().optional() });
@@ -65,3 +66,9 @@ export const apiErrorFromResponse = async (response: Response): Promise<ApiError
   const retryHeader = Number.parseInt(response.headers.get('retry-after') ?? '', 10);
   return new ApiError(response.status, code, message, requestId, Number.isNaN(retryHeader) ? undefined : retryHeader, details);
 };
+
+// Los componentes compartidos (`packages/ui`) leen el estado y el id de solicitud de un error de la API con este lector.
+setUiErrorReader({
+  status: (error) => (error instanceof ApiError ? error.status : undefined),
+  requestId: (error) => (error instanceof ApiError ? error.requestId : undefined),
+});

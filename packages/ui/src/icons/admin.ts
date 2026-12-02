@@ -70,6 +70,8 @@ import {
   UserCheck,
   UserPlus,
   Users,
+  Upload,
+  Wallet,
   WifiOff,
   X,
 } from 'lucide-react';
@@ -148,6 +150,8 @@ registerIcons({
   UserCheck,
   UserPlus,
   Users,
+  Upload,
+  Wallet,
   WifiOff,
   X,
 });
