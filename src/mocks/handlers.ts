@@ -1,4 +1,5 @@
 import { http, HttpResponse } from 'msw';
+import { z } from 'zod';
 import { db } from './db';
 import { buildMetricsSummary, parseRange } from './metrics';
 import { MOCK_TENANT_ID, MOCK_TENANT_NAME } from './fixtures/jugueteria/constants';
@@ -24,6 +25,10 @@ import { botDraftHandlers } from './botDraftHandlers';
 import { authHandlers, completeMockAccess, getMockAuthUser, resolveMockRole, resetTenantMock, setMockAuthUser } from './authHandlers';
 
 const TRANSFER_ENTITIES = ['catalog_products', 'orders', 'contacts'] as const;
+const checkoutRequestSchema = z.object({
+  planId: z.enum(['plan_pro', 'plan_business']),
+  interval: z.enum(['month', 'year']).optional(),
+});
 
 /** Cambios pendientes de cada importación validada; se aplican solo al confirmar. */
 const pendingImports = new Map<string, () => number>();
@@ -211,8 +216,15 @@ export const handlers = [
   }),
 
   // 37. POST /billing/checkout-sessions
-  http.post('/api/v1/billing/checkout-sessions', () => {
-    return HttpResponse.json({ url: 'https://checkout.wompi.co/session_test_123' });
+  http.post('/api/v1/billing/checkout-sessions', async ({ request }) => {
+    const parsed = checkoutRequestSchema.safeParse(await request.json());
+    if (!parsed.success) return HttpResponse.json({ code: 'validation_failed', message: 'El plan de pago no es válido.', requestId: 'req_mock_billing' }, { status: 422 });
+    const plan = db.billingPlans.find((item) => item.id === parsed.data.planId);
+    if (!plan) return HttpResponse.json({ code: 'validation_failed', message: 'El plan de pago no existe.', requestId: 'req_mock_billing' }, { status: 422 });
+    return HttpResponse.json({
+      url: 'https://checkout.wompi.co/session_test_123',
+      amountCop: parsed.data.interval === 'year' ? plan.priceCopYear : plan.priceCopMonth,
+    });
   }),
 
   // GET /billing/invoices

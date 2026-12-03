@@ -26,7 +26,7 @@ describe('MarketingLandingPage', () => {
 
   it('muestra las promociones vigentes del Control Plane con plan, porcentaje y vencimiento', async () => {
     server.use(
-      http.get('/api/v1/public/landing', () =>
+      http.get('http://localhost:3000/api/v1/public/landing', () =>
         HttpResponse.json({
           banners: [],
           promotions: [{ id: 'promo_dec', name: 'Lanzamiento de diciembre', percentOff: 20, planIds: ['plan_pro'], endsAt: '2026-12-10T00:00:00.000Z' }],

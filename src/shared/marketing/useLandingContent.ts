@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { z } from 'zod';
 import { apiClient } from '@/shared/api';
 
+export const LANDING_PROMOTION_PLAN_IDS = ['plan_pro', 'plan_business'] as const;
+
 /**
  * Avisos y promociones vigentes que fija el Control Plane. Todo input externo se valida con Zod: un aviso mal formado se
  * descarta (nunca rompe la página) y un enlace que no sea `https://` o una ruta interna se ignora.
@@ -25,7 +27,7 @@ const promotionSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1).max(80),
   percentOff: z.number().int().min(1).max(90),
-  planIds: z.array(z.enum(['plan_pro', 'plan_business'])).min(1).max(2),
+  planIds: z.array(z.enum(LANDING_PROMOTION_PLAN_IDS)).min(1).max(2),
   endsAt: z.string().datetime(),
 });
 export type LandingPromotion = z.infer<typeof promotionSchema>;

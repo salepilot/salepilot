@@ -3,12 +3,12 @@ import { formatDateTime, useTranslation } from '@/shared/i18n';
 import { panelOrigin } from '@/shared/navigation';
 import { useTheme } from '@/shared/theme';
 import { BrandLogo, Icon, IconButton, LinkButton } from '@/shared/ui';
-import { BannerLine, useLandingContent, type LandingPromotion } from '@/shared/marketing';
+import { BannerLine, LANDING_PROMOTION_PLAN_IDS, useLandingContent, type LandingPromotion } from '@/shared/marketing';
 import { LANDING_NAV_ITEMS } from './landingSections.constants';
 
 const bestPromotions = (promotions: readonly LandingPromotion[]) => {
   const selected = new Map<string, { promotion: LandingPromotion; planIds: LandingPromotion['planIds'] }>();
-  for (const planId of ['plan_pro', 'plan_business'] as const) {
+  for (const planId of LANDING_PROMOTION_PLAN_IDS) {
     let winner: LandingPromotion | null = null;
     for (const promotion of promotions) {
       if (promotion.planIds.includes(planId) && (winner === null || promotion.percentOff > winner.percentOff)) winner = promotion;
