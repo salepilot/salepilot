@@ -27,6 +27,14 @@ export interface ServerDeps extends HealthDeps {
 const trustedHops = (hops: number | false): false | ((address: string, hop: number) => boolean) =>
   hops === false ? false : (_address, hop) => hop < hops;
 
+/**
+ * Rutas de sesión (cookie): un navegador solo puede llamarlas desde el panel, no desde una tienda del mismo dominio.
+ * Se compara la ruta **ya emparejada** (`routeOptions.url`, decodificada) y no la cruda: `/api/v1/%61uth/logout` empareja
+ * la misma ruta que `/api/v1/auth/logout`, así la codificación no evita el control.
+ */
+const AUTH_ROUTE_PREFIX = '/api/v1/auth/';
+const isAuthRoute = (request: FastifyRequest): boolean => (request.routeOptions.url ?? '').startsWith(AUTH_ROUTE_PREFIX);
+
 export const buildServer = (deps: ServerDeps): FastifyInstance => {
   const app = Fastify({
     genReqId: () => newId('req'),
@@ -69,7 +77,7 @@ export const buildServer = (deps: ServerDeps): FastifyInstance => {
     const panelOrigins = new Set([...(deps.config.APP_BASE_URL ? [new URL(deps.config.APP_BASE_URL).origin] : []), ...allowedOrigins]);
     app.addHook('onRequest', async (request) => {
       const origin = request.headers.origin;
-      if (request.method !== 'GET' && request.url.startsWith('/api/v1/auth/') && origin !== undefined && !panelOrigins.has(origin)) throw forbidden();
+      if (request.method !== 'GET' && isAuthRoute(request) && origin !== undefined && !panelOrigins.has(origin)) throw forbidden();
     });
   }
 
@@ -92,7 +100,7 @@ export const buildServer = (deps: ServerDeps): FastifyInstance => {
     reply.header('referrer-policy', 'no-referrer');
     if (deps.config.NODE_ENV === 'production') reply.header('strict-transport-security', 'max-age=31536000; includeSubDomains');
     // Las respuestas con sesión o datos del negocio no se guardan en cachés intermedias.
-    if (request.headers.authorization !== undefined || request.url.startsWith('/api/v1/auth/')) reply.header('cache-control', 'no-store');
+    if (request.headers.authorization !== undefined || isAuthRoute(request)) reply.header('cache-control', 'no-store');
   });
 
   app.addHook('preSerialization', async (request, _reply, payload) => maskForViewer(request.auth?.role, request.url, payload));

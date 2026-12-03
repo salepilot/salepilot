@@ -110,6 +110,42 @@ describe('errores', () => {
   });
 });
 
+describe('control de Origin en producción', () => {
+  const buildProduction = () =>
+    buildServer({
+      config: {
+        LOG_LEVEL: 'silent',
+        NODE_ENV: 'production',
+        APP_BASE_URL: 'https://panel.example.com',
+        CORS_ALLOWED_ORIGINS: ['https://panel.example.com'],
+      },
+      isReady: async () => true,
+      silent: true,
+    });
+
+  it('rechaza un Origin ajeno en las rutas de sesión, también con la ruta codificada', async () => {
+    const app = buildProduction();
+    app.post('/api/v1/auth/logout', async () => ({ ok: true }));
+
+    const allowed = await app.inject({ method: 'POST', url: '/api/v1/auth/logout', headers: { origin: 'https://panel.example.com' } });
+    expect(allowed.statusCode).toBe(200);
+
+    const foreign = await app.inject({ method: 'POST', url: '/api/v1/auth/logout', headers: { origin: 'https://store.example.com' } });
+    expect(foreign.statusCode).toBe(403);
+
+    const encoded = await app.inject({ method: 'POST', url: '/api/v1/%61uth/logout', headers: { origin: 'https://store.example.com' } });
+    expect(encoded.statusCode).toBe(403);
+  });
+
+  it('no exige Origin en las rutas que no son de sesión', async () => {
+    const app = buildProduction();
+    app.post('/api/v1/store/checkout', async () => ({ ok: true }));
+
+    const response = await app.inject({ method: 'POST', url: '/api/v1/store/checkout', headers: { origin: 'https://store.example.com' } });
+    expect(response.statusCode).toBe(200);
+  });
+});
+
 describe('techo global de rutas públicas', () => {
   it('responde 429 con Retry-After al superarlo y deja pasar el resto de rutas', async () => {
     let hits = 0;

@@ -15,7 +15,12 @@ describe('reautenticación antes de acciones sensibles (passkeys y Google; API c
   let ipSeq = 0;
   const nextIp = (): string => `10.99.${Math.floor(ipSeq / 250)}.${(ipSeq += 1) % 250}`;
   const auth = (t: TestTenant): Record<string, string> => ({ authorization: `Bearer ${t.tokens.owner}`, ...CSRF });
-  const reauth = (t: TestTenant, body: unknown): Promise<ApiResult> => h.call('POST', '/auth/reauth', body, auth(t), nextIp());
+  const login = (t: TestTenant): Promise<ApiResult> => h.call('POST', '/auth/login', { email: t.emails.owner, password: TEST_PASSWORD }, CSRF, nextIp());
+  const refreshTokenOf = (session: ApiResult): string => /refresh=([^;]+)/.exec(session.headers['set-cookie'] ?? '')?.[1] ?? '';
+  const reauth = async (t: TestTenant, body: unknown): Promise<ApiResult> => {
+    const session = await login(t);
+    return h.call('POST', '/auth/reauth', body, { ...auth(t), cookie: `refresh=${refreshTokenOf(session)}` }, nextIp());
+  };
   const options = (t: TestTenant, reauthToken: string): Promise<ApiResult> => h.call('POST', '/auth/passkeys/options', { reauthToken }, auth(t), nextIp());
   const link = (t: TestTenant, reauthToken: string): Promise<ApiResult> => h.call('POST', '/auth/google/link', { returnTo: '/acceso/metodos', reauthToken }, auth(t), nextIp());
 
@@ -29,11 +34,30 @@ describe('reautenticación antes de acciones sensibles (passkeys y Google; API c
     expect((await link(t, token)).status).toBe(200);
   });
 
-  it('contraseña incorrecta: 401 y no hay token', async () => {
+  it('se autentica con la cookie (no el access token) y renueva la sesión: access token nuevo y refresh rotado', async () => {
     const t = await h.newTenant({ users: true });
-    const wrong = await reauth(t, { currentPassword: 'OtraClave123' });
+    const session = await login(t);
+    const cookie = `refresh=${refreshTokenOf(session)}`;
+    // Sin bearer: la cookie basta, también con el access token ya vencido.
+    h.clock.advanceMinutes(70);
+    const response = await h.call('POST', '/auth/reauth', { currentPassword: TEST_PASSWORD }, { ...CSRF, cookie }, nextIp());
+    expect(response.status).toBe(200);
+    expect(typeof response.body['reauthToken']).toBe('string');
+    expect(typeof response.body['accessToken']).toBe('string');
+    expect(response.body['expiresIn']).toBe(300);
+    // La cookie presentada se consumió al renovar: ya no sirve para renovar de nuevo.
+    expect((await h.call('POST', '/auth/refresh', undefined, { cookie }, nextIp())).status).toBe(401);
+  });
+
+  it('contraseña incorrecta: 401, sin token y sin romper la sesión', async () => {
+    const t = await h.newTenant({ users: true });
+    const session = await login(t);
+    const cookie = `refresh=${refreshTokenOf(session)}`;
+    const wrong = await h.call('POST', '/auth/reauth', { currentPassword: 'OtraClave123' }, { ...auth(t), cookie }, nextIp());
     expect(wrong.status).toBe(401);
     expect(wrong.body['reauthToken']).toBeUndefined();
+    // El intento fallido no renovó: la cookie sigue abriendo una sesión.
+    expect((await h.call('POST', '/auth/refresh', undefined, { cookie }, nextIp())).status).toBe(200);
   });
 
   it('sin sesión, 401', async () => {

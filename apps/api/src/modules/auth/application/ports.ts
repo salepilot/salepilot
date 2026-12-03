@@ -21,6 +21,8 @@ export interface AuthStore {
   consumeRefreshToken(tokenHash: string, now: Date): Promise<RefreshTokenRecord | null>;
   /** Familia a la que pertenece un token ya usado o vencido (para detectar reutilización). */
   findRefreshTokenFamily(tokenHash: string): Promise<string | null>;
+  /** Lee a quién pertenece un refresh token vigente sin consumirlo (para verificar la identidad antes de rotar). */
+  peekRefreshToken(tokenHash: string, now: Date): Promise<{ userId: string; tenantId: string; familyId: string } | null>;
   revokeFamily(familyId: string, now: Date): Promise<void>;
   isRefreshTokenRevoked(tokenHash: string): Promise<boolean>;
   /** Revoca todas las sesiones de la persona salvo la indicada (la actual, si se conoce). */

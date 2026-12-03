@@ -108,7 +108,7 @@ export const TrialStatus: React.FC<TrialStatusProps> = ({ collapsed = false, det
   const { t } = useTranslation();
   const { status, daysRemaining, periodDaysRemaining, trialEndsAt } = useTrial();
   const canManage = useCan('billing:manage').allowed;
-  const [cardState, setCardState] = usePersistentSelection(CARD_STORAGE_KEY, CARD_STATES, 'expanded');
+  const [cardState, setCardState] = usePersistentSelection(CARD_STORAGE_KEY, CARD_STATES, 'minimized');
   const isCardExpanded = cardState === 'expanded';
 
   const isTrialing = status === 'trialing';

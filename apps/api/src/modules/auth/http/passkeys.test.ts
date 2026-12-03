@@ -26,7 +26,8 @@ describe('passkeys (WebAuthn) con un autenticador simulado (API completa, Mongo 
 
   /** Confirma la identidad con la contraseña (reautenticación) y devuelve el token que exigen las acciones sensibles. */
   const reauth = async (t: TestTenant): Promise<string> => {
-    const response = await h.call('POST', '/auth/reauth', { currentPassword: TEST_PASSWORD }, auth(t), nextIp());
+    const session = await h.call('POST', '/auth/login', { email: t.emails.owner, password: TEST_PASSWORD }, CSRF, nextIp());
+    const response = await h.call('POST', '/auth/reauth', { currentPassword: TEST_PASSWORD }, { ...auth(t), cookie: `refresh=${cookieValue(session, 'refresh')}` }, nextIp());
     expect(response.status).toBe(200);
     return String(response.body['reauthToken']);
   };

@@ -170,6 +170,14 @@ export const createMongoAuthStore = (db: Db): AuthStore => {
       return doc ? doc.familyId : null;
     },
 
+    peekRefreshToken: async (tokenHash, now) => {
+      const doc = await refreshTokens.findOne(
+        { _id: tokenHash, usedAt: null, revokedAt: null, expiresAt: { $gt: now } },
+        { projection: { familyId: 1, userId: 1, tenantId: 1 } },
+      );
+      return doc ? { userId: doc.userId, tenantId: doc.tenantId, familyId: doc.familyId } : null;
+    },
+
     isRefreshTokenRevoked: async (tokenHash) => (await refreshTokens.countDocuments({ _id: tokenHash, revokedAt: { $ne: null } }, { limit: 1 })) > 0,
 
     revokeFamily: async (familyId, now) => {

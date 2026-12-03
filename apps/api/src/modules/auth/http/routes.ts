@@ -17,7 +17,7 @@ import { confirmTotp, disableTotp, mfaStatus, regenerateRecoveryCodes, setupTotp
 import { OAUTH_POLICY } from '../domain/identityPolicy.js';
 import { completeSignup, SIGNUP_SESSION_SECONDS, verifySignupCode } from '../application/signupUseCases.js';
 import {
-  reauthenticate,
+  reauthenticateWithSession,
   requireReauth,
   requestCode,
   resetPassword,
@@ -180,13 +180,20 @@ export const createAuthRoutes =
       return reply.code(204).send();
     });
 
-    kit.define(app, 'authReauth', async (request) => {
-      if (!request.auth) {
-        throw unauthenticated();
-      }
+    kit.define(app, 'authReauth', async (request, reply) => {
       const { body } = request;
-      const result = await reauthenticate(deps, request.auth, 'currentPassword' in body ? { currentPassword: body.currentPassword } : { reauthCode: body.reauthCode });
-      const response: JsonResponse<'authReauth', 200> = result;
+      const { reauthToken, expiresIn, session } = await reauthenticateWithSession(
+        deps,
+        request.cookies[REFRESH_COOKIE],
+        'currentPassword' in body ? { currentPassword: body.currentPassword } : { reauthCode: body.reauthCode },
+      );
+      setRefreshCookie(reply, session.refreshToken, session.refreshExpiresAt);
+      const response: JsonResponse<'authReauth', 200> = {
+        reauthToken,
+        expiresIn,
+        accessToken: session.accessToken,
+        accessExpiresIn: session.expiresIn,
+      };
       return response;
     });
 

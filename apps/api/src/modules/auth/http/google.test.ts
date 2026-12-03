@@ -278,12 +278,15 @@ describe('Google OAuth con un proveedor simulado (API completa, Mongo en memoria
 
   describe('vincular y desvincular desde Métodos de acceso', () => {
     const signedIn = async (t: TestTenant): Promise<Record<string, string>> => bearer(t.tokens.owner);
-    /** Cuerpo de «vincular»: exige confirmar la identidad primero (reautenticación con la contraseña). */
-    const linkBodyFor = async (t: TestTenant): Promise<{ returnTo: string; reauthToken: string }> => {
-      const response = await h.call('POST', '/auth/reauth', { currentPassword: TEST_PASSWORD }, { ...(await signedIn(t)), 'x-requested-with': 'salepilot' }, nextIp());
+    /** Confirma la identidad con la contraseña (reautenticación) y devuelve el token que exigen las acciones sensibles. */
+    const reauthTokenFor = async (t: TestTenant): Promise<string> => {
+      const session = await h.call('POST', '/auth/login', { email: t.emails.owner, password: TEST_PASSWORD }, {}, nextIp());
+      const response = await h.call('POST', '/auth/reauth', { currentPassword: TEST_PASSWORD }, { ...(await signedIn(t)), cookie: `refresh=${cookieValue(session, 'refresh')}`, 'x-requested-with': 'salepilot' }, nextIp());
       expect(response.status).toBe(200);
-      return { ...LINK_BODY, reauthToken: String(response.body['reauthToken']) };
+      return String(response.body['reauthToken']);
     };
+    /** Cuerpo de «vincular»: exige confirmar la identidad primero (reautenticación con la contraseña). */
+    const linkBodyFor = async (t: TestTenant): Promise<{ returnTo: string; reauthToken: string }> => ({ ...LINK_BODY, reauthToken: await reauthTokenFor(t) });
 
     it('vincular exige sesión (401 sin ella) y devuelve la dirección de Google con la cookie de enlace', async () => {
       expect((await h.call('POST', '/auth/google/link', LINK_BODY, { 'x-requested-with': 'salepilot' }, nextIp())).status).toBe(401);
@@ -323,10 +326,7 @@ describe('Google OAuth con un proveedor simulado (API completa, Mongo en memoria
       const t = await people();
       await linkGoogle(t, 'sub-desvincular');
       const base = { ...(await signedIn(t)), 'x-requested-with': 'salepilot' };
-      const reauthed = async (): Promise<Record<string, string>> => {
-        const response = await h.call('POST', '/auth/reauth', { currentPassword: TEST_PASSWORD }, base, nextIp());
-        return { ...base, 'x-reauth-token': String(response.body['reauthToken']) };
-      };
+      const reauthed = async (): Promise<Record<string, string>> => ({ ...base, 'x-reauth-token': await reauthTokenFor(t) });
       // Sin confirmar la identidad no se desvincula nada.
       const unconfirmed = await h.call('DELETE', '/auth/identities/idn_sub-desvincular', undefined, base);
       expect([unconfirmed.status, unconfirmed.body['code']]).toEqual([403, 'reauth_required']);

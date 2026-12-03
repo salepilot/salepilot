@@ -529,7 +529,9 @@ export interface paths {
          * Confirmar la identidad antes de una acción sensible
          * @description Reautenticación (PROPUESTA 0.4.11, 2026-12-02). Con contraseña: `currentPassword`. Cuenta sin contraseña: `reauthCode`, el código de
          *     6 dígitos solicitado con /auth/forgot-password para el correo de la sesión. El token devuelto solo sirve para la misma persona, vence en
-         *     `expiresIn` segundos y lo exigen `/auth/passkeys/options` y `/auth/google/link`. No sustituye la sesión.
+         *     `expiresIn` segundos y lo exigen `/auth/passkeys/options` y `/auth/google/link`.
+         *     Se autentica con la cookie de refresh (no con el access token): así la confirmación funciona aunque el access token haya vencido. Si la
+         *     identidad es correcta, renueva la sesión (rota el refresh y entrega un access token nuevo en `accessToken`); un intento fallido no la rompe.
          */
         post: operations["authReauth"];
         delete?: never;
@@ -10302,7 +10304,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Redirige al front con el catálogo cerrado: ok/login, ok/welcome, ok/identity_linked, new/google_signup_required, error/oauth_failed o error/rate_limited. Nunca agrega tokens, correos, IDs ni mensajes del proveedor a la URL. */
+            /** @description Redirige al front con el catálogo cerrado: ok/login, ok/welcome, ok/identity_linked, ok/mfa_required (falta el segundo paso; el reto queda en la cookie), new/google_signup_required, error/oauth_failed o error/rate_limited. Nunca agrega tokens, correos, IDs ni mensajes del proveedor a la URL. */
             302: {
                 headers: {
                     Location?: string;
@@ -10654,7 +10656,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Identidad confirmada. */
+            /** @description Identidad confirmada y sesión renovada. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -10663,13 +10665,24 @@ export interface operations {
                     "application/json": {
                         /** @description Token opaco de un solo propósito; no se guarda en el navegador. */
                         reauthToken: string;
-                        /** @example 300 */
+                        /**
+                         * @description Segundos de vigencia del token de reautenticación.
+                         * @example 300
+                         */
                         expiresIn: number;
+                        /** @description Access token renovado por la confirmación de identidad. */
+                        accessToken: string;
+                        /**
+                         * @description Segundos de vigencia del access token renovado.
+                         * @example 900
+                         */
+                        accessExpiresIn: number;
                     };
                 };
             };
             400: components["responses"]["AuthCodeInvalidError"];
             401: components["responses"]["401Error"];
+            403: components["responses"]["AccountNotOperationalError"];
             422: components["responses"]["422Error"];
             429: components["responses"]["AuthRateLimitedError"];
         };

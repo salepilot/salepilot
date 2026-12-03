@@ -153,11 +153,18 @@ export interface RefreshedSession {
   refreshExpiresAt: Date;
 }
 
+/** Sesión renovada desde la cookie de refresh, junto con la persona a la que pertenece (para reautenticar sin access token vigente). */
+export interface RenewedSession {
+  userId: string;
+  session: RefreshedSession;
+}
+
 /**
  * Rota el refresh token. Un token ya usado vuelve a presentarse solo si fue robado o copiado:
- * se revoca toda su familia para que ninguna de las dos copias siga viva.
+ * se revoca toda su familia para que ninguna de las dos copias siga viva. Devuelve también la persona
+ * (`userId`): la usa `refresh` y `reauthenticateWithSession`.
  */
-export const refresh = async (deps: AuthDeps, presentedToken: string | undefined): Promise<RefreshedSession> => {
+export const renewSession = async (deps: AuthDeps, presentedToken: string | undefined): Promise<RenewedSession> => {
   if (!presentedToken) {
     throw unauthenticated();
   }
@@ -187,6 +194,11 @@ export const refresh = async (deps: AuthDeps, presentedToken: string | undefined
     await deps.store.revokeFamily(consumed.familyId, deps.clock.now());
     throw unauthenticated();
   }
+  return { userId: user.id, session };
+};
+
+export const refresh = async (deps: AuthDeps, presentedToken: string | undefined): Promise<RefreshedSession> => {
+  const { session } = await renewSession(deps, presentedToken);
   return session;
 };
 

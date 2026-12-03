@@ -14,7 +14,7 @@ import { OTP_POLICY, REAUTH_TTL_SECONDS, mailCeilingFor, type CodePurpose } from
 import { checkNewPassword } from '../domain/passwordPolicy.js';
 import type { CaptchaPort, CodeCrypto, CodeStore, MailPort } from './otpPorts.js';
 import type { AuthContext, UserRecord } from '../domain/types.js';
-import { applyNewPassword, openSession, requireValidNewPassword, reservePasswordAttempt, type AccessOutcome, type AuthDeps } from './useCases.js';
+import { applyNewPassword, openSession, renewSession, requireValidNewPassword, reservePasswordAttempt, type AccessOutcome, type AuthDeps, type RefreshedSession } from './useCases.js';
 
 const HOUR_MS = 3_600_000;
 const DAY_MS = 86_400_000;
@@ -186,10 +186,10 @@ export const setPasswordWithCode = async (
  */
 export const reauthenticate = async (
   deps: OtpDeps,
-  auth: AuthContext,
+  userId: string,
   proof: { currentPassword: string } | { reauthCode: string },
 ): Promise<{ reauthToken: string; expiresIn: number }> => {
-  const user = await deps.store.findUserById(auth.userId);
+  const user = await deps.store.findUserById(userId);
   if (!user) throw unauthenticated();
   if ('currentPassword' in proof) {
     await reservePasswordAttempt(deps, user.email);
@@ -204,6 +204,23 @@ export const reauthenticate = async (
   }
   const expiresAt = deps.clock.now().getTime() + REAUTH_TTL_SECONDS * 1000;
   return { reauthToken: deps.codeCrypto.signReauth(user.id, expiresAt), expiresIn: REAUTH_TTL_SECONDS };
+};
+
+/**
+ * Confirma la identidad con la cookie de refresh: funciona aunque el access token haya vencido. Verifica la identidad sin tocar la
+ * sesión y, solo si es correcta, renueva la sesión (rota el refresh y emite un access token nuevo). Un intento fallido no la rompe.
+ */
+export const reauthenticateWithSession = async (
+  deps: OtpDeps,
+  presentedToken: string | undefined,
+  proof: { currentPassword: string } | { reauthCode: string },
+): Promise<{ reauthToken: string; expiresIn: number; session: RefreshedSession }> => {
+  if (!presentedToken) throw unauthenticated();
+  const peeked = await deps.store.peekRefreshToken(deps.refreshTokens.hash(presentedToken), deps.clock.now());
+  if (!peeked) throw unauthenticated();
+  const { reauthToken, expiresIn } = await reauthenticate(deps, peeked.userId, proof);
+  const { session } = await renewSession(deps, presentedToken);
+  return { reauthToken, expiresIn, session };
 };
 
 /** 403 `reauth_required` si el token falta, venció, está alterado o es de otra persona. */

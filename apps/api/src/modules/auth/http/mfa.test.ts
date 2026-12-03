@@ -42,7 +42,8 @@ describe('verificación en dos pasos (API completa, Mongo en memoria)', { timeou
   };
 
   const reauth = async (t: TestTenant): Promise<string> => {
-    const response = await h.call('POST', '/auth/reauth', { currentPassword: TEST_PASSWORD }, bearer(t), nextIp());
+    const session = await login(t);
+    const response = await h.call('POST', '/auth/reauth', { currentPassword: TEST_PASSWORD }, { ...bearer(t), cookie: `refresh=${cookieValue(session, 'refresh')}` }, nextIp());
     expect(response.status).toBe(200);
     return String(response.body['reauthToken']);
   };

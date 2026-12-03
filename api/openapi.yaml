@@ -1416,12 +1416,15 @@ paths:
     post:
       summary: Confirmar la identidad antes de una acción sensible
       operationId: authReauth
-      x-roles: [owner, admin, agent, viewer]
+      x-roles: [public]
       x-consumer: "Front: diálogo «Confirma que eres tú» antes de agregar una passkey o vincular Google; API: comprueba la contraseña o el código y entrega un token de 5 minutos."
       description: |
         Reautenticación (PROPUESTA 0.4.11, 2026-12-02). Con contraseña: `currentPassword`. Cuenta sin contraseña: `reauthCode`, el código de
         6 dígitos solicitado con /auth/forgot-password para el correo de la sesión. El token devuelto solo sirve para la misma persona, vence en
-        `expiresIn` segundos y lo exigen `/auth/passkeys/options` y `/auth/google/link`. No sustituye la sesión.
+        `expiresIn` segundos y lo exigen `/auth/passkeys/options` y `/auth/google/link`.
+        Se autentica con la cookie de refresh (no con el access token): así la confirmación funciona aunque el access token haya vencido. Si la
+        identidad es correcta, renueva la sesión (rota el refresh y entrega un access token nuevo en `accessToken`); un intento fallido no la rompe.
+      security: []
       requestBody:
         required: true
         content:
@@ -1445,23 +1448,33 @@ paths:
                       example: "123456"
       responses:
         '200':
-          description: Identidad confirmada.
+          description: Identidad confirmada y sesión renovada.
           content:
             application/json:
               schema:
                 type: object
-                required: [reauthToken, expiresIn]
+                required: [reauthToken, expiresIn, accessToken, accessExpiresIn]
                 properties:
                   reauthToken:
                     type: string
                     description: Token opaco de un solo propósito; no se guarda en el navegador.
                   expiresIn:
                     type: integer
+                    description: Segundos de vigencia del token de reautenticación.
                     example: 300
+                  accessToken:
+                    type: string
+                    description: Access token renovado por la confirmación de identidad.
+                  accessExpiresIn:
+                    type: integer
+                    description: Segundos de vigencia del access token renovado.
+                    example: 900
         '400':
           $ref: '#/components/responses/AuthCodeInvalidError'
         '401':
           $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/AccountNotOperationalError'
         '422':
           $ref: '#/components/responses/422Error'
         '429':
