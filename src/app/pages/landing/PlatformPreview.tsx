@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from '@/shared/i18n';
 import { formatCurrencyCOP, formatDateTime } from '@/shared/i18n/formatters';
-import { BrandLogo, Icon, IconButton, SourcesFooter, Tooltip } from '@/shared/ui';
+import { AlertBanner, BrandLogo, Icon, IconButton, SourcesFooter } from '@/shared/ui';
 import { DEMO_BOT_CONFIDENCE, DEMO_BOT_SOURCE, DEMO_PRODUCT } from './demo.constants';
 
 const PREFERS_REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
@@ -511,7 +511,7 @@ export const PlatformPreview = () => {
                 type="button"
                 aria-label={t('common.send')}
                 disabled={stepData.sender !== 'advisor' || phase !== 'sending'}
-                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-all shadow-2xs ${
+                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-all shadow-2xs ${
                   stepData.sender === 'advisor' && phase === 'sending'
                     ? 'bg-[var(--color-primary)] text-white scale-110 ring-2 ring-[var(--color-primary-light)]'
                     : 'bg-[var(--color-primary-light)] text-[var(--color-primary)] opacity-80'
@@ -525,44 +525,50 @@ export const PlatformPreview = () => {
       </div>
 
       {/* Barra del reproductor: los controles de la demo, fuera del producto simulado */}
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2 shadow-sm">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1" role="group" aria-label={t('marketing.previewStepsLabel')}>
-            {steps.map((st, idx) => (
-              <Tooltip key={st.id} content={st.badgeText}>
-                <button
-                  type="button"
-                  aria-label={st.badgeText}
-                  aria-current={idx === currentStep ? 'step' : undefined}
-                  onClick={() => advanceStep(idx)}
-                  className="flex min-h-6 min-w-6 items-center justify-center rounded-full transition-colors hover:bg-[var(--color-surface-subtle)]"
-                >
-                  <span
-                    className={`block h-2.5 rounded-full transition-all duration-300 ${
-                      idx === currentStep ? 'w-6 bg-[var(--color-primary)]' : 'w-2.5 bg-[var(--color-border)]'
-                    }`}
-                  />
-                </button>
-              </Tooltip>
-            ))}
-          </div>
-          <span className="text-[11px] font-semibold text-[var(--color-text-muted)]">
-            {isFinished ? (
-              t('marketing.flowSuccessStatus')
-            ) : (
-              <>
+      <div className="mt-3 flex items-center gap-2 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-2 shadow-sm">
+        <IconButton
+          variant="outline"
+          size="sm"
+          onClick={() => advanceStep(Math.max(0, currentStep - 1))}
+          disabled={currentStep === 0}
+          aria-label={t('marketing.previewPrevious')}
+          title={t('marketing.previewPrevious')}
+          tooltipPosition="top"
+        >
+          <Icon size="sm" name="ChevronLeft" />
+        </IconButton>
+
+        <div className="min-w-0 flex-1 text-center" role="status" aria-live="polite">
+          {isFinished ? (
+            <span className="block truncate text-xs font-bold text-[var(--color-success-text)]">
+              {t('marketing.flowSuccessStatus')}
+            </span>
+          ) : (
+            <>
+              <span className="block truncate text-[11px] font-semibold text-[var(--color-text)]">
                 {stepIndicator}
-                {/* eslint-disable-next-line i18next/no-literal-string -- separador tipográfico, no texto */}
-                <span aria-hidden="true"> · </span>
-                <span>{isPlaying ? stepData.badgeText : t('marketing.flowPaused')}</span>
-              </>
-            )}
-          </span>
+              </span>
+              <span className="mt-0.5 block truncate text-[10px] text-[var(--color-text-muted)]">
+                {isPlaying ? stepData.badgeText : t('marketing.flowPaused')}
+              </span>
+            </>
+          )}
         </div>
-        <div className="flex items-center gap-1">
-          <span className="hidden text-[10px] italic text-[var(--color-text-muted)] sm:inline">
-            {isPlaying ? t('marketing.previewPlayingHelp') : t('marketing.previewPausedHelp')}
-          </span>
+
+        <IconButton
+          variant="outline"
+          size="sm"
+          onClick={() => advanceStep(Math.min(steps.length - 1, currentStep + 1))}
+          disabled={currentStep === steps.length - 1}
+          aria-label={t('marketing.previewNext')}
+          title={t('marketing.previewNext')}
+          tooltipPosition="top"
+        >
+          <Icon size="sm" name="ChevronRight" />
+        </IconButton>
+
+        <span className="h-7 w-px bg-[var(--color-border)]" aria-hidden="true" />
+
           <IconButton
             variant="ghost"
             size="sm"
@@ -573,13 +579,14 @@ export const PlatformPreview = () => {
           >
             <Icon size="sm" name={isPlaying ? 'Pause' : 'Play'} />
           </IconButton>
-        </div>
       </div>
 
-      <p className="mt-3 flex items-center justify-center gap-1.5 px-2 text-center text-[11px] leading-relaxed text-[var(--color-text-muted)]">
-        <Icon size="xs" name="Info" className="shrink-0 text-[var(--color-primary)]" />
-        <span>{t('marketing.flowDisclaimer')}</span>
-      </p>
+      <AlertBanner
+        variant="info"
+        title={t('marketing.flowDisclaimerTitle')}
+        description={t('marketing.flowDisclaimer')}
+        className="mt-3"
+      />
     </figure>
   );
 };
