@@ -55,6 +55,8 @@ paths:
                     example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
                   user:
                     $ref: '#/components/schemas/User'
+        '202':
+          $ref: '#/components/responses/MfaChallengeIssued'
         '401':
           description: Credenciales inválidas; el mismo error se usa para correo inexistente y contraseña incorrecta.
           content:
@@ -184,6 +186,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AuthSession'
+        '202':
+          $ref: '#/components/responses/MfaChallengeIssued'
         '401':
           $ref: '#/components/responses/AuthPasskeyInvalidError'
         '429':
@@ -436,6 +440,266 @@ paths:
         '409':
           $ref: '#/components/responses/AuthLastMethodError'
 
+  # ---------------------------------------------------------------------------
+  # VERIFICACIÓN EN DOS PASOS — 0.4.12 (2026-12-03)
+  # ---------------------------------------------------------------------------
+  /auth/mfa:
+    get:
+      summary: Estado de la verificación en dos pasos
+      operationId: authMfaStatus
+      x-roles: [owner, admin, agent, viewer]
+      x-consumer: "Front: tarjeta de Métodos de acceso; API: estado de la cuenta de la sesión."
+      description: >-
+        `available` es `false` si el entorno no tiene llave de cifrado.
+      responses:
+        '200':
+          description: Estado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MfaStatus'
+        '401':
+          $ref: '#/components/responses/401Error'
+
+  /auth/mfa/verify:
+    post:
+      summary: Verificar el segundo paso e iniciar sesión
+      operationId: authMfaVerify
+      x-roles: [public]
+      x-consumer: "Front: paso «Verificación en dos pasos» del acceso; API: valida el reto de la cookie y el código."
+      description: >-
+        El reto viaja solo en la cookie HttpOnly que dejó la respuesta 202. Vale 5 minutos y 5 intentos. Código errado: 400. Sin reto, vencido o sin intentos: 401 `AUTH_MFA_CHALLENGE_EXPIRED`.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  required: [code]
+                  additionalProperties: false
+                  properties:
+                    code:
+                      type: string
+                      pattern: '^[0-9]{6}$'
+                      example: "123456"
+                - type: object
+                  required: [recoveryCode]
+                  additionalProperties: false
+                  properties:
+                    recoveryCode:
+                      type: string
+                      minLength: 10
+                      maxLength: 20
+                      example: ABCDE-FGH23
+      responses:
+        '200':
+          description: Sesión iniciada (access token en el cuerpo y refresh en cookie HttpOnly).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthSession'
+        '400':
+          $ref: '#/components/responses/AuthCodeInvalidError'
+        '401':
+          $ref: '#/components/responses/AuthMfaChallengeExpiredError'
+        '422':
+          $ref: '#/components/responses/422Error'
+        '429':
+          $ref: '#/components/responses/AuthRateLimitedError'
+        '503':
+          $ref: '#/components/responses/503MfaUnavailableError'
+
+  /auth/mfa/totp/setup:
+    post:
+      summary: Empezar a activar la app autenticadora
+      operationId: authMfaTotpSetup
+      x-roles: [owner, admin, agent, viewer]
+      x-consumer: "Front: alta de la verificación en dos pasos, paso QR; API: genera un secreto pendiente."
+      description: >-
+        El secreto pendiente vale 10 minutos y reemplaza al anterior. No activa nada todavía. Exige reautenticación.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reauthToken]
+              additionalProperties: false
+              properties:
+                reauthToken:
+                  type: string
+      responses:
+        '200':
+          description: Secreto pendiente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MfaTotpSetup'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/ReauthRequiredError'
+        '409':
+          $ref: '#/components/responses/MfaStateConflictError'
+        '422':
+          $ref: '#/components/responses/422Error'
+        '429':
+          $ref: '#/components/responses/AuthRateLimitedError'
+        '503':
+          $ref: '#/components/responses/503MfaUnavailableError'
+
+  /auth/mfa/totp/confirm:
+    post:
+      summary: Confirmar el primer código y activar
+      operationId: authMfaTotpConfirm
+      x-roles: [owner, admin, agent, viewer]
+      x-consumer: "Front: alta, paso del primer código; API: activa, entrega los códigos de recuperación y cierra las demás sesiones."
+      description: >-
+        Los códigos de recuperación solo se ven en esta respuesta. Sin secreto pendiente vigente, 409 `mfa_setup_expired`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              additionalProperties: false
+              properties:
+                code:
+                  type: string
+                  pattern: '^[0-9]{6}$'
+      responses:
+        '200':
+          description: Activada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MfaRecoveryCodes'
+        '400':
+          $ref: '#/components/responses/AuthCodeInvalidError'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '409':
+          $ref: '#/components/responses/MfaStateConflictError'
+        '422':
+          $ref: '#/components/responses/422Error'
+        '429':
+          $ref: '#/components/responses/AuthRateLimitedError'
+        '503':
+          $ref: '#/components/responses/503MfaUnavailableError'
+
+  /auth/mfa/totp/disable:
+    post:
+      summary: Desactivar la verificación en dos pasos
+      operationId: authMfaTotpDisable
+      x-roles: [owner, admin, agent, viewer]
+      x-consumer: "Front: diálogo de desactivación; API: quita el segundo factor y cierra las demás sesiones."
+      description: >-
+        Exige reautenticación y un código TOTP o de recuperación.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  required: [reauthToken, code]
+                  additionalProperties: false
+                  properties:
+                    reauthToken:
+                      type: string
+                    code:
+                      type: string
+                      pattern: '^[0-9]{6}$'
+                      example: "123456"
+                - type: object
+                  required: [reauthToken, recoveryCode]
+                  additionalProperties: false
+                  properties:
+                    reauthToken:
+                      type: string
+                    recoveryCode:
+                      type: string
+                      minLength: 10
+                      maxLength: 20
+                      example: ABCDE-FGH23
+      responses:
+        '204':
+          description: Desactivada.
+        '400':
+          $ref: '#/components/responses/AuthCodeInvalidError'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/ReauthRequiredError'
+        '409':
+          $ref: '#/components/responses/MfaStateConflictError'
+        '422':
+          $ref: '#/components/responses/422Error'
+        '429':
+          $ref: '#/components/responses/AuthRateLimitedError'
+        '503':
+          $ref: '#/components/responses/503MfaUnavailableError'
+
+  /auth/mfa/recovery-codes:
+    post:
+      summary: Generar códigos de recuperación nuevos
+      operationId: authMfaRecoveryCodes
+      x-roles: [owner, admin, agent, viewer]
+      x-consumer: "Front: Métodos de acceso, «Generar códigos nuevos»; API: reemplaza los anteriores."
+      description: >-
+        Exige reautenticación y un código TOTP o de recuperación. Los códigos anteriores dejan de servir.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+                - type: object
+                  required: [reauthToken, code]
+                  additionalProperties: false
+                  properties:
+                    reauthToken:
+                      type: string
+                    code:
+                      type: string
+                      pattern: '^[0-9]{6}$'
+                      example: "123456"
+                - type: object
+                  required: [reauthToken, recoveryCode]
+                  additionalProperties: false
+                  properties:
+                    reauthToken:
+                      type: string
+                    recoveryCode:
+                      type: string
+                      minLength: 10
+                      maxLength: 20
+                      example: ABCDE-FGH23
+      responses:
+        '200':
+          description: Códigos nuevos, visibles solo en esta respuesta.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MfaRecoveryCodes'
+        '400':
+          $ref: '#/components/responses/AuthCodeInvalidError'
+        '401':
+          $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/ReauthRequiredError'
+        '409':
+          $ref: '#/components/responses/MfaStateConflictError'
+        '422':
+          $ref: '#/components/responses/422Error'
+        '429':
+          $ref: '#/components/responses/AuthRateLimitedError'
+        '503':
+          $ref: '#/components/responses/503MfaUnavailableError'
+
   /auth/otp/request:
     post:
       summary: Solicitar un código de acceso por correo
@@ -541,6 +805,8 @@ paths:
                   role: owner
                   tenantId: ten_8811
                   companyName: Modas Medellín
+        '202':
+          $ref: '#/components/responses/MfaChallengeIssued'
         '400':
           $ref: '#/components/responses/AuthCodeInvalidError'
         '429':
@@ -780,7 +1046,7 @@ paths:
         '302':
           description: >
             Redirige al front con el catálogo cerrado: ok/login, ok/welcome,
-            ok/identity_linked, new/google_signup_required, error/oauth_failed o
+            ok/identity_linked, ok/mfa_required (falta el segundo paso; el reto queda en la cookie), new/google_signup_required, error/oauth_failed o
             error/rate_limited. Nunca agrega tokens, correos, IDs ni mensajes del proveedor a la URL.
           headers:
             Location:
@@ -12022,6 +12288,54 @@ components:
           format: date-time
           example: null
 
+    MfaStatus:
+      type: object
+      required: [available, enabled, enabledAt, recoveryCodesRemaining]
+      properties:
+        available:
+          type: boolean
+        enabled:
+          type: boolean
+        enabledAt:
+          type: [string, 'null']
+          format: date-time
+        recoveryCodesRemaining:
+          type: integer
+          minimum: 0
+    MfaTotpSetup:
+      type: object
+      required: [secret, otpauthUri, qrDataUri, expiresIn]
+      properties:
+        secret:
+          type: string
+          description: Clave en base32 para escribirla a mano. No se guarda en el navegador.
+        otpauthUri:
+          type: string
+        qrDataUri:
+          type: string
+          description: Código QR como imagen SVG en una dirección data, generado por la API.
+        expiresIn:
+          type: integer
+          example: 600
+    MfaRecoveryCodes:
+      type: object
+      required: [recoveryCodes]
+      properties:
+        recoveryCodes:
+          type: array
+          items:
+            type: string
+            example: ABCDE-FGH23
+    MfaChallengeRequired:
+      type: object
+      required: [mfaRequired, expiresIn]
+      properties:
+        mfaRequired:
+          type: boolean
+          const: true
+        expiresIn:
+          type: integer
+          example: 300
     AuthSession:
       type: object
       required: [accessToken, expiresIn, user]
@@ -16405,6 +16719,47 @@ components:
           maxLength: 500
 
   responses:
+    MfaChallengeIssued:
+      description: El primer factor es correcto y la cuenta tiene verificación en dos pasos. No hay sesión todavía; el reto queda en una cookie HttpOnly de 5 minutos.
+      headers:
+        Set-Cookie:
+          description: Cookie __Host-mfa_challenge (HttpOnly, Secure, SameSite=Lax, Path=/, sin Domain).
+          schema:
+            type: string
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/MfaChallengeRequired'
+    AuthMfaChallengeExpiredError:
+      description: El reto del segundo paso no existe, venció o agotó sus intentos.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            code: AUTH_MFA_CHALLENGE_EXPIRED
+            message: La verificación venció. Vuelve a iniciar sesión.
+            requestId: req_mfa_example
+    MfaStateConflictError:
+      description: El estado de la verificación en dos pasos no admite la acción (mfa_already_enabled, mfa_not_enabled o mfa_setup_expired).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            code: mfa_already_enabled
+            message: La verificación en dos pasos ya está activada.
+            requestId: req_mfa_example
+    503MfaUnavailableError:
+      description: La verificación en dos pasos no está configurada en este entorno.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+          example:
+            code: service_unavailable
+            message: La verificación en dos pasos no está disponible por ahora.
+            requestId: req_mfa_example
     AccountNotOperationalError:
       description: |
         PROPUESTA (ajustable, Control Plane fase 5). El negocio está suspendido por la plataforma: el acceso (login y

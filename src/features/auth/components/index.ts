@@ -15,6 +15,7 @@ export * from './GoogleMethodCard';
 export * from './UpcomingMethodsCard';
 export * from './MethodIcon';
 export * from './PasskeyLoginButton';
+export * from './MfaStep';
 export * from './PasskeysCard';
 export * from './ReauthDialog';
 export * from './EmailChip';

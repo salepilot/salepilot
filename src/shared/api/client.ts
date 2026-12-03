@@ -262,6 +262,8 @@ const retryWithFreshToken = async (response: Response, request: Request): Promis
   return apiFetch(copy);
 };
 
+const isSessionMfaPath = (path: string): boolean => path.startsWith('/auth/mfa') && path !== '/auth/mfa/verify';
+
 const MAINTENANCE_CODES: ReadonlySet<string> = new Set(['maintenance', 'unknown_error', 'html_response_error']);
 
 const apiMiddleware: Middleware = {
@@ -273,7 +275,11 @@ const apiMiddleware: Middleware = {
     }
 
     if (schemaPath.startsWith('/auth/')) {
-      return new Request(request, { credentials: 'include' });
+      const withCookies = new Request(request, { credentials: 'include' });
+      // La verificación en dos pasos de una sesión abierta renueva el token vencido como el resto del panel
+      // (instalar la app puede tardar más que su vigencia).
+      if (isSessionMfaPath(schemaPath)) retryCopies.set(withCookies, withCookies.clone());
+      return withCookies;
     }
 
     retryCopies.set(request, request.clone());

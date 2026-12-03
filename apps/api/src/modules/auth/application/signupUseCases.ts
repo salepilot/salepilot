@@ -147,6 +147,11 @@ export const completeSignup = async (
       await deps.subscriptions.startTrial(tenantId, now);
     }
     const companyName = newBusinessName ?? (await deps.store.findTenants([tenantId]))[0]?.name ?? '';
+    // Reintento de un alta a medias cuya cuenta ya activó el segundo paso: la cookie de alta no puede saltárselo.
+    if ((await deps.mfa.find(claimed.userId))?.enabledAt) {
+      await deps.signups.completeSession(tokenHash, now);
+      throw authSignupSessionExpired();
+    }
     const session = await issueSession(deps, user, { tenantId, userId: claimed.userId, role });
     await deps.signups.completeSession(tokenHash, now);
     return { ...session, user: toSessionUser(user, role, tenantId, companyName) };

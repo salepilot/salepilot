@@ -30,6 +30,8 @@ export const describeAccessError = (error: unknown, t: Translate, fallbackKey: T
   if (error.code === 'AUTH_PROVIDER_ERROR') return view('auth.accessError.providerFailed');
   if (error.code === 'AUTH_PASSKEY_INVALID') return view('auth.methods.passkeys.createFailed');
   if (error.code === 'AUTH_CODE_INVALID') return view('auth.accessError.codeInvalid');
+  if (error.code === 'mfa_already_enabled') return view('auth.twoFactor.alreadyOn');
+  if (error.code === 'mfa_not_enabled') return view('auth.twoFactor.notEnabled');
   if (error.code === 'AUTH_SIGNUP_SESSION_EXPIRED') return view('auth.accessError.sessionExpired', true);
   if (error.code === 'CAPTCHA_FAILED') return view('auth.accessError.captcha');
   if (error.code === 'AUTH_CODE_UNAVAILABLE' || error.status === HTTP_SERVICE_UNAVAILABLE) return view('auth.accessError.codeUnavailable');

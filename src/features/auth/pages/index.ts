@@ -5,4 +5,5 @@ export * from './ResetPassword';
 export * from './AccessReturn';
 export * from './ImpersonationHandoff';
 export * from './AccessMethods';
+export * from './TwoFactorSetup';
 export * from './AcceptInvitation';

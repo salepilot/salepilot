@@ -4,6 +4,7 @@ import { authKeys } from './queryKeys';
 import { mapUserDtoToViewModel, type UserViewModel } from './mappers';
 import { parseAccessMethods } from '../model/accessMethods';
 import { ACCESS_METHODS_PATH } from '../model/auth.constants';
+import { isMfaChallenge } from '../model/mfa';
 import { authenticateWithPasskey, isPasskeyAuthEnabled, registerPasskey } from '../model/passkey';
 
 /** Mensaje técnico interno (la UI usa el catálogo i18n). */
@@ -33,7 +34,7 @@ export const useLoginMutation = () => {
         body: { email, password },
       });
 
-      if (response.error || !response.data) {
+      if (response.error || !response.data || isMfaChallenge(response.data)) {
         throw new Error(EMPTY_AUTH_ERROR);
       }
 

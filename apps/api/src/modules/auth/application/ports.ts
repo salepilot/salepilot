@@ -22,6 +22,7 @@ export interface AuthStore {
   /** Familia a la que pertenece un token ya usado o vencido (para detectar reutilización). */
   findRefreshTokenFamily(tokenHash: string): Promise<string | null>;
   revokeFamily(familyId: string, now: Date): Promise<void>;
+  isRefreshTokenRevoked(tokenHash: string): Promise<boolean>;
   /** Revoca todas las sesiones de la persona salvo la indicada (la actual, si se conoce). */
   revokeUserFamiliesExcept(userId: string, keepFamilyId: string | null, now: Date): Promise<void>;
   updatePasswordHash(userId: string, passwordHash: string): Promise<void>;

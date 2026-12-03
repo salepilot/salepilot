@@ -151,5 +151,5 @@ export interface WebAuthnPort {
     challenge: string;
     credential: PasskeyAssertion;
     stored: { credentialId: string; publicKey: Bytes; counter: number; transports: string[] };
-  }): Promise<{ newCounter: number } | null>;
+  }): Promise<{ newCounter: number; userVerified: boolean } | null>;
 }

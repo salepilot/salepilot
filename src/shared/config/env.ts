@@ -34,6 +34,11 @@ const envSchema = z.object({
     .enum(['true', 'false'])
     .optional()
     .transform((val) => (val === undefined ? isDevelopmentMode : val === 'true')),
+  /** Administración de la verificación en dos pasos. Sin valor: visible en desarrollo y oculta fuera de él (la API necesita ENCRYPTION_MASTER_KEY). */
+  VITE_AUTH_2FA_ENABLED: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((val) => (val === undefined ? isDevelopmentMode : val === 'true')),
   /** Inicio de sesión y administración de passkeys. Sin valor: visible en desarrollo y oculto fuera de él (requiere WEBAUTHN_* en la API). */
   VITE_AUTH_PASSKEY_ENABLED: z
     .enum(['true', 'false'])

@@ -134,7 +134,7 @@ describe('Acceso con correo primero', { timeout: 30_000 }, () => {
   });
 
   it('logs in with the password and shows one neutral error when it fails', async () => {
-    login.mockResolvedValueOnce(false);
+    login.mockResolvedValueOnce('failed');
     render(wrap(<Login />));
     await goToPasswordStep();
     fireEvent.change(screen.getByLabelText(/^contraseña/i), { target: { value: 'incorrecta' } });

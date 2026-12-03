@@ -152,7 +152,9 @@ export const createSimpleWebAuthn = (options: WebAuthnOptions): WebAuthnPort => 
           requireUserVerification,
         });
         // La librería ya rechaza un contador que retrocede (cuando alguno de los dos es mayor que 0).
-        return verified.verified ? { newCounter: verified.authenticationInfo.newCounter } : null;
+        return verified.verified
+          ? { newCounter: verified.authenticationInfo.newCounter, userVerified: verified.authenticationInfo.userVerified }
+          : null;
       } catch {
         return null;
       }

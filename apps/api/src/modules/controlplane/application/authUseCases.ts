@@ -5,7 +5,7 @@ import type { FieldCipher } from '../../../shared/crypto/fieldCipher.js';
 import { enforceRateLimit, type RateLimiter } from '../../../shared/rateLimit/rateLimiter.js';
 import type { Clock, PasswordHasher, RefreshTokenFactory } from '../../auth/application/ports.js';
 import { CP_LOGIN_FAILED_MESSAGE, CP_POLICY } from '../domain/policy.js';
-import { verifyTotp } from '../domain/totp.js';
+import { verifyTotp } from '../../../shared/crypto/totp.js';
 import type { CpAccountRecord } from '../domain/types.js';
 import { recordAudit, type AuditDeps } from './audit.js';
 import type { CpAccessTokens, CpAccountStore, CpSessionStore, MfaChallengeStore } from './ports.js';

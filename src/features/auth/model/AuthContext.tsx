@@ -10,8 +10,11 @@ import { resetDismissedBanners } from '@/shared/hooks';
 import { InactivityDialog } from '../components/InactivityDialog';
 import { ACTIVITY_MESSAGE, AUTH_CHANNEL, EMPTY_SWITCH_RESPONSE, INACTIVITY_REASON, LOGOUT_MESSAGE, MISSING_AUTH_PROVIDER, SESSION_MESSAGE, UNKNOWN_MEMBERSHIP } from './auth.session.constants';
 import { parseMemberships, type Membership } from './membership';
+import { isMfaChallenge } from './mfa';
 import { setImpersonation, type ImpersonationInfo } from './impersonationSession';
 import { useInactivityGuard } from './useInactivityGuard';
+
+export type LoginResult = 'signed_in' | 'mfa' | 'failed';
 
 type AuthContextType = {
   user: User | null;
@@ -20,7 +23,8 @@ type AuthContextType = {
   inactivityWarning: boolean;
   /** true si la última sesión se cerró por inactividad (solo en memoria); el login lo explica. */
   sessionEndedByInactivity?: boolean;
-  login: (email: string, password: string) => Promise<boolean>;
+  /** `mfa`: la contraseña es correcta y falta el segundo paso; todavía no hay sesión. */
+  login: (email: string, password: string) => Promise<LoginResult>;
   /** Adopta una sesión que el servidor ya emitió (p. ej. al completar el registro). */
   /** Adopta la sesión; con redirectTo, GuestOnly manda a esa ruta en cuanto hay sesión (sin carreras con el router). */
   startSession: (accessToken: string, user: User, redirectTo?: string) => void;
@@ -278,13 +282,15 @@ export const AuthProvider = ({
     realtimeClient.connect();
   };
 
-  const login = async (email: string, password: string): Promise<boolean> => {
+  const login = async (email: string, password: string): Promise<LoginResult> => {
     const res = await apiClient.POST('/auth/login', {
       body: {
         email,
         password,
       },
     });
+
+    if (res.data && isMfaChallenge(res.data)) return 'mfa';
 
     if (res.data && 'accessToken' in res.data && res.data.accessToken) {
       setAccessToken(res.data.accessToken);
@@ -302,10 +308,10 @@ export const AuthProvider = ({
         setUser(userData);
         announceSession(userData);
         realtimeClient.connect();
-        return true;
+        return 'signed_in';
       }
     }
-    return false;
+    return 'failed';
   };
 
   const hasPermission = useCallback((action: PermissionAction): boolean => {

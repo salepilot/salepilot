@@ -21,7 +21,7 @@ import { opportunitiesHandlers } from './opportunitiesHandlers';
 import { botSimulatorHandlers } from './botSimulatorHandlers';
 import { botStatusHandlers } from './botStatusHandlers';
 import { botDraftHandlers } from './botDraftHandlers';
-import { authHandlers, getMockAuthUser, resolveMockRole, resetTenantMock, setMockAuthUser } from './authHandlers';
+import { authHandlers, completeMockAccess, getMockAuthUser, resolveMockRole, resetTenantMock, setMockAuthUser } from './authHandlers';
 
 const TRANSFER_ENTITIES = ['catalog_products', 'orders', 'contacts'] as const;
 
@@ -83,11 +83,7 @@ export const handlers = [
       tenantId: MOCK_TENANT_ID,
       companyName: MOCK_TENANT_NAME,
     };
-    setMockAuthUser(user);
-    return HttpResponse.json({
-      accessToken: 'mock_jwt_token_abc123',
-      user,
-    });
+    return completeMockAccess(user, { accessToken: 'mock_jwt_token_abc123', user });
   }),
 
   // Avisos y promociones de la landing (los fija el Control Plane).

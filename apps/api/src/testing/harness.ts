@@ -6,7 +6,7 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 import type { CpRole } from '@salepilot/auth-rbac';
 import { createFieldCipherFromConfig } from '../infrastructure/crypto/cipherFromConfig.js';
 import { TOTP_FIELD } from '../modules/controlplane/application/authUseCases.js';
-import { generateTotpSecret, totpCodeAt } from '../modules/controlplane/domain/totp.js';
+import { generateTotpSecret, totpCodeAt } from '../shared/crypto/totp.js';
 import { composeApp } from '../compose.js';
 import { loadConfig } from '../config/env.js';
 import { connectMongo, type MongoConnection } from '../infrastructure/mongo/client.js';

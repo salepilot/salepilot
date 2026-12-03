@@ -19,6 +19,7 @@ Guía operativa (las decisiones viven en `docs/decisiones.md`). El API va en Rai
 | `VITE_MEDIA_ORIGIN` | el mismo origen que `FILE_PUBLIC_BASE_URL` del API |
 | `VITE_TURNSTILE_SITE_KEY` | clave pública de Turnstile |
 | `VITE_AUTH_GOOGLE_ENABLED`, `VITE_AUTH_PASSKEY_ENABLED` | `true` solo si el API ya tiene Google y `WEBAUTHN_*` |
+| `VITE_AUTH_2FA_ENABLED` | `true` solo si el API tiene `ENCRYPTION_MASTER_KEY` creada y respaldada |
 
 ## Variables del API que deben coincidir
 

@@ -6,6 +6,7 @@ import { apiClient, attemptTokenRefresh, setAccessToken } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
 import { useAuth } from '../model/AuthContext';
 import { parseAccessReturn, type AccessReturnOutcome } from '../model/accessReturn';
+import { mfaResumeState } from '../model/mfa';
 import { toSessionUser } from '../model/sessionUser';
 import { googleSignupResumeState } from '../model/signupResume';
 import { ACCESS_METHODS_PATH, IDENTITY_LINKED_STATE } from '../model/auth.constants';
@@ -58,6 +59,8 @@ export const AccessReturn = () => {
     if (outcome.status === 'ok' && outcome.reason === 'identity_linked') {
       // Vinculación: la sesión ya estaba activa (AuthProvider la restauró); solo se vuelve a Métodos de acceso.
       navigate(ACCESS_METHODS_PATH, { replace: true, state: { [IDENTITY_LINKED_STATE.key]: IDENTITY_LINKED_STATE.value } });
+    } else if (outcome.status === 'ok' && outcome.reason === 'mfa_required') {
+      navigate(authPath.login(), { replace: true, state: mfaResumeState });
     } else if (outcome.status === 'new') {
       navigate(authPath.signup(), { replace: true, state: googleSignupResumeState });
     } else if (outcome.status === 'error') {

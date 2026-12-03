@@ -136,28 +136,28 @@ describe('AuthProvider (sesión del panel)', () => {
       render(<Harness />);
       await screen.findByTestId('user');
 
-      let ok = false;
+      let result: string | undefined;
       await act(async () => {
-        ok = await auth.login('nuevo@ejemplo.co', 'Clave-segura-1');
+        result = await auth.login('nuevo@ejemplo.co', 'Clave-segura-1');
       });
 
-      expect(ok).toBe(true);
+      expect(result).toBe('signed_in');
       expect(getAccessToken()).toBe('mock_jwt_token_abc123');
       await waitFor(() => expect(screen.getByTestId('user')).toHaveTextContent('nuevo@ejemplo.co'));
     });
 
-    it('answers false and keeps the person signed out when the login comes back without a session', async () => {
+    it('answers «failed» and keeps the person signed out when the login comes back without a session', async () => {
       setMockAuthUser(null);
       server.use(http.post('/api/v1/auth/login', () => HttpResponse.json({}, { status: 200 })));
       render(<Harness />);
       await screen.findByTestId('user');
 
-      let ok = true;
+      let result: string | undefined;
       await act(async () => {
-        ok = await auth.login('nuevo@ejemplo.co', 'Clave-segura-1');
+        result = await auth.login('nuevo@ejemplo.co', 'Clave-segura-1');
       });
 
-      expect(ok).toBe(false);
+      expect(result).toBe('failed');
       expect(screen.getByTestId('user')).toHaveTextContent('sin-sesion');
     });
 

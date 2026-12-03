@@ -119,6 +119,126 @@ export interface paths {
         patch: operations["authRenamePasskey"];
         trace?: never;
     };
+    "/auth/mfa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Estado de la verificación en dos pasos
+         * @description `available` es `false` si el entorno no tiene llave de cifrado.
+         */
+        get: operations["authMfaStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/mfa/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verificar el segundo paso e iniciar sesión
+         * @description El reto viaja solo en la cookie HttpOnly que dejó la respuesta 202. Vale 5 minutos y 5 intentos. Código errado: 400. Sin reto, vencido o sin intentos: 401 `AUTH_MFA_CHALLENGE_EXPIRED`.
+         */
+        post: operations["authMfaVerify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/mfa/totp/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Empezar a activar la app autenticadora
+         * @description El secreto pendiente vale 10 minutos y reemplaza al anterior. No activa nada todavía. Exige reautenticación.
+         */
+        post: operations["authMfaTotpSetup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/mfa/totp/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirmar el primer código y activar
+         * @description Los códigos de recuperación solo se ven en esta respuesta. Sin secreto pendiente vigente, 409 `mfa_setup_expired`.
+         */
+        post: operations["authMfaTotpConfirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/mfa/totp/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Desactivar la verificación en dos pasos
+         * @description Exige reautenticación y un código TOTP o de recuperación.
+         */
+        post: operations["authMfaTotpDisable"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/mfa/recovery-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generar códigos de recuperación nuevos
+         * @description Exige reautenticación y un código TOTP o de recuperación. Los códigos anteriores dejan de servir.
+         */
+        post: operations["authMfaRecoveryCodes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/otp/request": {
         parameters: {
             query?: never;
@@ -5755,6 +5875,31 @@ export interface components {
              */
             lastUsedAt: string | null;
         };
+        MfaStatus: {
+            available: boolean;
+            enabled: boolean;
+            /** Format: date-time */
+            enabledAt: string | null;
+            recoveryCodesRemaining: number;
+        };
+        MfaTotpSetup: {
+            /** @description Clave en base32 para escribirla a mano. No se guarda en el navegador. */
+            secret: string;
+            otpauthUri: string;
+            /** @description Código QR como imagen SVG en una dirección data, generado por la API. */
+            qrDataUri: string;
+            /** @example 600 */
+            expiresIn: number;
+        };
+        MfaRecoveryCodes: {
+            recoveryCodes: string[];
+        };
+        MfaChallengeRequired: {
+            /** @constant */
+            mfaRequired: true;
+            /** @example 300 */
+            expiresIn: number;
+        };
         AuthSession: {
             /** @example <access-token> */
             accessToken: string;
@@ -8824,6 +8969,65 @@ export interface components {
         };
     };
     responses: {
+        /** @description El primer factor es correcto y la cuenta tiene verificación en dos pasos. No hay sesión todavía; el reto queda en una cookie HttpOnly de 5 minutos. */
+        MfaChallengeIssued: {
+            headers: {
+                /** @description Cookie __Host-mfa_challenge (HttpOnly, Secure, SameSite=Lax, Path=/, sin Domain). */
+                "Set-Cookie"?: string;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["MfaChallengeRequired"];
+            };
+        };
+        /** @description El reto del segundo paso no existe, venció o agotó sus intentos. */
+        AuthMfaChallengeExpiredError: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "code": "AUTH_MFA_CHALLENGE_EXPIRED",
+                 *       "message": "La verificación venció. Vuelve a iniciar sesión.",
+                 *       "requestId": "req_mfa_example"
+                 *     }
+                 */
+                "application/json": components["schemas"]["ApiError"];
+            };
+        };
+        /** @description El estado de la verificación en dos pasos no admite la acción (mfa_already_enabled, mfa_not_enabled o mfa_setup_expired). */
+        MfaStateConflictError: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "code": "mfa_already_enabled",
+                 *       "message": "La verificación en dos pasos ya está activada.",
+                 *       "requestId": "req_mfa_example"
+                 *     }
+                 */
+                "application/json": components["schemas"]["ApiError"];
+            };
+        };
+        /** @description La verificación en dos pasos no está configurada en este entorno. */
+        "503MfaUnavailableError": {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "code": "service_unavailable",
+                 *       "message": "La verificación en dos pasos no está disponible por ahora.",
+                 *       "requestId": "req_mfa_example"
+                 *     }
+                 */
+                "application/json": components["schemas"]["ApiError"];
+            };
+        };
         /**
          * @description PROPUESTA (ajustable, Control Plane fase 5). El negocio está suspendido por la plataforma: el acceso (login y
          *     refresh) y todas las llamadas autenticadas del panel de ese negocio responden 403 `account_not_operational`.
@@ -9261,6 +9465,7 @@ export interface operations {
                     };
                 };
             };
+            202: components["responses"]["MfaChallengeIssued"];
             /** @description Credenciales inválidas; el mismo error se usa para correo inexistente y contraseña incorrecta. */
             401: {
                 headers: {
@@ -9372,6 +9577,7 @@ export interface operations {
                     "application/json": components["schemas"]["AuthSession"];
                 };
             };
+            202: components["responses"]["MfaChallengeIssued"];
             401: components["responses"]["AuthPasskeyInvalidError"];
             422: components["responses"]["422Error"];
             429: components["responses"]["AuthRateLimitedError"];
@@ -9589,6 +9795,202 @@ export interface operations {
             422: components["responses"]["422Error"];
         };
     };
+    authMfaStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Estado. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaStatus"];
+                };
+            };
+            401: components["responses"]["401Error"];
+        };
+    };
+    authMfaVerify: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @example 123456 */
+                    code: string;
+                } | {
+                    /** @example ABCDE-FGH23 */
+                    recoveryCode: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Sesión iniciada (access token en el cuerpo y refresh en cookie HttpOnly). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthSession"];
+                };
+            };
+            400: components["responses"]["AuthCodeInvalidError"];
+            401: components["responses"]["AuthMfaChallengeExpiredError"];
+            422: components["responses"]["422Error"];
+            429: components["responses"]["AuthRateLimitedError"];
+            503: components["responses"]["503MfaUnavailableError"];
+        };
+    };
+    authMfaTotpSetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reauthToken: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Secreto pendiente. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaTotpSetup"];
+                };
+            };
+            401: components["responses"]["401Error"];
+            403: components["responses"]["ReauthRequiredError"];
+            409: components["responses"]["MfaStateConflictError"];
+            422: components["responses"]["422Error"];
+            429: components["responses"]["AuthRateLimitedError"];
+            503: components["responses"]["503MfaUnavailableError"];
+        };
+    };
+    authMfaTotpConfirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    code: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Activada. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaRecoveryCodes"];
+                };
+            };
+            400: components["responses"]["AuthCodeInvalidError"];
+            401: components["responses"]["401Error"];
+            409: components["responses"]["MfaStateConflictError"];
+            422: components["responses"]["422Error"];
+            429: components["responses"]["AuthRateLimitedError"];
+            503: components["responses"]["503MfaUnavailableError"];
+        };
+    };
+    authMfaTotpDisable: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reauthToken: string;
+                    /** @example 123456 */
+                    code: string;
+                } | {
+                    reauthToken: string;
+                    /** @example ABCDE-FGH23 */
+                    recoveryCode: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Desactivada. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["AuthCodeInvalidError"];
+            401: components["responses"]["401Error"];
+            403: components["responses"]["ReauthRequiredError"];
+            409: components["responses"]["MfaStateConflictError"];
+            422: components["responses"]["422Error"];
+            429: components["responses"]["AuthRateLimitedError"];
+            503: components["responses"]["503MfaUnavailableError"];
+        };
+    };
+    authMfaRecoveryCodes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reauthToken: string;
+                    /** @example 123456 */
+                    code: string;
+                } | {
+                    reauthToken: string;
+                    /** @example ABCDE-FGH23 */
+                    recoveryCode: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Códigos nuevos, visibles solo en esta respuesta. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaRecoveryCodes"];
+                };
+            };
+            400: components["responses"]["AuthCodeInvalidError"];
+            401: components["responses"]["401Error"];
+            403: components["responses"]["ReauthRequiredError"];
+            409: components["responses"]["MfaStateConflictError"];
+            422: components["responses"]["422Error"];
+            429: components["responses"]["AuthRateLimitedError"];
+            503: components["responses"]["503MfaUnavailableError"];
+        };
+    };
     authRequestOtp: {
         parameters: {
             query?: never;
@@ -9699,6 +10101,7 @@ export interface operations {
                     "application/json": components["schemas"]["AuthSession"];
                 };
             };
+            202: components["responses"]["MfaChallengeIssued"];
             400: components["responses"]["AuthCodeInvalidError"];
             422: components["responses"]["422Error"];
             429: components["responses"]["AuthRateLimitedError"];

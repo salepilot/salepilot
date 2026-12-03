@@ -14,10 +14,11 @@ interface AccessEmailStepProps {
   isBusy?: boolean;
   onAlternativeBusyChange?: (isBusy: boolean) => void;
   onSubmit: (values: AccessEmailValues) => void;
+  onMfaRequired: () => void;
 }
 
 /** Paso 1 del acceso: Google, passkey o correo. No consulta al servidor, por lo que no revela si la cuenta existe. */
-export const AccessEmailStep = ({ initialEmail, isBusy = false, onAlternativeBusyChange, onSubmit }: AccessEmailStepProps) => {
+export const AccessEmailStep = ({ initialEmail, isBusy = false, onAlternativeBusyChange, onSubmit, onMfaRequired }: AccessEmailStepProps) => {
   const { t } = useTranslation();
   const schema = useMemo(() => createAccessEmailSchema(t), [t]);
   const {
@@ -39,7 +40,7 @@ export const AccessEmailStep = ({ initialEmail, isBusy = false, onAlternativeBus
         </Button>
       </form>
       <GoogleAuthSection intent="login" layout="provider-alternative" disabled={isBusy} onBusyChange={onAlternativeBusyChange} />
-      <PasskeyLoginButton disabled={isBusy} onBusyChange={onAlternativeBusyChange} />
+      <PasskeyLoginButton disabled={isBusy} onBusyChange={onAlternativeBusyChange} onMfaRequired={onMfaRequired} />
     </div>
   );
 };

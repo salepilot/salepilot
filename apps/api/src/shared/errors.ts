@@ -18,6 +18,10 @@ export const ERROR_CODES = {
   authCodeUnavailable: 'AUTH_CODE_UNAVAILABLE',
   authProviderError: 'AUTH_PROVIDER_ERROR',
   authPasskeyInvalid: 'AUTH_PASSKEY_INVALID',
+  authMfaChallengeExpired: 'AUTH_MFA_CHALLENGE_EXPIRED',
+  mfaAlreadyEnabled: 'mfa_already_enabled',
+  mfaNotEnabled: 'mfa_not_enabled',
+  mfaSetupExpired: 'mfa_setup_expired',
   authLastMethod: 'AUTH_LAST_METHOD',
   passkeyExists: 'passkey_exists',
   passkeyLimitReached: 'passkey_limit_reached',
@@ -186,6 +190,20 @@ export const authProviderError = (): AppError =>
 /** El contrato usa 401 al iniciar sesión con passkey y 400 al registrarla. El mensaje es el mismo. */
 export const authPasskeyInvalid = (statusCode: 400 | 401): AppError =>
   new AppError(statusCode, ERROR_CODES.authPasskeyInvalid, 'No pudimos verificar la passkey. Inténtalo de nuevo.');
+
+/** El reto del segundo paso no existe, venció o agotó sus intentos: hay que volver a identificarse. */
+export const authMfaChallengeExpired = (): AppError =>
+  new AppError(401, ERROR_CODES.authMfaChallengeExpired, 'La verificación venció. Vuelve a iniciar sesión.');
+
+export const mfaAlreadyEnabled = (): AppError =>
+  new AppError(409, ERROR_CODES.mfaAlreadyEnabled, 'La verificación en dos pasos ya está activada.');
+
+export const mfaNotEnabled = (): AppError => new AppError(409, ERROR_CODES.mfaNotEnabled, 'La verificación en dos pasos no está activada.');
+
+export const mfaSetupExpired = (): AppError => new AppError(409, ERROR_CODES.mfaSetupExpired, 'La activación venció. Empieza de nuevo.');
+
+export const mfaUnavailable = (): AppError =>
+  new AppError(503, ERROR_CODES.unavailable, 'La verificación en dos pasos no está disponible por ahora.');
 
 export const authLastMethod = (): AppError =>
   new AppError(409, ERROR_CODES.authLastMethod, 'Agrega otro método de acceso antes de quitar este.');

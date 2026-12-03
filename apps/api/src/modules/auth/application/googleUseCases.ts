@@ -4,9 +4,8 @@ import { OAUTH_POLICY } from '../domain/identityPolicy.js';
 import { requireAnotherMethod } from './accessMethods.js';
 import { recordFederatedFailure, throttledFor, type IdentityDeps } from './identityDeps.js';
 import { GoogleRejectedError, type GoogleIdentity, type OAuthIntent } from './identityPorts.js';
-import type { IssuedSession } from './sessions.js';
 import { SIGNUP_SESSION_SECONDS } from './signupUseCases.js';
-import { openSession } from './useCases.js';
+import { openSession, type AccessOutcome } from './useCases.js';
 
 export interface GoogleStart {
   authorizationUrl: string;
@@ -47,7 +46,7 @@ export const startGoogle = async (
 };
 
 export type GoogleOutcome =
-  | { kind: 'login'; session: IssuedSession }
+  | { kind: 'access'; access: AccessOutcome }
   | { kind: 'linked' }
   | { kind: 'signup'; signupToken: string }
   | { kind: 'failed'; reason: 'oauth_failed' | 'rate_limited' };
@@ -135,7 +134,7 @@ const signInOrStartSignup = async (deps: IdentityDeps, identity: GoogleIdentity)
   const linked = await deps.store.findUserByIdentity('google', identity.subject);
   if (linked) {
     try {
-      return { kind: 'login', session: await openSession(deps, linked) };
+      return { kind: 'access', access: await openSession(deps, linked) };
     } catch {
       // Sin negocio activo: el mismo resultado cerrado, sin explicar por qué.
       return failed('oauth_failed');

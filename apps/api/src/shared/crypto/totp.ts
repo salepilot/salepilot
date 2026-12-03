@@ -3,8 +3,14 @@ import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 /** TOTP (RFC 6238) con HMAC-SHA1, 6 dígitos y 30 s: lo que entienden Google Authenticator, 1Password y similares. */
 const DIGITS = 6;
 export const TOTP_PERIOD_SECONDS = 30;
-/** Se acepta un paso antes y uno después por desfase del reloj del teléfono. */
-const WINDOW_STEPS = 1;
+
+/** Pasos aceptados antes y después del actual, por desfase del reloj del teléfono. */
+export interface TotpWindow {
+  past: number;
+  future: number;
+}
+
+const DEFAULT_WINDOW: TotpWindow = { past: 1, future: 1 };
 const BASE32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
 export const base32Encode = (bytes: Buffer): string => {
@@ -75,14 +81,14 @@ const sameCode = (a: string, b: string): boolean => a.length === b.length && tim
  * Verifica el código en la ventana de tolerancia y devuelve el paso que coincidió (para impedir su reutilización),
  * o `null` si no coincide. Recorre siempre todos los pasos para no filtrar cuál acertó por el tiempo.
  */
-export const verifyTotp = (secret: string, code: string, now: Date): number | null => {
+export const verifyTotp = (secret: string, code: string, now: Date, window: TotpWindow = DEFAULT_WINDOW): number | null => {
   const key = base32Decode(secret);
   if (key === null || !/^[0-9]{6}$/.test(code)) {
     return null;
   }
   const current = totpStepAt(now);
   let matched: number | null = null;
-  for (let step = current - WINDOW_STEPS; step <= current + WINDOW_STEPS; step += 1) {
+  for (let step = current - window.past; step <= current + window.future; step += 1) {
     if (sameCode(hotp(key, step), code) && matched === null) {
       matched = step;
     }

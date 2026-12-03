@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startHarness, type ApiResult, type Harness } from '../../../testing/harness.js';
 import { findChainBreak, GENESIS_HASH } from '../application/audit.js';
-import { totpCodeAt, verifyTotp } from '../domain/totp.js';
+import { totpCodeAt, verifyTotp } from '../../../shared/crypto/totp.js';
 import type { AuditEntry } from '../domain/types.js';
 
 describe('totp (RFC 6238)', () => {

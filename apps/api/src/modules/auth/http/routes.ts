@@ -13,6 +13,7 @@ import {
   passkeyRegistrationOptions,
   renamePasskey,
 } from '../application/passkeyUseCases.js';
+import { confirmTotp, disableTotp, mfaStatus, regenerateRecoveryCodes, setupTotp, verifyMfa, type FactorProof } from '../application/mfaUseCases.js';
 import { OAUTH_POLICY } from '../domain/identityPolicy.js';
 import { completeSignup, SIGNUP_SESSION_SECONDS, verifySignupCode } from '../application/signupUseCases.js';
 import {
@@ -24,7 +25,7 @@ import {
   verifyLoginCode,
   type ResetPasswordInput,
 } from '../application/otpUseCases.js';
-import { getProfile, login, logout, refresh, setPassword, switchTenant } from '../application/useCases.js';
+import { getProfile, login, logout, refresh, setPassword, switchTenant, type AccessOutcome, type UserSession } from '../application/useCases.js';
 
 /** Con HTTPS la cookie lleva el prefijo `__Secure-` que exige el contrato; en desarrollo local sobre http no puede. */
 const cookieNameFor = (secure: boolean): string => (secure ? '__Secure-refresh' : 'refresh');
@@ -33,6 +34,12 @@ const signupCookieNameFor = (secure: boolean): string => (secure ? '__Host-signu
 
 /** Misma regla que la cookie de alta: `__Host-` exige HTTPS, `Path=/` y ausencia de `Domain`. */
 const oauthCookieNameFor = (secure: boolean): string => (secure ? '__Host-oauth_state' : 'oauth_state');
+
+const mfaCookieNameFor = (secure: boolean): string => (secure ? '__Host-mfa_challenge' : 'mfa_challenge');
+
+/** El contrato ya garantizó que viene exactamente una de las dos variantes. */
+const proofOf = (body: { code: string } | { recoveryCode: string }): FactorProof =>
+  'recoveryCode' in body ? { recoveryCode: body.recoveryCode } : { code: body.code };
 
 const googleStartQuery = z.object({ intent: z.enum(['login', 'signup']) });
 const googleCallbackQuery = z.object({
@@ -88,11 +95,27 @@ export const createAuthRoutes =
       });
     };
 
+    const MFA_COOKIE = mfaCookieNameFor(options.cookieSecure);
+    /** Corta, HttpOnly y de un solo uso: el reto nunca viaja en la URL ni queda al alcance de JavaScript. */
+    const setMfaCookie = (reply: FastifyReply, token: string, maxAge: number): void => {
+      reply.setCookie(MFA_COOKIE, token, { httpOnly: true, secure: options.cookieSecure, sameSite: 'lax', path: '/', maxAge });
+    };
+    const startSessionReply = (reply: FastifyReply, session: UserSession) => {
+      setRefreshCookie(reply, session.refreshToken, session.refreshExpiresAt);
+      return { accessToken: session.accessToken, expiresIn: session.expiresIn, user: session.user };
+    };
+    const challengeReply = (reply: FastifyReply, outcome: Extract<AccessOutcome, { kind: 'mfa' }>) => {
+      setMfaCookie(reply, outcome.challengeToken, outcome.expiresIn);
+      const body: JsonResponse<'authLogin', 202> = { mfaRequired: true, expiresIn: outcome.expiresIn };
+      return reply.code(202).send(body);
+    };
+
     kit.define(app, 'authLogin', async (request, reply) => {
       const { email, password } = request.body;
-      const session = await login(deps, { email, password, ip: request.ip });
-      setRefreshCookie(reply, session.refreshToken, session.refreshExpiresAt);
-      const body: JsonResponse<'authLogin', 200> = { accessToken: session.accessToken, user: session.user };
+      const outcome = await login(deps, { email, password, ip: request.ip });
+      if (outcome.kind === 'mfa') return challengeReply(reply, outcome);
+      setRefreshCookie(reply, outcome.refreshToken, outcome.refreshExpiresAt);
+      const body: JsonResponse<'authLogin', 200> = { accessToken: outcome.accessToken, user: outcome.user };
       return body;
     });
 
@@ -176,13 +199,9 @@ export const createAuthRoutes =
 
     kit.define(app, 'authVerifyOtp', async (request, reply) => {
       const { email, code } = request.body;
-      const session = await verifyLoginCode(deps, { email, code });
-      setRefreshCookie(reply, session.refreshToken, session.refreshExpiresAt);
-      const body: JsonResponse<'authVerifyOtp', 200> = {
-        accessToken: session.accessToken,
-        expiresIn: session.expiresIn,
-        user: session.user,
-      };
+      const outcome = await verifyLoginCode(deps, { email, code });
+      if (outcome.kind === 'mfa') return challengeReply(reply, outcome);
+      const body: JsonResponse<'authVerifyOtp', 200> = startSessionReply(reply, outcome);
       return body;
     });
 
@@ -244,6 +263,57 @@ export const createAuthRoutes =
       return response;
     });
 
+    // --- Verificación en dos pasos (TOTP) ---
+
+    kit.define(app, 'authMfaStatus', async (request) => {
+      if (!request.auth) {
+        throw unauthenticated();
+      }
+      const body: JsonResponse<'authMfaStatus', 200> = await mfaStatus(deps, request.auth);
+      return body;
+    });
+
+    kit.define(app, 'authMfaVerify', async (request, reply) => {
+      const session = await verifyMfa(deps, { challengeToken: request.cookies[MFA_COOKIE], proof: proofOf(request.body), ip: request.ip });
+      reply.clearCookie(MFA_COOKIE, { path: '/' });
+      const body: JsonResponse<'authMfaVerify', 200> = startSessionReply(reply, session);
+      return body;
+    });
+
+    kit.define(app, 'authMfaTotpSetup', async (request) => {
+      if (!request.auth) {
+        throw unauthenticated();
+      }
+      const body: JsonResponse<'authMfaTotpSetup', 200> = await setupTotp(deps, request.auth, request.body.reauthToken);
+      return body;
+    });
+
+    kit.define(app, 'authMfaTotpConfirm', async (request) => {
+      if (!request.auth) {
+        throw unauthenticated();
+      }
+      const body: JsonResponse<'authMfaTotpConfirm', 200> = await confirmTotp(deps, request.auth, request.cookies[REFRESH_COOKIE], request.body.code);
+      return body;
+    });
+
+    kit.define(app, 'authMfaTotpDisable', async (request, reply) => {
+      if (!request.auth) {
+        throw unauthenticated();
+      }
+      const { reauthToken } = request.body;
+      await disableTotp(deps, request.auth, request.cookies[REFRESH_COOKIE], { reauthToken, proof: proofOf(request.body) });
+      return reply.code(204).send();
+    });
+
+    kit.define(app, 'authMfaRecoveryCodes', async (request) => {
+      if (!request.auth) {
+        throw unauthenticated();
+      }
+      const { reauthToken } = request.body;
+      const body: JsonResponse<'authMfaRecoveryCodes', 200> = await regenerateRecoveryCodes(deps, request.auth, { reauthToken, proof: proofOf(request.body) });
+      return body;
+    });
+
     // --- Google (OAuth 2.0 + PKCE + OpenID Connect) ---
 
     kit.define(app, 'authGoogleStart', async (request, reply) => {
@@ -286,8 +356,12 @@ export const createAuthRoutes =
       }
 
       switch (outcome.kind) {
-        case 'login':
-          setRefreshCookie(reply, outcome.session.refreshToken, outcome.session.refreshExpiresAt);
+        case 'access':
+          if (outcome.access.kind === 'mfa') {
+            setMfaCookie(reply, outcome.access.challengeToken, outcome.access.expiresIn);
+            return reply.redirect(frontLocation(RETURN_SCREEN, 'ok', 'mfa_required'), 302);
+          }
+          setRefreshCookie(reply, outcome.access.refreshToken, outcome.access.refreshExpiresAt);
           return reply.redirect(frontLocation(RETURN_SCREEN, 'ok', 'login'), 302);
         case 'linked':
           return reply.redirect(frontLocation(RETURN_SCREEN, 'ok', 'identity_linked'), 302);
@@ -327,13 +401,9 @@ export const createAuthRoutes =
 
     kit.define(app, 'authPasskeyVerify', async (request, reply) => {
       const { challengeId, credential } = request.body;
-      const session = await passkeyLogin(deps, { challengeId, credential, ip: request.ip });
-      setRefreshCookie(reply, session.refreshToken, session.refreshExpiresAt);
-      const body: JsonResponse<'authPasskeyVerify', 200> = {
-        accessToken: session.accessToken,
-        expiresIn: session.expiresIn,
-        user: session.user,
-      };
+      const outcome = await passkeyLogin(deps, { challengeId, credential, ip: request.ip });
+      if (outcome.kind === 'mfa') return challengeReply(reply, outcome);
+      const body: JsonResponse<'authPasskeyVerify', 200> = startSessionReply(reply, outcome);
       return body;
     });
 

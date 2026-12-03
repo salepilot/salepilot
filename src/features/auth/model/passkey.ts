@@ -214,7 +214,7 @@ async function requestAssertion(publicKey: PasskeyPublicKeyOptions): Promise<Pas
 }
 
 /** Flujo completo: opciones del servidor, ceremonia WebAuthn y verificación de la aserción. */
-export const authenticateWithPasskey = async (): Promise<components['schemas']['AuthSession']> => {
+export const authenticateWithPasskey = async (): Promise<components['schemas']['AuthSession'] | components['schemas']['MfaChallengeRequired']> => {
   if (!isPasskeySupported()) throw new PasskeyError('unsupported');
 
   const optionsResponse = await apiClient.POST('/auth/passkey/options', { body: {} });

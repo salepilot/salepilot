@@ -157,11 +157,11 @@ describe('Hooks de autenticación (useAuthApi)', () => {
 
     it('verifies the login code and returns the session', async () => {
       const { result } = renderHook(() => useVerifyLoginCodeMutation(), { wrapper });
-      let data: { accessToken?: string } | undefined;
+      let data: unknown;
       await act(async () => {
         data = await result.current.mutateAsync({ email: 'a@b.co', code: MOCK_SIGNUP_CODE });
       });
-      expect(data?.accessToken).toBe('mock_jwt_token_otp');
+      expect(data).toMatchObject({ accessToken: 'mock_jwt_token_otp' });
     });
 
     it('throws when the login code is wrong', async () => {

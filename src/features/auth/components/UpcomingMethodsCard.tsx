@@ -1,17 +1,16 @@
 import { Badge, Card } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
+import { isTwoFactorAuthEnabled } from '../model/mfa';
 import { isPasskeyAuthEnabled } from '../model/passkey';
 import { MethodIcon, type AccessMethod } from './MethodIcon';
 
-/** Verificación en dos pasos y, si las passkeys no están habilitadas, también passkeys: fase 2. */
+/** Lo que aún no está habilitado en este entorno: passkeys y verificación en dos pasos. Sin nada pendiente no se pinta. */
 export const UpcomingMethodsCard = () => {
   const { t } = useTranslation();
-  const items: { method: AccessMethod; title: string; description: string }[] = isPasskeyAuthEnabled()
-    ? [{ method: 'twoFactor', title: t('auth.methods.upcoming.twoFactor'), description: t('auth.methods.upcoming.twoFactorDesc') }]
-    : [
-        { method: 'passkey', title: t('auth.methods.upcoming.passkeys'), description: t('auth.methods.upcoming.passkeysDesc') },
-        { method: 'twoFactor', title: t('auth.methods.upcoming.twoFactor'), description: t('auth.methods.upcoming.twoFactorDesc') },
-      ];
+  const items: { method: AccessMethod; title: string; description: string }[] = [];
+  if (!isPasskeyAuthEnabled()) items.push({ method: 'passkey', title: t('auth.methods.upcoming.passkeys'), description: t('auth.methods.upcoming.passkeysDesc') });
+  if (!isTwoFactorAuthEnabled()) items.push({ method: 'twoFactor', title: t('auth.methods.upcoming.twoFactor'), description: t('auth.methods.upcoming.twoFactorDesc') });
+  if (items.length === 0) return null;
 
   return (
     <Card className="p-5 space-y-4">

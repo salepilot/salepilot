@@ -71,7 +71,7 @@ export const OtpInput = ({ value, onChange, onComplete, groupLabel, digitLabel, 
   };
 
   return (
-    <div role="group" aria-label={groupLabel} className="flex justify-center gap-2">
+    <div role="group" aria-label={groupLabel} className="flex justify-center gap-1.5 sm:gap-2">
       {Array.from({ length: OTP_LENGTH }, (_, index) => (
         <input
           key={index}

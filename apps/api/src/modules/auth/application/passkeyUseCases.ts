@@ -12,8 +12,7 @@ import type {
   PasskeyRecord,
   RegistrationOptions,
 } from './identityPorts.js';
-import { openSession, type SessionUser } from './useCases.js';
-import type { IssuedSession } from './sessions.js';
+import { openSession, type AccessOutcome } from './useCases.js';
 
 export type PasskeyView = components['schemas']['Passkey'];
 
@@ -73,7 +72,7 @@ export const passkeyLoginOptions = async (
 export const passkeyLogin = async (
   deps: IdentityDeps,
   input: { challengeId: string; credential: PasskeyAssertion; ip: string },
-): Promise<IssuedSession & { user: SessionUser }> => {
+): Promise<AccessOutcome> => {
   const key = throttleKey(deps, input.ip);
   await requireNotThrottled(deps, key);
 
@@ -108,9 +107,10 @@ export const passkeyLogin = async (
     return reject();
   }
   try {
-    const session = await openSession(deps, user);
+    // Sin verificación de usuario la passkey es un solo factor: con dos pasos activados también se pide el código.
+    const outcome = await openSession(deps, user, { strongFactor: verified.userVerified });
     await deps.loginAttempts.clear(key);
-    return session;
+    return outcome;
   } catch {
     // Cuenta sin negocio activo.
     return reject();

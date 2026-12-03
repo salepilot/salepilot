@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw';
 import { SECTOR_IDS } from '@/shared/sectors';
 import { getDevState, type MockRole } from './devState';
+import { createMockMfa, MOCK_RECOVERY_CODES, MOCK_TOTP_CODE } from './mfaState';
 import { MOCK_TENANT_ID, MOCK_TENANT_NAME } from './fixtures/jugueteria/constants';
 
 /** Código válido de los mocks. */
@@ -76,7 +77,113 @@ const toPasskeyDto = (passkey: MockPasskey) => ({
   lastUsedAt: passkey.lastUsedAt,
 });
 
+/** Lee el cuerpo JSON como registro genérico; los campos se validan con typeof antes de usarse. */
+const readBody = async (request: Request): Promise<Record<string, unknown>> => {
+  const parsed: unknown = await request.json().catch(() => null);
+  return typeof parsed === 'object' && parsed !== null ? Object.fromEntries(Object.entries(parsed)) : {};
+};
+
+const authError = (code: string, message: string, status: number, headers?: Record<string, string>) =>
+  HttpResponse.json({ code, message, requestId: `req_${code.toLowerCase()}` }, { status, ...(headers ? { headers } : {}) });
+
+let mfa = createMockMfa<MockAuthUser>();
+
+const MFA_CHALLENGE_SECONDS = 300;
+const MFA_MAX_ATTEMPTS = 5;
+/** QR de relleno: los mocks no generan un código real. */
+const MOCK_QR = `data:image/svg+xml;base64,${btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 4"><path d="M0 0h1v1H0zM2 0h1v1H2zM1 1h1v1H1zM3 1h1v1H3zM0 2h1v1H0zM2 2h2v2H2z"/></svg>')}`;
+
+/** Cierra un primer factor correcto: con la verificación activada responde 202 sin sesión. */
+export const completeMockAccess = <Body extends Record<string, unknown>>(user: MockAuthUser, session: Body) => {
+  if (mfa.enabledAt) {
+    mfa.challengeUser = user;
+    mfa.attempts = 0;
+    return HttpResponse.json({ mfaRequired: true, expiresIn: MFA_CHALLENGE_SECONDS }, { status: 202 });
+  }
+  setMockAuthUser(user);
+  return HttpResponse.json(session);
+};
+
+/** Activa o apaga la verificación en dos pasos simulada (pruebas). */
+export const setMockMfaEnabled = (enabled: boolean): void => {
+  mfa = createMockMfa<MockAuthUser>();
+  if (enabled) {
+    mfa.enabledAt = new Date().toISOString();
+    mfa.recoveryCodes = [...MOCK_RECOVERY_CODES];
+  }
+};
+
+/** Gasta el código de la app o uno de recuperación; `false` si no sirve. */
+const spendMockFactor = (body: Record<string, unknown>): boolean => {
+  if (body.code === MOCK_TOTP_CODE) return true;
+  const index = typeof body.recoveryCode === 'string' ? mfa.recoveryCodes.indexOf(body.recoveryCode.trim().toUpperCase()) : -1;
+  if (index < 0) return false;
+  mfa.recoveryCodes.splice(index, 1);
+  return true;
+};
+
+const invalidCode = () => authError('AUTH_CODE_INVALID', 'Código incorrecto o vencido.', 400);
+
+/** Comprueba sesión, reautenticación y segundo factor de las acciones sobre una verificación ya activada. */
+const rejectMockMfaAction = (body: Record<string, unknown>) => {
+  if (!getMockAuthUser()) return authError('unauthenticated', 'No hay una sesión activa.', 401);
+  if (body.reauthToken !== MOCK_REAUTH_TOKEN) return authError('reauth_required', 'Confirma tu identidad para continuar.', 403);
+  if (!mfa.enabledAt) return authError('mfa_not_enabled', 'La verificación en dos pasos no está activada.', 409);
+  return spendMockFactor(body) ? null : invalidCode();
+};
+
+const mfaHandlers = [
+  http.get('/api/v1/auth/mfa', () => {
+    if (!getMockAuthUser()) return authError('unauthenticated', 'No hay una sesión activa.', 401);
+    return HttpResponse.json({ available: true, enabled: mfa.enabledAt !== null, enabledAt: mfa.enabledAt, recoveryCodesRemaining: mfa.recoveryCodes.length });
+  }),
+
+  http.post('/api/v1/auth/mfa/verify', async ({ request }) => {
+    const body = await readBody(request);
+    const user = mfa.challengeUser;
+    if (!user || mfa.attempts >= MFA_MAX_ATTEMPTS) return authError('AUTH_MFA_CHALLENGE_EXPIRED', 'La verificación venció.', 401);
+    mfa.attempts += 1;
+    if (!spendMockFactor(body)) return invalidCode();
+    mfa.challengeUser = null;
+    setMockAuthUser(user);
+    return HttpResponse.json({ accessToken: 'mock_jwt_token_mfa', expiresIn: 900, user });
+  }),
+
+  http.post('/api/v1/auth/mfa/totp/setup', async ({ request }) => {
+    const body = await readBody(request);
+    if (!getMockAuthUser()) return authError('unauthenticated', 'No hay una sesión activa.', 401);
+    if (body.reauthToken !== MOCK_REAUTH_TOKEN) return authError('reauth_required', 'Confirma tu identidad para continuar.', 403);
+    if (mfa.enabledAt) return authError('mfa_already_enabled', 'La verificación en dos pasos ya está activada.', 409);
+    mfa.hasPendingSetup = true;
+    return HttpResponse.json({ secret: 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', otpauthUri: 'otpauth://totp/SalePilot:demo?secret=JBSWY3DPEHPK3PXP', qrDataUri: MOCK_QR, expiresIn: 600 });
+  }),
+
+  http.post('/api/v1/auth/mfa/totp/confirm', async ({ request }) => {
+    const body = await readBody(request);
+    if (!getMockAuthUser()) return authError('unauthenticated', 'No hay una sesión activa.', 401);
+    if (!mfa.hasPendingSetup) return authError('mfa_setup_expired', 'La activación venció.', 409);
+    if (body.code !== MOCK_TOTP_CODE) return invalidCode();
+    setMockMfaEnabled(true);
+    return HttpResponse.json({ recoveryCodes: mfa.recoveryCodes });
+  }),
+
+  http.post('/api/v1/auth/mfa/totp/disable', async ({ request }) => {
+    const rejected = rejectMockMfaAction(await readBody(request));
+    if (rejected) return rejected;
+    setMockMfaEnabled(false);
+    return new HttpResponse(null, { status: 204 });
+  }),
+
+  http.post('/api/v1/auth/mfa/recovery-codes', async ({ request }) => {
+    const rejected = rejectMockMfaAction(await readBody(request));
+    if (rejected) return rejected;
+    mfa.recoveryCodes = MOCK_RECOVERY_CODES.map((code) => code.split('').reverse().join(''));
+    return HttpResponse.json({ recoveryCodes: mfa.recoveryCodes });
+  }),
+];
+
 export const resetAuthMock = (): void => {
+  mfa = createMockMfa<MockAuthUser>();
   hasPassword = true;
   googleLinked = false;
   activeMockUser = null;
@@ -92,15 +199,6 @@ export const resetAuthMock = (): void => {
 export const resetSignupMock = (): void => {
   signupSessionEmail = null;
 };
-
-/** Lee el cuerpo JSON como registro genérico; los campos se validan con typeof antes de usarse. */
-const readBody = async (request: Request): Promise<Record<string, unknown>> => {
-  const parsed: unknown = await request.json().catch(() => null);
-  return typeof parsed === 'object' && parsed !== null ? Object.fromEntries(Object.entries(parsed)) : {};
-};
-
-const authError = (code: string, message: string, status: number, headers?: Record<string, string>) =>
-  HttpResponse.json({ code, message, requestId: `req_${code.toLowerCase()}` }, { status, ...(headers ? { headers } : {}) });
 
 /** Negocios de la persona de prueba (contrato 0.2: memberships + activeTenantId). */
 const MOCK_MEMBERSHIPS = [
@@ -144,6 +242,8 @@ export const resetTenantMock = (): void => {
 export const MOCK_RESET_TOKEN = 'rtok_valido';
 
 export const authHandlers = [
+  ...mfaHandlers,
+
   // GET /auth/me: perfil con negocios, métodos de acceso y estado de onboarding.
   http.get('/api/v1/auth/me', () => {
     const user = getMockAuthUser();
@@ -227,8 +327,7 @@ export const authHandlers = [
       tenantId: MOCK_TENANT_ID,
       companyName: MOCK_TENANT_NAME,
     };
-    setMockAuthUser(user);
-    return HttpResponse.json({ accessToken: 'mock_jwt_token_passkey', expiresIn: 900, user });
+    return completeMockAccess(user, { accessToken: 'mock_jwt_token_passkey', expiresIn: 900, user });
   }),
 
   // GET /auth/passkeys: lista de passkeys de la cuenta.
@@ -517,11 +616,7 @@ export const authHandlers = [
       tenantId: MOCK_TENANT_ID,
       companyName: MOCK_TENANT_NAME,
     };
-    activeMockUser = user;
-    return HttpResponse.json({
-      accessToken: 'mock_jwt_token_otp',
-      user,
-    });
+    return completeMockAccess(user, { accessToken: 'mock_jwt_token_otp', user });
   }),
 
   // POST /auth/signup: respuesta neutra, exista o no la cuenta.

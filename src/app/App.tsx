@@ -75,6 +75,7 @@ const Login = lazy(() => import('@/features/auth').then((m) => ({ default: m.Log
 export const RegisterRoute = lazy(() => import('@/features/auth').then((m) => ({ default: m.Register })));
 const Welcome = lazy(() => import('@/features/onboarding').then((m) => ({ default: m.WelcomePage })));
 const AccessMethods = lazy(() => import('@/features/auth').then((m) => ({ default: m.AccessMethods })));
+const TwoFactorSetup = lazy(() => import('@/features/auth').then((m) => ({ default: m.TwoFactorSetup })));
 const AccessReturn = lazy(() => import('@/features/auth').then((m) => ({ default: m.AccessReturn })));
 const ImpersonationHandoff = lazy(() => import('@/features/auth').then((m) => ({ default: m.ImpersonationHandoff })));
 const ForgotPassword = lazy(() => import('@/features/auth').then((m) => ({ default: m.ForgotPassword })));
@@ -238,6 +239,7 @@ export const panelRoutes = createRoutesFromElements(
       <Route path={PANEL_PATHS.dashboard} element={<ProtectedPage allowedRoles={ALL_ROLES}><Dashboard /></ProtectedPage>} />
       <Route path={PANEL_PATHS.onboarding} element={<ProtectedPage allowedRoles={ALL_ROLES}><OnboardingPage /></ProtectedPage>} />
       <Route path={PANEL_PATHS.accessMethods} element={<ProtectedPage allowedRoles={ALL_ROLES}><AccessMethods /></ProtectedPage>} />
+      <Route path={PANEL_PATHS.accessTwoFactor} element={<ProtectedPage allowedRoles={ALL_ROLES}><TwoFactorSetup /></ProtectedPage>} />
       <Route path={PANEL_PATHS.conversations} element={<ProtectedPage allowedRoles={ALL_ROLES}><Conversations /></ProtectedPage>} />
       <Route path={PANEL_PATHS.conversationNew} element={<ProtectedPage allowedRoles={ALL_ROLES}><NewLeadPage /></ProtectedPage>} />
       <Route path={PANEL_PATHS.conversation} element={<ProtectedPage allowedRoles={ALL_ROLES}><ConversationDetail /></ProtectedPage>} />

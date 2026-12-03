@@ -75,6 +75,8 @@ import type { GoogleIdentityPort } from './modules/auth/application/identityPort
 import { PASSKEY_POLICY } from './modules/auth/domain/identityPolicy.js';
 import { createGoogleIdentity, createUnconfiguredGoogle } from './modules/auth/infrastructure/googleIdentity.js';
 import { createIdentityCrypto } from './modules/auth/infrastructure/identityCrypto.js';
+import { createMfaCrypto } from './modules/auth/infrastructure/mfaCrypto.js';
+import { createMongoLoginChallengeStore, createMongoMfaStore, ensureMfaIndexes } from './modules/auth/infrastructure/mongoMfaStore.js';
 import { createMongoOAuthStateStore, ensureOAuthStateIndexes } from './modules/auth/infrastructure/mongoOAuthStateStore.js';
 import { createMongoChallengeStore, createMongoPasskeyStore, ensurePasskeyIndexes } from './modules/auth/infrastructure/mongoPasskeyStore.js';
 import { createSimpleWebAuthn } from './modules/auth/infrastructure/simpleWebAuthn.js';
@@ -350,6 +352,7 @@ export const composeApp = async (
   await ensureSignupIndexes(mongo.db);
   await ensureOAuthStateIndexes(mongo.db);
   await ensurePasskeyIndexes(mongo.db);
+  await ensureMfaIndexes(mongo.db);
   await ensureTeamIndexes(mongo.db);
   await ensurePlansIndexes(mongo.db);
   await ensureBillingIndexes(mongo.db);
@@ -563,6 +566,11 @@ export const composeApp = async (
       oauthStates: createMongoOAuthStateStore(mongo.db),
       identityCrypto: createIdentityCrypto(),
       passkeys: createMongoPasskeyStore(mongo.db),
+      mfa: createMongoMfaStore(mongo.db),
+      mfaChallenges: createMongoLoginChallengeStore(mongo.db),
+      mfaCrypto: createMfaCrypto(config.CODE_HASH_SECRET),
+      cipher,
+      mfaAvailable: config.ENCRYPTION_MASTER_KEY !== undefined,
       challenges: createMongoChallengeStore(mongo.db),
       webauthn: createSimpleWebAuthn({
         rpId: config.WEBAUTHN_RP_ID ?? 'localhost',

@@ -27,6 +27,7 @@ export const LOGIN_STEP_TEXT = {
   email: { title: 'auth.loginTitle', subtitle: null },
   password: { title: 'auth.access.passwordTitle', subtitle: 'auth.access.passwordSubtitle' },
   code: { title: 'auth.signup.codeTitle', subtitle: 'auth.access.codeSubtitle' },
+  mfa: { title: 'auth.twoFactor.title', subtitle: null },
 } as const;
 
 /** Marca de navegación para retomar el registro en el paso 3 tras Google. */

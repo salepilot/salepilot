@@ -170,6 +170,8 @@ export const createMongoAuthStore = (db: Db): AuthStore => {
       return doc ? doc.familyId : null;
     },
 
+    isRefreshTokenRevoked: async (tokenHash) => (await refreshTokens.countDocuments({ _id: tokenHash, revokedAt: { $ne: null } }, { limit: 1 })) > 0,
+
     revokeFamily: async (familyId, now) => {
       await refreshTokens.updateMany({ familyId, revokedAt: null }, { $set: { revokedAt: now } });
     },

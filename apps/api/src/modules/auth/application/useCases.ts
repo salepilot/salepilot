@@ -10,6 +10,8 @@ import { enforceRateLimit, type RateLimiter } from '../../../shared/rateLimit/ra
 import type { AuthContext, OnboardingStatus, Role, UserRecord } from '../domain/types.js';
 import { LOGIN_POLICY } from '../domain/loginPolicy.js';
 import { checkNewPassword } from '../domain/passwordPolicy.js';
+import { MFA_POLICY } from '../domain/mfaPolicy.js';
+import type { MfaChallengeStore, MfaStore } from './mfaPorts.js';
 import type { LoginAttemptStore, PasswordHasher } from './ports.js';
 import { issueSession, requireMembership, type IssuedSession, type SessionDeps } from './sessions.js';
 
@@ -17,6 +19,8 @@ export interface AuthDeps extends SessionDeps {
   hasher: PasswordHasher;
   loginAttempts: LoginAttemptStore;
   limiter: RateLimiter;
+  mfa: MfaStore;
+  mfaChallenges: MfaChallengeStore;
 }
 
 /** PROPUESTA (ajustable): intentos de contraseña por conexión; frena probar una misma clave en muchas cuentas. */
@@ -73,7 +77,7 @@ export const toSessionUser = (user: UserRecord, role: Role, tenantId: string, co
 export const login = async (
   deps: AuthDeps,
   input: { email: string; password: string; ip: string },
-): Promise<IssuedSession & { user: SessionUser }> => {
+): Promise<AccessOutcome> => {
   const email = input.email.trim().toLowerCase();
 
   await enforceRateLimit(deps.limiter, LOGIN_IP_RATE_LIMIT, input.ip);
@@ -89,21 +93,57 @@ export const login = async (
     throw loginFailed();
   }
 
-  const session = await openSession(deps, user);
+  const outcome = await openSession(deps, user);
   await deps.loginAttempts.clear(email);
-  return session;
+  return outcome;
 };
 
-/** Abre la sesión de una persona ya autenticada, en su primer negocio. Sin negocio, el mismo 401 genérico. */
-export const openSession = async (deps: AuthDeps, user: UserRecord): Promise<IssuedSession & { user: SessionUser }> => {
+export type UserSession = IssuedSession & { user: SessionUser };
+
+/** Resultado de un primer factor correcto: la sesión, o el reto del segundo paso (sin ningún token de sesión). */
+export type AccessOutcome = ({ kind: 'session' } & UserSession) | { kind: 'mfa'; challengeToken: string; expiresIn: number };
+
+const firstMembership = async (deps: AuthDeps, user: UserRecord) => {
   const [membership] = await deps.store.listMemberships(user.id);
   if (!membership) {
     throw loginFailed();
   }
+  return membership;
+};
+
+/** Abre la sesión en el primer negocio de la persona. Solo se llama con todos los factores ya comprobados. */
+export const openVerifiedSession = async (deps: AuthDeps, user: UserRecord): Promise<UserSession> => {
+  const membership = await firstMembership(deps, user);
   const [tenant] = await deps.store.findTenants([membership.tenantId]);
 
   const session = await issueSession(deps, user, membership);
   return { ...session, user: toSessionUser(user, membership.role, membership.tenantId, tenant?.name ?? '') };
+};
+
+/**
+ * Compuerta única de todo acceso (contraseña, código, Google y passkey). Con la verificación en dos pasos activada no se
+ * emite sesión: se crea el reto. `strongFactor` es una passkey con verificación de usuario, que ya son dos factores.
+ * Sin negocio, el mismo 401 genérico.
+ */
+export const openSession = async (deps: AuthDeps, user: UserRecord, options: { strongFactor?: boolean } = {}): Promise<AccessOutcome> => {
+  await firstMembership(deps, user);
+  if (options.strongFactor !== true && (await deps.mfa.find(user.id))?.enabledAt) {
+    const challenge = deps.refreshTokens.create();
+    const expiresIn = MFA_POLICY.challengeTtlSeconds;
+    await deps.mfaChallenges.create({
+      tokenHash: challenge.tokenHash,
+      userId: user.id,
+      expiresAt: new Date(deps.clock.now().getTime() + expiresIn * 1000),
+    });
+    return { kind: 'mfa', challengeToken: challenge.token, expiresIn };
+  }
+  const session = await openVerifiedSession(deps, user);
+  // Si la verificación se activó mientras se emitía, esta sesión escapó al cierre de las demás: se anula.
+  if (options.strongFactor !== true && (await deps.mfa.find(user.id))?.enabledAt) {
+    await logout(deps, session.refreshToken);
+    throw loginFailed();
+  }
+  return { kind: 'session', ...session };
 };
 
 export interface RefreshedSession {
@@ -141,7 +181,13 @@ export const refresh = async (deps: AuthDeps, presentedToken: string | undefined
     throw unauthenticated();
   }
 
-  return issueSession(deps, user, membership, consumed.familyId);
+  const session = await issueSession(deps, user, membership, consumed.familyId);
+  // Un cierre de sesiones ocurrido durante la rotación no vio el token nuevo: se comprueba el consumido.
+  if (await deps.store.isRefreshTokenRevoked(tokenHash)) {
+    await deps.store.revokeFamily(consumed.familyId, deps.clock.now());
+    throw unauthenticated();
+  }
+  return session;
 };
 
 /** Cierra la sesión revocando la familia del refresh token presentado, si lo hay. */
@@ -248,6 +294,7 @@ export const applyNewPassword = async (
     ? await deps.store.findRefreshTokenFamily(deps.refreshTokens.hash(presentedToken))
     : null;
   await deps.store.revokeUserFamiliesExcept(userId, currentFamily, deps.clock.now());
+  await deps.mfaChallenges.removeByUser(userId);
 };
 
 /**

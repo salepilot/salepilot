@@ -8,17 +8,19 @@ import { useAccessMethods, usePasskeys } from '../api/useAuthApi';
 import { GoogleMethodCard } from '../components/GoogleMethodCard';
 import { PasswordMethodCard } from '../components/PasswordMethodCard';
 import { PasskeysCard } from '../components/PasskeysCard';
+import { TwoFactorCard } from '../components/TwoFactorCard';
 import { UpcomingMethodsCard } from '../components/UpcomingMethodsCard';
 import { useAuth } from '../model/AuthContext';
 import { countAccessMethods, findGoogleIdentity, isUpcomingMethodsVisible } from '../model/accessMethods';
 import { isGoogleAuthEnabled } from '../model/google';
+import { isTwoFactorAuthEnabled } from '../model/mfa';
 import { isPasskeyAuthEnabled } from '../model/passkey';
 import { IDENTITY_LINKED_STATE } from '../model/auth.constants';
 
 const hasLinkedState = (state: unknown): boolean =>
   typeof state === 'object' && state !== null && IDENTITY_LINKED_STATE.key in state && state[IDENTITY_LINKED_STATE.key] === IDENTITY_LINKED_STATE.value;
 
-/** Seguridad → Métodos de acceso: contraseña, Google, passkeys y, más adelante, verificación en dos pasos. */
+/** Seguridad → Métodos de acceso: contraseña, Google, passkeys y verificación en dos pasos. */
 export const AccessMethods = () => {
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -63,6 +65,7 @@ export const AccessMethods = () => {
           <PasswordMethodCard hasPassword={methods.password} email={user.email} />
           {isGoogleAuthEnabled() && <GoogleMethodCard identityId={findGoogleIdentity(methods)?.id} hasPassword={methods.password} email={user.email} isLastMethod={isLastMethod} />}
           {isPasskeyAuthEnabled() && <PasskeysCard hasPassword={methods.password} hasGoogle={methods.google} email={user.email} isLastMethod={isLastMethod} />}
+          {isTwoFactorAuthEnabled() && <TwoFactorCard hasPassword={methods.password} email={user.email} />}
           {isUpcomingMethodsVisible() && <UpcomingMethodsCard />}
         </>
       )}

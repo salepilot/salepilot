@@ -48,8 +48,7 @@ describe('apiClient: mocks en memoria y fallos de red', () => {
       const response = await apiClient.POST('/auth/login', { body: LOGIN_BODY });
 
       expect(response.error).toBeUndefined();
-      expect(response.data?.accessToken).toBe('mock_jwt_token_abc123');
-      expect(response.data?.user.email).toBe('carlos.mendoza@ejemplo.co');
+      expect(response.data).toMatchObject({ accessToken: 'mock_jwt_token_abc123', user: { email: 'carlos.mendoza@ejemplo.co' } });
     });
 
     it('un 404 JSON es la respuesta real de la API y no se reemplaza con los mocks', async () => {

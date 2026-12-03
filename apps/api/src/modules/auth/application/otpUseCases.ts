@@ -14,8 +14,7 @@ import { OTP_POLICY, REAUTH_TTL_SECONDS, mailCeilingFor, type CodePurpose } from
 import { checkNewPassword } from '../domain/passwordPolicy.js';
 import type { CaptchaPort, CodeCrypto, CodeStore, MailPort } from './otpPorts.js';
 import type { AuthContext, UserRecord } from '../domain/types.js';
-import { applyNewPassword, openSession, requireValidNewPassword, reservePasswordAttempt, type AuthDeps, type SessionUser } from './useCases.js';
-import type { IssuedSession } from './sessions.js';
+import { applyNewPassword, openSession, requireValidNewPassword, reservePasswordAttempt, type AccessOutcome, type AuthDeps } from './useCases.js';
 
 const HOUR_MS = 3_600_000;
 const DAY_MS = 86_400_000;
@@ -147,7 +146,7 @@ export const consumeCode = async (
 export const verifyLoginCode = async (
   deps: OtpDeps,
   input: { email: string; code: string },
-): Promise<IssuedSession & { user: SessionUser }> => {
+): Promise<AccessOutcome> => {
   const email = normalizeEmail(input.email);
   await consumeCode(deps, 'login', email, input.code);
   const user = await deps.store.findUserByEmail(email);
@@ -246,4 +245,5 @@ export const resetPassword = async (deps: OtpDeps, input: ResetPasswordInput): P
   await deps.store.updatePasswordHash(user.id, await deps.hasher.hash(input.newPassword));
   await deps.codes.invalidateAll(email, 'password_reset', now);
   await deps.store.revokeUserFamiliesExcept(user.id, null, now);
+  await deps.mfaChallenges.removeByUser(user.id);
 };

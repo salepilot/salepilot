@@ -24,6 +24,7 @@ const ROUTE_TITLE_KEYS: Record<string, TranslationKey> = {
   [panelPath.team()]: 'routeTitles.team',
   [panelPath.help()]: 'routeTitles.help',
   [panelPath.accessMethods()]: 'routeTitles.accessMethods',
+  [panelPath.accessTwoFactor()]: 'routeTitles.accessTwoFactor',
   [panelPath.onboarding()]: 'routeTitles.onboarding',
   [panelPath.welcome()]: 'routeTitles.welcome',
   [authPath.login()]: 'routeTitles.login',

@@ -5,11 +5,12 @@ import { Card, TextLink } from '@/shared/ui';
 import { ApiError } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
 import { executeInvisibleCaptcha } from '@/shared/captcha';
-import { AccessEmailStep, AccessPasswordStep, EmailCodeStep } from '../components';
+import { AccessEmailStep, AccessPasswordStep, EmailCodeStep, MfaStep } from '../components';
 import { useRequestLoginCodeMutation, useVerifyLoginCodeMutation } from '../api/useAuthApi';
 import { useAuth } from '../model/AuthContext';
 import { describeAccessError } from '../model/accessErrors';
 import { LOGIN_ACTION, LOGIN_STEP_TEXT } from '../model/auth.constants';
+import { isMfaChallenge, isMfaResume } from '../model/mfa';
 import { toSessionUser } from '../model/sessionUser';
 import { type AccessEmailValues, type AccessPasswordValues } from '../model/validation';
 import { getInternalReturnPath } from '../model/returnPath';
@@ -18,14 +19,15 @@ const CODE_UNAVAILABLE = 'AUTH_CODE_UNAVAILABLE';
 const ERROR_ID = 'login-error';
 
 /** Pasos del acceso. El correo vive solo en memoria; nunca se guarda en el navegador. */
-type LoginState = { step: 'email'; email: string } | { step: 'password'; email: string } | { step: 'code'; email: string };
+type LoginState = { step: 'email'; email: string } | { step: 'password'; email: string } | { step: 'code'; email: string } | { step: 'mfa'; email: string };
 
 export const Login = () => {
   const { t } = useTranslation();
   const { login, startSession, sessionEndedByInactivity } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const [state, setState] = useState<LoginState>({ step: 'email', email: '' });
+  // Al volver de Google con el segundo paso pendiente, el acceso abre directamente en él.
+  const [state, setState] = useState<LoginState>(() => ({ step: isMfaResume(location.state) ? 'mfa' : 'email', email: '' }));
   const [error, setError] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState<number | undefined>(undefined);
   const [codeUnavailable, setCodeUnavailable] = useState(false);
@@ -49,6 +51,11 @@ export const Login = () => {
     setCooldown(view.retryAfterSeconds);
   };
 
+  const askSecondStep = () => {
+    setError(null);
+    setState((current) => ({ step: 'mfa', email: current.email }));
+  };
+
   const handleEmail = ({ email }: AccessEmailValues) => {
     // No se consulta al servidor: el paso 2 es idéntico para cualquier correo.
     setError(null);
@@ -59,9 +66,13 @@ export const Login = () => {
     setError(null);
     setIsSubmitting(true);
     try {
-      const authenticated = await login(state.email, password);
-      if (!authenticated) {
+      const result = await login(state.email, password);
+      if (result === 'failed') {
         setError(t('auth.errorInvalidCredentials'));
+        return;
+      }
+      if (result === 'mfa') {
+        askSecondStep();
         return;
       }
       goToReturnPath();
@@ -101,6 +112,10 @@ export const Login = () => {
     setError(null);
     try {
       const session = await verifyCode.mutateAsync({ email: state.email, code });
+      if (isMfaChallenge(session)) {
+        askSecondStep();
+        return;
+      }
       startSession(session.accessToken, toSessionUser(session.user));
       goToReturnPath();
     } catch (err: unknown) {
@@ -135,6 +150,7 @@ export const Login = () => {
             isBusy={isAccessBusy}
             onAlternativeBusyChange={setIsAccessBusy}
             onSubmit={handleEmail}
+            onMfaRequired={askSecondStep}
           />
         )}
 
@@ -168,6 +184,21 @@ export const Login = () => {
             onChangeEmail={() => {
               setError(null);
               setState({ step: 'email', email: state.email });
+            }}
+          />
+        )}
+
+        {state.step === 'mfa' && (
+          <MfaStep
+            onVerified={(session) => {
+              startSession(session.accessToken, toSessionUser(session.user));
+              goToReturnPath();
+            }}
+            onRestart={(expired) => {
+              // Se retira la marca de retorno de Google: una recarga no debe reabrir este paso.
+              if (isMfaResume(location.state)) navigate(location.pathname, { replace: true, state: null });
+              setError(expired ? t('auth.twoFactor.challengeExpired') : null);
+              setState((current) => ({ step: 'email', email: current.email }));
             }}
           />
         )}

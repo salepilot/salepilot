@@ -1,3 +1,4 @@
+import type { FieldCipher } from '../../../shared/crypto/fieldCipher.js';
 import { authRateLimited } from '../../../shared/errors.js';
 import { FEDERATED_ACCESS_POLICY } from '../domain/identityPolicy.js';
 import type {
@@ -8,6 +9,7 @@ import type {
   PasskeyStore,
   WebAuthnPort,
 } from './identityPorts.js';
+import type { MfaCrypto } from './mfaPorts.js';
 import type { SignupDeps } from './signupUseCases.js';
 
 /** Todo lo que necesitan Google y las passkeys, sobre lo que ya tienen el acceso y el alta. */
@@ -18,6 +20,10 @@ export interface IdentityDeps extends SignupDeps {
   passkeys: PasskeyStore;
   challenges: ChallengeStore;
   webauthn: WebAuthnPort;
+  mfaCrypto: MfaCrypto;
+  cipher: FieldCipher;
+  /** `false` sin llave de cifrado: la verificación en dos pasos no se puede activar. */
+  mfaAvailable: boolean;
 }
 
 /**

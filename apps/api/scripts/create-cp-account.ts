@@ -5,7 +5,7 @@ import { createFieldCipherFromConfig } from '../src/infrastructure/crypto/cipher
 import { newId } from '../src/shared/ids.js';
 import { hashPassword } from '../src/modules/auth/infrastructure/crypto.js';
 import { TOTP_FIELD } from '../src/modules/controlplane/application/authUseCases.js';
-import { generateTotpSecret, otpauthUri } from '../src/modules/controlplane/domain/totp.js';
+import { generateTotpSecret, otpauthUri } from '../src/shared/crypto/totp.js';
 import { createMongoCpAccountStore, ensureControlPlaneIndexes } from '../src/modules/controlplane/infrastructure/mongoControlPlaneStore.js';
 
 /**
