@@ -53,7 +53,7 @@ describe('Precios, promociones y avisos (API completa, Mongo en memoria)', { tim
   });
 
   beforeAll(async () => {
-    h = await startHarness();
+    h = await startHarness({ billing: true });
   });
   afterAll(async () => {
     await h.stop();
@@ -97,6 +97,16 @@ describe('Precios, promociones y avisos (API completa, Mongo en memoria)', { tim
     const pro = (Array.isArray(plans.body['items']) ? plans.body['items'] : []).map((item) => Object(item)).find((item) => item['id'] === 'plan_pro');
     expect(pro).toMatchObject({ priceCopMonth: 95_000, regularPriceCopMonth: 140_000 });
     expect(pro?.['promotion']).toMatchObject({ percentOff: 20, priceCopMonth: 76_000 });
+    const checkout = await h.call(
+      'POST',
+      '/billing/checkout-sessions',
+      { planId: 'plan_pro', interval: 'month' },
+      { authorization: `Bearer ${tenant.tokens.owner}`, 'Idempotency-Key': key() },
+      ip(),
+    );
+    expect(checkout.status).toBe(200);
+    expect(checkout.body).toMatchObject({ amountCop: 76_000 });
+    expect(new URL(String(checkout.body['url'])).searchParams.get('amount-in-cents')).toBe('7600000');
     // Desactivar la promoción la retira (sin borrarla).
     const off = await mutate('PUT', `/cp/promotions/${String(promo.body['id'])}`, root, {
       name: 'Lanzamiento de diciembre', percentOff: 20, planIds: ['plan_pro'], startsAt: promo.body['startsAt'], endsAt: promo.body['endsAt'], active: false, reason: 'Fin anticipado de la campaña',

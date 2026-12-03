@@ -2,8 +2,10 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { axe } from 'jest-axe';
+import { http, HttpResponse } from 'msw';
 import { MarketingLandingPage } from '@/app/pages/MarketingLandingPage';
 import { t } from '@/shared/i18n';
+import { server } from '@/mocks/server';
 
 import { ThemeProvider } from '@/shared/theme';
 
@@ -21,6 +23,22 @@ const renderLanding = () => {
 
 describe('MarketingLandingPage', () => {
   afterEach(cleanup);
+
+  it('muestra las promociones vigentes del Control Plane con plan, porcentaje y vencimiento', async () => {
+    server.use(
+      http.get('/api/v1/public/landing', () =>
+        HttpResponse.json({
+          banners: [],
+          promotions: [{ id: 'promo_dec', name: 'Lanzamiento de diciembre', percentOff: 20, planIds: ['plan_pro'], endsAt: '2026-12-10T00:00:00.000Z' }],
+        }),
+      ),
+    );
+    renderLanding();
+
+    const promotions = await screen.findByRole('region', { name: t('marketing.promotionsRegion') });
+    expect(within(promotions).getByText(/Lanzamiento de diciembre.*20 % menos en Pro/i)).toBeInTheDocument();
+    expect(within(promotions).getByRole('link', { name: t('marketing.promotionCta') })).toHaveAttribute('href', expect.stringContaining('/signup'));
+  });
 
   it('presents the app platform and sends account actions to the panel host', () => {
     renderLanding();

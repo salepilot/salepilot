@@ -5474,11 +5474,15 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [url]
+                required: [url, amountCop]
                 properties:
                   url:
                     type: string
                     example: https://checkout.wompi.co/p/?reference=SP-1a2b3c4d5e6f7a8b
+                  amountCop:
+                    type: integer
+                    description: Valor final en COP del periodo, calculado por el servidor e igual al monto firmado en `url`.
+                    example: 72800
 
   /billing/subscription/cancel:
     post:
@@ -15170,7 +15174,7 @@ components:
           description: Descuento por pagar el año por adelantado.
           example: 20
         promotion:
-          description: Promoción vigente que aplica a este plan (descuento sobre el precio mensual). Solo informativa mientras no haya pasarela de pagos; `null` si no hay ninguna.
+          description: Promoción vigente de este plan. Solo aplica al primer cobro mensual de una persona que nunca haya pagado; `null` si no hay ninguna.
           oneOf:
             - type: 'null'
             - type: object
@@ -15187,7 +15191,7 @@ components:
                   format: date-time
                 priceCopMonth:
                   type: integer
-                  description: Precio mensual de lanzamiento con la promoción aplicada.
+                  description: Precio mensual de lanzamiento con la promoción aplicada al primer cobro elegible.
         trialDays:
           type: integer
           description: Días de prueba gratuita del plan (la prueba es el plan Gratuito con las funciones de Pro y los límites del Gratuito; 0 en los planes de pago).

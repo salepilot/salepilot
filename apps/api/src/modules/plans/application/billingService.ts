@@ -188,7 +188,7 @@ export const createCheckoutSession = async (
   tenantId: string,
   input: { planId: string; interval?: BillingInterval | undefined },
   idempotencyKey: string,
-): Promise<{ url: string }> => {
+): Promise<{ url: string; amountCop: number }> => {
   requireAccount(deps);
   const parsed = requestSchema.safeParse(input);
   if (!parsed.success) throw validationFailed([{ field: 'planId', error: 'Elige un plan de pago.' }]);
@@ -211,7 +211,7 @@ export const createCheckoutSession = async (
     quote = quoteSubscribe(record, planId, interval, now, book);
   }
   const charge = await openCharge(deps, tenantId, quote, idempotencyKey);
-  return { url: charge.url };
+  return { url: charge.url, amountCop: Math.round(charge.amountCents / 100) };
 };
 
 const PLAN_ID_OF_TIER: Readonly<Record<PaidTier, PaidPlanId>> = { pro: 'plan_pro', business: 'plan_business' };

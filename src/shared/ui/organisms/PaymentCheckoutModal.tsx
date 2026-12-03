@@ -8,6 +8,8 @@ import { apiClient, newIdempotencyKey } from '@/shared/api';
 import { withRequestId } from '@/shared/api/errors';
 import { analytics } from '@/shared/analytics';
 import { useTranslation } from '@/shared/i18n';
+import { MoneyText } from '../molecules/MoneyText';
+import { z } from 'zod';
 
 interface PaymentCheckoutModalProps {
   isOpen: boolean;
@@ -20,16 +22,26 @@ interface PaymentCheckoutModalProps {
 
 export type BillingIntervalKey = 'month' | 'year';
 
+const checkoutSessionSchema = z.object({
+  url: z.string().url(),
+  amountCop: z.number().int().positive(),
+});
+
 /** Lleva a la pasarela alojada: el front nunca recibe ni pide datos de tarjeta. */
 export const PaymentCheckoutModal: React.FC<PaymentCheckoutModalProps> = ({ isOpen, onClose, targetPlan, interval }) => {
   const { t } = useTranslation();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [checkoutSession, setCheckoutSession] = useState<z.infer<typeof checkoutSessionSchema> | null>(null);
   /** Mismo intento = misma clave: un doble clic o un reintento no crea otra sesión. Otro plan o periodo, o volver a
    * abrir el diálogo, es otro intento. */
   const attempt = useRef<{ choice: string; key: string } | null>(null);
   useEffect(() => {
-    if (!isOpen) attempt.current = null;
+    if (!isOpen) {
+      attempt.current = null;
+      setCheckoutSession(null);
+      setError(null);
+    }
   }, [isOpen]);
   const idempotencyKeyFor = (choice: string): string => {
     if (attempt.current?.choice !== choice) attempt.current = { choice, key: newIdempotencyKey() };
@@ -39,17 +51,26 @@ export const PaymentCheckoutModal: React.FC<PaymentCheckoutModalProps> = ({ isOp
   const handleProceed = async () => {
     setIsLoading(true);
     setError(null);
-    analytics.track(PLAN_EVENTS.checkoutStarted, { targetPlan, interval });
-
     try {
-      const { data } = await apiClient.POST('/billing/checkout-sessions', { params: { header: { 'Idempotency-Key': idempotencyKeyFor(`${targetPlan}:${interval ?? ''}`) } }, body: { planId: `${PLAN_ID_PREFIX}${targetPlan}`, ...(interval ? { interval } : {}) } });
-      const redirectUrl = data?.url;
-      if (!redirectUrl) throw new Error(t('billing.checkout.sessionError'));
-      if (!isAllowedCheckoutUrl(redirectUrl)) throw new Error(t('billing.checkout.domainError'));
-      window.location.assign(redirectUrl);
+      if (checkoutSession) {
+        if (!isAllowedCheckoutUrl(checkoutSession.url)) throw new Error(t('billing.checkout.domainError'));
+        window.location.assign(checkoutSession.url);
+        return;
+      }
+
+      analytics.track(PLAN_EVENTS.checkoutStarted, { targetPlan, interval });
+      const { data } = await apiClient.POST('/billing/checkout-sessions', {
+        params: { header: { 'Idempotency-Key': idempotencyKeyFor(`${targetPlan}:${interval ?? ''}`) } },
+        body: { planId: `${PLAN_ID_PREFIX}${targetPlan}`, ...(interval ? { interval } : {}) },
+      });
+      const parsed = checkoutSessionSchema.safeParse(data);
+      if (!parsed.success) throw new Error(t('billing.checkout.sessionError'));
+      if (!isAllowedCheckoutUrl(parsed.data.url)) throw new Error(t('billing.checkout.domainError'));
+      setCheckoutSession(parsed.data);
     } catch (err: unknown) {
       const message = err instanceof Error && err.message ? err.message : t('billing.checkout.sessionError');
       setError(withRequestId(message, err, t('errors.requestId')));
+    } finally {
       setIsLoading(false);
     }
   };
@@ -65,6 +86,14 @@ export const PaymentCheckoutModal: React.FC<PaymentCheckoutModalProps> = ({ isOp
           </div>
         </div>
 
+        {checkoutSession ? (
+          <div className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4">
+            <p className="text-sm font-medium text-[var(--color-text-muted)]">{t('billing.checkout.amountLabel')}</p>
+            <MoneyText amount={checkoutSession.amountCop} mode="exact" size="lg" />
+            <p className="mt-1 text-xs text-[var(--color-text-muted)]">{t('billing.checkout.amountDescription')}</p>
+          </div>
+        ) : null}
+
         {error && (
           <div role="alert" className="p-3 bg-[var(--color-danger-bg)] text-[var(--color-danger-text)] text-xs rounded-xl flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -77,8 +106,8 @@ export const PaymentCheckoutModal: React.FC<PaymentCheckoutModalProps> = ({ isOp
             {t('billing.checkout.cancel')}
           </Button>
           <Button variant="primary" size="sm" onClick={() => void handleProceed()} isLoading={isLoading} className="flex items-center gap-1.5"><Icon name="CreditCard" size="sm" />
-            <span>{t('billing.checkout.proceed')}</span>
-            <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>{t(checkoutSession ? 'billing.checkout.proceed' : 'billing.checkout.prepare')}</span>
+            {checkoutSession ? <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" /> : null}
           </Button>
         </div>
       </div>

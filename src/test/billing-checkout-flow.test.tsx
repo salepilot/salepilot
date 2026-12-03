@@ -104,9 +104,26 @@ describe('Suscripción: renovar, pagar la diferencia y volver de la pasarela', {
     renderPage();
     fireEvent.click(await screen.findByRole('button', { name: /renovar plan/i }));
     const dialog = await screen.findByRole('dialog');
-    fireEvent.click(within(dialog).getByRole('button', { name: /ir a pagar/i }));
+    fireEvent.click(within(dialog).getByRole('button', { name: /ver total y continuar/i }));
     await waitFor(() => expect(calls).toEqual([{ planId: 'plan_pro', interval: 'month' }]));
     expect(await within(dialog).findByRole('alert')).toBeInTheDocument();
+  });
+
+  it('muestra la cotización final del servidor antes de continuar a la pasarela', async () => {
+    serveSubscription({ plan: 'free', status: 'trialing', billingInterval: null, currentPeriodEnd: null });
+    server.use(
+      http.post('/api/v1/billing/checkout-sessions', () =>
+        HttpResponse.json({ url: 'https://checkout.wompi.co/p/?reference=SP-test', amountCop: 72_800 }),
+      ),
+    );
+    renderPage();
+
+    fireEvent.click(await screen.findByRole('button', { name: /pasar al plan pro/i }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: /ver total y continuar/i }));
+
+    expect(await within(dialog).findByText('$72.800')).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: /ir a pagar/i })).toBeInTheDocument();
   });
 
   it('terminada la suscripción, cualquier plan de pago se puede contratar de nuevo', async () => {

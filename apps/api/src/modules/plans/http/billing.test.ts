@@ -54,6 +54,7 @@ describe('cobro de suscripciones con la pasarela de la plataforma (API completa,
       const t = await h.newTenant();
       const response = await checkout(t, { planId: 'plan_pro', interval: 'month' });
       expect(response.status).toBe(200);
+      expect(response.body).toMatchObject({ amountCop: 91_000 });
       const url = urlOf(response);
       expect(url.host).toBe('checkout.wompi.co');
       expect(url.searchParams.get('public-key')).toBe(BILLING_KEYS.publicKey);

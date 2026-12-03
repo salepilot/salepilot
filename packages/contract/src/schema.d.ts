@@ -7995,14 +7995,14 @@ export interface components {
              * @example 20
              */
             annualDiscountPercent: number;
-            /** @description Promoción vigente que aplica a este plan (descuento sobre el precio mensual). Solo informativa mientras no haya pasarela de pagos; `null` si no hay ninguna. */
+            /** @description Promoción vigente de este plan. Solo aplica al primer cobro mensual de una persona que nunca haya pagado; `null` si no hay ninguna. */
             promotion?: null | {
                 id: string;
                 name: string;
                 percentOff: number;
                 /** Format: date-time */
                 endsAt: string;
-                /** @description Precio mensual de lanzamiento con la promoción aplicada. */
+                /** @description Precio mensual de lanzamiento con la promoción aplicada al primer cobro elegible. */
                 priceCopMonth: number;
             };
             /**
@@ -14149,6 +14149,11 @@ export interface operations {
                     "application/json": {
                         /** @example https://checkout.wompi.co/p/?reference=SP-1a2b3c4d5e6f7a8b */
                         url: string;
+                        /**
+                         * @description Valor final en COP del periodo, calculado por el servidor e igual al monto firmado en `url`.
+                         * @example 72800
+                         */
+                        amountCop: number;
                     };
                 };
             };

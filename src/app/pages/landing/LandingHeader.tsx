@@ -1,17 +1,35 @@
 import { useState } from 'react';
-import { useTranslation } from '@/shared/i18n';
+import { formatDateTime, useTranslation } from '@/shared/i18n';
 import { panelOrigin } from '@/shared/navigation';
 import { useTheme } from '@/shared/theme';
 import { BrandLogo, Icon, IconButton, LinkButton } from '@/shared/ui';
-import { BannerLine, useLandingBanners } from '@/shared/marketing';
+import { BannerLine, useLandingContent, type LandingPromotion } from '@/shared/marketing';
 import { LANDING_NAV_ITEMS } from './landingSections.constants';
+
+const bestPromotions = (promotions: readonly LandingPromotion[]) => {
+  const selected = new Map<string, { promotion: LandingPromotion; planIds: LandingPromotion['planIds'] }>();
+  for (const planId of ['plan_pro', 'plan_business'] as const) {
+    let winner: LandingPromotion | null = null;
+    for (const promotion of promotions) {
+      if (promotion.planIds.includes(planId) && (winner === null || promotion.percentOff > winner.percentOff)) winner = promotion;
+    }
+    if (winner) {
+      const current = selected.get(winner.id);
+      if (current) current.planIds.push(planId);
+      else selected.set(winner.id, { promotion: winner, planIds: [planId] });
+    }
+  }
+  return [...selected.values()];
+};
 
 export const LandingHeader = () => {
   const { t } = useTranslation();
   const { resolvedTheme, setThemeMode } = useTheme();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const appUrl = panelOrigin();
-  const announcements = useLandingBanners('top_bar');
+  const landingContent = useLandingContent();
+  const announcements = landingContent.data?.banners.filter((banner) => banner.placement === 'top_bar') ?? null;
+  const promotions = landingContent.data ? bestPromotions(landingContent.data.promotions) : [];
 
   const toggleTheme = () => {
     setThemeMode(resolvedTheme === 'dark' ? 'light' : 'dark');
@@ -24,13 +42,38 @@ export const LandingHeader = () => {
       {/* Top Banner Announcement */}
       {/* La franja la administra el Control Plane (Avisos). Sin respuesta del servidor se muestra el texto fijo; con respuesta
           y sin aviso vigente, no hay franja. */}
-      {announcements.isError ? (
+      {landingContent.isError ? (
         <div className="bg-[var(--color-primary)] px-4 py-2 text-center text-xs font-semibold text-[var(--color-primary-contrast)] sm:text-sm">
           {t('marketing.announcement')}
         </div>
       ) : (
-        announcements.data?.slice(0, 1).map((banner) => <BannerLine key={banner.id} banner={banner} />)
+        announcements?.slice(0, 1).map((banner) => <BannerLine key={banner.id} banner={banner} />)
       )}
+      {promotions.length > 0 ? (
+        <section aria-label={t('marketing.promotionsRegion')} className="border-b border-[var(--color-border)] bg-[var(--color-info-bg)] px-4 py-3 text-[var(--color-info-text)] sm:px-6 lg:px-8">
+          <div className="mx-auto flex max-w-7xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <ul className="min-w-0 space-y-2">
+              {promotions.map(({ promotion, planIds }) => (
+                <li key={promotion.id} className="flex items-start gap-2 text-sm">
+                  <Icon name="Sparkles" size="sm" className="mt-0.5 shrink-0" />
+                  <span>
+                    {t('marketing.activePromotion', {
+                      name: promotion.name,
+                      percent: promotion.percentOff,
+                      plans: planIds.map((planId) => t(planId === 'plan_pro' ? 'marketing.planPro' : 'marketing.planBusiness')).join(', '),
+                      until: formatDateTime(new Date(promotion.endsAt), { timeStyle: undefined }),
+                    })}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <LinkButton to={`${appUrl}/signup`} size="sm" className="shrink-0">
+              {t('marketing.promotionCta')}
+              <Icon name="ArrowRight" size="sm" />
+            </LinkButton>
+          </div>
+        </section>
+      ) : null}
 
       {/* Header following Top Bar Contract */}
       <header className="sticky top-0 z-40 border-b border-[var(--color-border)] bg-[var(--color-surface)]/95 backdrop-blur-md">
