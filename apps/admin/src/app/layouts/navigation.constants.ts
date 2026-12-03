@@ -2,11 +2,9 @@ import type { IconName } from '@salepilot/ui';
 import type { TranslationKey } from '@/shared/i18n';
 import { CP_PATHS, CP_SECTIONS, MOBILE_BAR_VISIBLE, type CpSection } from '../router/routes.constants';
 
-/** Clases de un enlace del menú lateral según esté activo o el menú, contraído. */
-export const sidebarLinkClasses = (active: boolean, collapsed: boolean): string =>
+/** Clases de un enlace del menú lateral según esté activo. */
+export const sidebarLinkClasses = (active: boolean): string =>
   `flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${
-    collapsed ? 'justify-center' : ''
-  } ${
     active
       ? 'bg-[var(--color-primary-light)] text-[var(--color-primary)]'
       : 'text-[var(--color-text-muted)] hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)]'

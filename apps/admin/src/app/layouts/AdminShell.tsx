@@ -1,4 +1,4 @@
-import { Suspense, useState } from 'react';
+import { Suspense } from 'react';
 import { Outlet } from 'react-router-dom';
 import { APP_CONTAINER_CLASSES, DESKTOP_NAV_MEDIA_QUERY, Icon } from '@salepilot/ui';
 import { InactivityDialog, useSession } from '@/features/auth';
@@ -22,7 +22,6 @@ export const AdminShell = () => {
   const { account } = useSession();
   const { sections, groups } = useVisibleSections();
   const isDesktop = useMediaQuery(DESKTOP_NAV_MEDIA_QUERY);
-  const [collapsed, setCollapsed] = useState(false);
 
   return (
     <div className="flex h-dvh flex-col bg-[var(--color-surface-subtle)] text-[var(--color-text)]">
@@ -35,7 +34,7 @@ export const AdminShell = () => {
       <EnvironmentBanner />
       <ImpersonationBanner />
       <div className="flex min-h-0 flex-1">
-        {isDesktop ? <SidebarNav groups={groups} collapsed={collapsed} onToggle={() => setCollapsed((value) => !value)} /> : null}
+        {isDesktop ? <SidebarNav groups={groups} /> : null}
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-[var(--color-border)] bg-[var(--color-surface)] px-4">
             {isDesktop ? (

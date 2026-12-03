@@ -60,8 +60,6 @@ export const esCO = {
     mobileLabel: 'Navegación móvil',
     moreLabel: 'Más',
     openMore: 'Abrir más secciones',
-    collapse: 'Contraer menú',
-    expand: 'Expandir menú',
     blocks: {
       operation: 'Operación',
       platform: 'Plataforma',
