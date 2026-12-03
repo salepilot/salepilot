@@ -21,12 +21,12 @@ export const WeeklyHoursEditor: React.FC<WeeklyHoursEditorProps> = ({ value, onC
     onChange(value.map((day) => (day.weekday === weekday ? mutate(day) : day)));
 
   return (
-    <ul className="rounded-xl border border-[var(--color-border)]">
+    <ul className="space-y-4">
       {value.map((day) => {
         const dayName = isoWeekdayName(day.weekday);
         const atLimit = day.intervals.length >= MAX_INTERVALS_PER_DAY;
         return (
-          <li key={day.weekday} className="flex flex-col gap-2 p-3 sm:flex-row sm:items-start">
+          <li key={day.weekday} className="flex flex-col gap-2 sm:flex-row sm:items-start">
             <p className="w-28 shrink-0 pt-2 text-sm font-medium capitalize text-[var(--color-text)]">{dayName}</p>
             <div className="min-w-0 flex-1 space-y-2">
               {day.intervals.length === 0 && <p className="pt-2 text-sm text-[var(--color-text-muted)]">{t('bookingsSetup.hours.closed')}</p>}

@@ -39,7 +39,7 @@ interface BookingCalendarProps {
   viewToggle: React.ReactNode;
 }
 
-const CalendarBookingLink: React.FC<{ booking: Booking }> = ({ booking }) => {
+const CalendarBookingLink: React.FC<{ booking: Booking; flat?: boolean }> = ({ booking, flat = false }) => {
   const { t } = useTranslation();
   const isCancelled = booking.status === 'cancelled' || booking.status === 'expired';
   const time = t('bookingsCalendar.timeRange', { from: formatTime(booking.startsAt), to: formatTime(booking.endsAt) });
@@ -63,9 +63,11 @@ const CalendarBookingLink: React.FC<{ booking: Booking }> = ({ booking }) => {
               status: translateKey(BOOKING_STATUS_LABEL[booking.status]),
             })
       }
-      className={`flex min-h-11 flex-col items-start gap-2 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 text-left transition-colors hover:border-[var(--color-primary)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${
-        isCancelled ? 'opacity-60' : ''
-      }`}
+      className={`flex min-h-11 flex-col items-start gap-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)] ${
+        flat
+          ? 'rounded-lg bg-[var(--color-surface-subtle)] p-2 hover:bg-[var(--color-surface-hover)]'
+          : 'rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-3 hover:border-[var(--color-primary)] hover:bg-[var(--color-surface-hover)]'
+      } ${isCancelled ? 'opacity-60' : ''}`}
     >
       <div className="flex w-full min-w-0 items-start justify-between gap-1 xl:flex-col xl:items-start 2xl:flex-row">
         <span className="line-clamp-2 min-w-0 text-xs font-semibold text-[var(--color-text)]" title={booking.contactName}>
@@ -259,7 +261,7 @@ export const BookingCalendar: React.FC<BookingCalendarProps> = ({
               })}
             </div>
 
-            <Card className="space-y-3 p-4">
+            <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-sm font-bold capitalize text-[var(--color-text)]" aria-live="polite">
                   {formatDayLong(selectedDay)}
@@ -290,7 +292,7 @@ export const BookingCalendar: React.FC<BookingCalendarProps> = ({
                   ))}
                 </ul>
               )}
-            </Card>
+            </div>
           </div>
           )}
 
@@ -341,7 +343,7 @@ export const BookingCalendar: React.FC<BookingCalendarProps> = ({
                           <ul className="space-y-1">
                             {cellBookings.map((booking) => (
                               <li key={booking.id}>
-                                <CalendarBookingLink booking={booking} />
+                                <CalendarBookingLink booking={booking} flat />
                               </li>
                             ))}
                           </ul>
