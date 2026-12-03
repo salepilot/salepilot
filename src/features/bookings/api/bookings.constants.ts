@@ -29,6 +29,9 @@ export const BOOKING_PARAMS = {
   cursor: 'cursor',
 } as const;
 
+/** Parámetros de la dirección de la alta: día y hora preseleccionados desde un hueco del calendario. */
+export const BOOKING_NEW_PARAMS = { day: 'day', hour: 'hour' } as const;
+
 export const BOOKING_SORT_PARAM = 'sort';
 export const BOOKING_SORTS: readonly BookingSort[] = ['startsAt_asc', 'startsAt_desc'];
 

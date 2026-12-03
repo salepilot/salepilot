@@ -1,15 +1,16 @@
 import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
-import { ErrorState, Skeleton, useToast } from '@/shared/ui';
+import { AlertBanner, ErrorState, PageHeader, Skeleton, useToast } from '@/shared/ui';
+import { useOnlineStatus } from '@/shared/hooks';
 import { useTranslation } from '@/shared/i18n';
 import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
-import { useAccessMethods } from '../api/useAuthApi';
+import { useAccessMethods, usePasskeys } from '../api/useAuthApi';
 import { GoogleMethodCard } from '../components/GoogleMethodCard';
 import { PasswordMethodCard } from '../components/PasswordMethodCard';
 import { PasskeysCard } from '../components/PasskeysCard';
 import { UpcomingMethodsCard } from '../components/UpcomingMethodsCard';
 import { useAuth } from '../model/AuthContext';
-import { findGoogleIdentity, isUpcomingMethodsVisible } from '../model/accessMethods';
+import { countAccessMethods, findGoogleIdentity, isUpcomingMethodsVisible } from '../model/accessMethods';
 import { isGoogleAuthEnabled } from '../model/google';
 import { isPasskeyAuthEnabled } from '../model/passkey';
 import { IDENTITY_LINKED_STATE } from '../model/auth.constants';
@@ -24,12 +25,10 @@ export const AccessMethods = () => {
   const { showSuccess } = useToast();
   const location = useLocation();
   const { data: methods, isLoading, isError, error, refetch } = useAccessMethods();
-  const h1Ref = useRef<HTMLHeadingElement>(null);
+  const isOnline = useOnlineStatus();
+  // La misma consulta de la tarjeta de passkeys (react-query la comparte): con ella se sabe si queda un solo método.
+  const passkeysQuery = usePasskeys();
   const announcedRef = useRef(false);
-
-  useEffect(() => {
-    h1Ref.current?.focus({ preventScroll: true });
-  }, []);
 
   // Al volver de Google con la vinculación hecha, se avisa una sola vez.
   useEffect(() => {
@@ -38,19 +37,22 @@ export const AccessMethods = () => {
     showSuccess(t('auth.methods.google.linkedToast'));
   }, [location.state, showSuccess, t]);
 
+  // Con las passkeys sin cargar no se sabe cuántos métodos hay: no se bloquea nada y el servidor decide (409).
+  const passkeyCount = isPasskeyAuthEnabled() ? passkeysQuery.data?.length : 0;
+  const isLastMethod = methods !== undefined && passkeyCount !== undefined && countAccessMethods(methods, passkeyCount) <= 1;
+
   return (
     <div className={`${PAGE_WIDTH_CLASSES.form} space-y-stack-lg`}>
-      <div className="space-y-stack-sm">
-        <h1 ref={h1Ref} tabIndex={-1} className="text-2xl font-extrabold text-[var(--color-text)] outline-none">
-          {t('auth.methods.title')}
-        </h1>
-        <p className="text-sm text-[var(--color-text-muted)]">{t('auth.methods.subtitle')}</p>
-      </div>
+      <PageHeader title={t('auth.methods.title')} description={t('auth.methods.subtitle')} />
+
+      {!isOnline && <AlertBanner variant="warning" title={t('auth.methods.offlineTitle')} description={t('auth.methods.offlineDesc')} />}
 
       {isLoading && (
-        <div role="status" className="space-y-4">
+        <div role="status" aria-busy="true" className="space-y-4">
+          <span className="sr-only">{t('common.loading')}</span>
           <Skeleton height={176} className="w-full rounded-2xl" />
           <Skeleton height={112} className="w-full rounded-2xl" />
+          <Skeleton height={176} className="w-full rounded-2xl" />
         </div>
       )}
 
@@ -59,8 +61,8 @@ export const AccessMethods = () => {
       {methods && user && (
         <>
           <PasswordMethodCard hasPassword={methods.password} email={user.email} />
-          {isGoogleAuthEnabled() && <GoogleMethodCard identityId={findGoogleIdentity(methods)?.id} hasPassword={methods.password} email={user.email} />}
-          {isPasskeyAuthEnabled() && <PasskeysCard hasPassword={methods.password} email={user.email} />}
+          {isGoogleAuthEnabled() && <GoogleMethodCard identityId={findGoogleIdentity(methods)?.id} hasPassword={methods.password} email={user.email} isLastMethod={isLastMethod} />}
+          {isPasskeyAuthEnabled() && <PasskeysCard hasPassword={methods.password} hasGoogle={methods.google} email={user.email} isLastMethod={isLastMethod} />}
           {isUpcomingMethodsVisible() && <UpcomingMethodsCard />}
         </>
       )}

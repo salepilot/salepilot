@@ -1,20 +1,20 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { v4 as uuidv4 } from 'uuid';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError } from '@/shared/api';
 import { AlertBanner, Button, DetailHeader, Card, EmptyState, ErrorState, FormField, Icon, Input, MoneyText, SegmentedControl, Select, Skeleton, Textarea, type SegmentedOption } from '@/shared/ui';
 import { useTranslation, translateKey } from '@/shared/i18n';
-import { addDaysToKey, formatWhen, todayKey } from '@/shared/commerce/bookingTime';
+import { addDaysToKey, formatWhen, isDateKey, minutesOfDay, todayKey } from '@/shared/commerce/bookingTime';
 import { BOOKING_EMAIL, BOOKING_NOTES_MAX, VENUE_FIELDS, isValidBookingPhone, normalizePhone } from '@/shared/commerce/bookingCustomer';
 import { BOOKING_PAYMENT_MODE_LABEL } from '@/shared/commerce/bookingLabels';
 import { panelPath } from '@/shared/navigation';
 import { QuantityStepper } from '@/shared/ui/commerce/molecules/QuantityStepper';
 import { BookingSlotPicker } from '@/shared/ui/commerce/organisms/BookingSlotPicker';
 import { PAGE_WIDTH_CLASSES, RESPONSIVE_GRID } from '@/shared/ui/responsive.constants';
-import { RESCHEDULE_WEEK_DAYS } from '../api/bookings.constants';
+import { BOOKING_NEW_PARAMS, RESCHEDULE_WEEK_DAYS } from '../api/bookings.constants';
 import { useCreateBookingFromPanel, useEnabledServices, useProfessionals } from '../api/useAgendaData';
 import { usePanelAvailability } from '../api/useBookings';
 
@@ -57,14 +57,24 @@ const unavailableDates = (error: ApiError): string => {
 export const BookingNew: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const services = useEnabledServices();
   const professionals = useProfessionals();
   const create = useCreateBookingFromPanel();
 
+  // Prefill desde un hueco vacío del calendario: el día fija la semana y la hora intenta elegir el primer horario.
+  const prefillDay = searchParams.get(BOOKING_NEW_PARAMS.day);
+  const prefillHourRaw = searchParams.get(BOOKING_NEW_PARAMS.hour);
+  const initialDay = prefillDay && isDateKey(prefillDay) ? prefillDay : null;
+  const initialHour =
+    prefillHourRaw !== null && Number.isInteger(Number(prefillHourRaw)) && Number(prefillHourRaw) >= 0 && Number(prefillHourRaw) <= 23
+      ? Number(prefillHourRaw)
+      : null;
+
   const [productId, setProductId] = useState('');
   const [participants, setParticipants] = useState(1);
   const [professionalId, setProfessionalId] = useState('');
-  const [weekStart, setWeekStart] = useState<string>(() => todayKey());
+  const [weekStart, setWeekStart] = useState<string>(() => initialDay ?? todayKey());
   const [selected, setSelected] = useState<string | null>(null);
   const [repeat, setRepeat] = useState<Repeat>('none');
   const [occurrences, setOccurrences] = useState(4);
@@ -90,6 +100,19 @@ export const BookingNew: React.FC = () => {
     professionalId: professionalId || null,
     excludeBookingId: null,
   });
+
+  // Prefill de hora: cuando llegan los horarios y aún no se eligió ninguno, se propone el primero a partir de esa hora.
+  const pendingHourRef = useRef<number | null>(initialHour);
+  useEffect(() => {
+    if (selected || pendingHourRef.current == null) return;
+    const target = (availability.data ?? []).find(
+      (slot) => Math.floor(minutesOfDay(slot.startsAt) / 60) >= (pendingHourRef.current ?? 0),
+    );
+    if (target) {
+      setSelected(target.startsAt);
+      pendingHourRef.current = null;
+    }
+  }, [availability.data, selected]);
 
   useEffect(() => {
     document.title = t('bookingsNew.documentTitle', { app: t('common.appName') });

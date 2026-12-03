@@ -43,6 +43,12 @@ const googleCallbackQuery = z.object({
 const optionalEmailBody = z.object({ email: z.string().optional() }).nullish();
 const idParams =z.object({ id: z.string().min(1) });
 
+/** Cabecera `X-Reauth-Token`; sin ella (o repetida) se devuelve '', que `requireReauth` rechaza con 403 `reauth_required`. */
+const reauthHeader = (headers: Record<string, string | string[] | undefined>): string => {
+  const value = headers['x-reauth-token'];
+  return typeof value === 'string' ? value : '';
+};
+
 /** Pantalla del front que recibe el retorno de Google cuando no hay otra a la que volver. */
 const RETURN_SCREEN = '/acceso/retorno';
 
@@ -303,6 +309,7 @@ export const createAuthRoutes =
       if (!request.auth) {
         throw unauthenticated();
       }
+      requireReauth(deps, request.auth, reauthHeader(request.headers));
       const { id } = idParams.parse(request.params);
       await deleteIdentity(deps, request.auth.userId, id);
       return reply.code(204).send();
@@ -376,6 +383,7 @@ export const createAuthRoutes =
       if (!request.auth) {
         throw unauthenticated();
       }
+      requireReauth(deps, request.auth, reauthHeader(request.headers));
       const { id } = idParams.parse(request.params);
       await deletePasskey(deps, request.auth, id);
       return reply.code(204).send();

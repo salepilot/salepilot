@@ -23,7 +23,8 @@ export const bookingKeys = {
 /** Claves de lo que rodea a la agenda (calendario, servicios, profesionales y lista de espera). */
 export const agendaKeys = {
   settings: ['bookings-settings'] as const,
-  range: (from: string, to: string, professionalId: string | null = null) => ['bookings', 'range', from, to, professionalId] as const,
+  range: (from: string, to: string, professionalId: string | null = null, status?: BookingStatus, q?: string) =>
+    ['bookings', 'range', from, to, professionalId, status ?? null, q ?? null] as const,
   services: (enabledOnly: boolean) => ['bookings-services', enabledOnly] as const,
   /** Prefijo para invalidar servicios activos e inactivos. */
   servicesAll: ['bookings-services'] as const,

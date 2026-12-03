@@ -352,9 +352,12 @@ export const authHandlers = [
   }),
 
   // DELETE /auth/passkeys/{id}: no deja quitar el último método de acceso.
-  http.delete('/api/v1/auth/passkeys/:id', ({ params }) => {
+  http.delete('/api/v1/auth/passkeys/:id', ({ request, params }) => {
     if (!getMockAuthUser()) {
       return authError('unauthenticated', 'No hay una sesión activa.', 401);
+    }
+    if (request.headers.get('x-reauth-token') !== MOCK_REAUTH_TOKEN) {
+      return authError('reauth_required', 'Confirma tu identidad para continuar.', 403);
     }
     const index = mockPasskeys.findIndex((item) => item.id === params.id);
     if (index === -1) {
@@ -410,9 +413,12 @@ export const authHandlers = [
   }),
 
   // DELETE /auth/identities/{id}: no deja quitar el último método de acceso.
-  http.delete('/api/v1/auth/identities/:id', ({ params }) => {
+  http.delete('/api/v1/auth/identities/:id', ({ request, params }) => {
     if (!getMockAuthUser()) {
       return authError('unauthenticated', 'No hay una sesión activa.', 401);
+    }
+    if (request.headers.get('x-reauth-token') !== MOCK_REAUTH_TOKEN) {
+      return authError('reauth_required', 'Confirma tu identidad para continuar.', 403);
     }
     if (params.id !== MOCK_GOOGLE_IDENTITY_ID || !googleLinked) {
       return authError('not_found', 'No existe ese método de acceso.', 404);

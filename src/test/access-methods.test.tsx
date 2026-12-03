@@ -6,7 +6,7 @@ import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/mocks/server';
-import { MOCK_SIGNUP_CODE, MOCK_GOOGLE_IDENTITY_ID, MOCK_REAUTH_TOKEN, setMockAuthUser, setMockAccessMethods } from '@/mocks/authHandlers';
+import { MOCK_SIGNUP_CODE, MOCK_GOOGLE_IDENTITY_ID, MOCK_REAUTH_TOKEN, resetAuthMock, setMockAuthUser, setMockAccessMethods } from '@/mocks/authHandlers';
 import { setCaptchaAdapter, initCaptcha } from '@/shared/captcha';
 import { ToastProvider } from '@/shared/ui';
 import { AccessMethods } from '@/features/auth/pages/AccessMethods';
@@ -24,6 +24,12 @@ vi.mock('@/features/auth/model/AuthContext', () => ({
   useAuth: () => ({ user: { id: 'usr_12345', email: 'carlos@ejemplo.co', fullName: 'Carlos Mendoza', role: 'owner', tenantId: 'tenant_1' }, startSession }),
 }));
 const { upcomingVisible } = vi.hoisted(() => ({ upcomingVisible: { value: true } }));
+const { passkeysEnabled } = vi.hoisted(() => ({ passkeysEnabled: { value: false } }));
+vi.mock('@/features/auth/model/passkey', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/auth/model/passkey')>()),
+  isPasskeyAuthEnabled: () => passkeysEnabled.value,
+  isPasskeySupported: () => true,
+}));
 vi.mock('@/features/auth/model/accessMethods', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/auth/model/accessMethods')>()),
   isUpcomingMethodsVisible: () => upcomingVisible.value,
@@ -57,6 +63,12 @@ const wrap = (path = '/acceso/metodos', state?: unknown) => (
 
 const pasteCode = (code: string) => {
   fireEvent.paste(screen.getByLabelText('Dígito 1 de 6'), { clipboardData: { getData: () => code } });
+};
+
+/** La contraseña está plegada: «Cambiar contraseña» despliega el formulario de tres campos. */
+const openChange = async () => {
+  fireEvent.click(await screen.findByRole('button', { name: /cambiar contraseña/i }));
+  await screen.findByLabelText(/contraseña actual/i);
 };
 
 const fillChange = (current: string, next: string, confirm = next) => {
@@ -134,7 +146,7 @@ describe('Contraseña', { timeout: 30_000 }, () => {
     let calls = 0;
     server.use(http.put('/api/v1/auth/password', () => { calls += 1; return new HttpResponse(null, { status: 204 }); }));
     render(wrap());
-    await screen.findByLabelText(/contraseña actual/i);
+    await openChange();
     fillChange('ClaveActual123', 'corta');
     expect(await screen.findByText(/al menos 8 caracteres/i)).toBeInTheDocument();
     fillChange('ClaveActual123', 'Clave1234', 'Otra12345');
@@ -144,7 +156,7 @@ describe('Contraseña', { timeout: 30_000 }, () => {
 
   it('explains a wrong current password without leaving the page', async () => {
     render(wrap());
-    await screen.findByLabelText(/contraseña actual/i);
+    await openChange();
     fillChange('incorrecta1', 'Clave1234');
     expect(await screen.findByRole('alert')).toHaveTextContent(/la contraseña actual no es correcta/i);
   });
@@ -153,7 +165,7 @@ describe('Contraseña', { timeout: 30_000 }, () => {
     let body: Record<string, unknown> = {};
     server.use(http.put('/api/v1/auth/password', async ({ request }) => { body = (await request.json()) as Record<string, unknown>; return new HttpResponse(null, { status: 204 }); }));
     render(wrap());
-    await screen.findByLabelText(/contraseña actual/i);
+    await openChange();
     fillChange('ClaveActual123', 'Clave1234');
     expect(await screen.findByText(/contraseña guardada/i)).toBeInTheDocument();
     expect(body).toEqual({ currentPassword: 'ClaveActual123', newPassword: 'Clave1234' });
@@ -238,28 +250,45 @@ describe('Google', { timeout: 30_000 }, () => {
     expect(redirectToProvider).not.toHaveBeenCalled();
   });
 
-  it('asks for confirmation before disconnecting and then disconnects', async () => {
+  it('confirms the identity, asks for confirmation and then disconnects', async () => {
     setMockAccessMethods({ password: true, google: true });
     let deleted = '';
-    server.use(http.delete('/api/v1/auth/identities/:id', ({ params }) => { deleted = String(params.id); return new HttpResponse(null, { status: 204 }); }));
+    let reauthHeader: string | null = null;
+    server.use(http.delete('/api/v1/auth/identities/:id', ({ request, params }) => { deleted = String(params.id); reauthHeader = request.headers.get('x-reauth-token'); return new HttpResponse(null, { status: 204 }); }));
     render(wrap());
     expect(await screen.findByText(/conectado con google/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /^desconectar$/i }));
-    const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText(/¿desconectar google\?/i)).toBeInTheDocument();
+    // Primero se confirma la identidad con la contraseña; luego, la confirmación de desconectar.
+    const reauthDialog = await screen.findByRole('dialog');
+    expect(within(reauthDialog).getByText(/confirma que eres tú/i)).toBeInTheDocument();
+    fireEvent.change(within(reauthDialog).getByLabelText(/tu contraseña/i), { target: { value: 'ClaveActual123' } });
+    fireEvent.click(within(reauthDialog).getByRole('button', { name: /^confirmar$/i }));
+    const dialog = await screen.findByRole('dialog', { name: /¿desconectar google\?/i });
     fireEvent.click(within(dialog).getByRole('button', { name: /sí, desconectar/i }));
     expect(await screen.findByText(/google quedó desconectado/i)).toBeInTheDocument();
     expect(deleted).toBe(MOCK_GOOGLE_IDENTITY_ID);
+    expect(reauthHeader).toBe(MOCK_REAUTH_TOKEN);
   });
 
-  it('refuses to remove the last access method and explains why', async () => {
+  it('does not offer to remove the last access method and says why', async () => {
     setMockAccessMethods({ password: false, google: true });
     render(wrap());
-    fireEvent.click(await screen.findByRole('button', { name: /^desconectar$/i }));
-    const dialog = await screen.findByRole('dialog');
-    fireEvent.click(within(dialog).getByRole('button', { name: /sí, desconectar/i }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/no puedes quitar tu único método de acceso/i);
-    expect(screen.getByText(/conectado con google/i)).toBeInTheDocument();
+    const unlink = await screen.findByRole('button', { name: /^desconectar$/i });
+    expect(unlink).toBeDisabled();
+    expect(unlink).toHaveAccessibleDescription(/es tu único método de acceso/i);
+  });
+
+  it('disables the actions and says so when there is no connection', async () => {
+    setMockAccessMethods({ password: true, google: true });
+    const onLine = vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false);
+    try {
+      render(wrap());
+      expect(await screen.findByText(/no puedes cambiar tus métodos de acceso hasta recuperar la conexión/i)).toBeInTheDocument();
+      expect(await screen.findByRole('button', { name: /^desconectar$/i })).toBeDisabled();
+      expect(screen.getByRole('button', { name: /cambiar contraseña/i })).toBeDisabled();
+    } finally {
+      onLine.mockRestore();
+    }
   });
 
   it('announces the link once when the person comes back from Google', async () => {
@@ -272,5 +301,48 @@ describe('Google', { timeout: 30_000 }, () => {
     expect(await screen.findByRole('heading', { level: 1, name: /métodos de acceso/i })).toBeInTheDocument();
     expect(screen.getByTestId('where')).toHaveTextContent(/^\/acceso\/metodos$/);
     expect(await screen.findByText(/google quedó conectado/i)).toBeInTheDocument();
+  });
+});
+
+describe('Passkeys', { timeout: 30_000 }, () => {
+  beforeEach(() => {
+    passkeysEnabled.value = true;
+    resetAuthMock();
+    setMockAuthUser({ id: 'usr_12345', email: 'carlos@ejemplo.co', fullName: 'Carlos Mendoza', role: 'owner', tenantId: 'tenant_1', companyName: 'Modas Medellín' });
+  });
+  afterEach(() => {
+    passkeysEnabled.value = false;
+    cleanup();
+  });
+
+  it('shows when each passkey was created and last used', async () => {
+    render(wrap());
+    expect(await screen.findByText(/creada el/i)).toBeInTheDocument();
+    expect(screen.getByText(/sin usar aún/i)).toBeInTheDocument();
+  });
+
+  it('confirms the identity first, then names what remains before deleting the last passkey', async () => {
+    setMockAccessMethods({ password: true, google: false });
+    let reauthHeader: string | null = null;
+    server.use(http.delete('/api/v1/auth/passkeys/:id', ({ request }) => { reauthHeader = request.headers.get('x-reauth-token'); return new HttpResponse(null, { status: 204 }); }));
+    render(wrap());
+    fireEvent.click(await screen.findByRole('button', { name: /eliminar: este dispositivo/i }));
+    const reauthDialog = await screen.findByRole('dialog');
+    expect(within(reauthDialog).getByText(/confirma que eres tú/i)).toBeInTheDocument();
+    fireEvent.change(within(reauthDialog).getByLabelText(/tu contraseña/i), { target: { value: 'ClaveActual123' } });
+    fireEvent.click(within(reauthDialog).getByRole('button', { name: /^confirmar$/i }));
+    const dialog = await screen.findByRole('dialog', { name: /¿eliminar esta passkey?/i });
+    expect(within(dialog).getByText(/es tu última passkey.*entrarás solo con tu contraseña/i)).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: /sí, eliminar/i }));
+    expect(await screen.findByText(/passkey eliminada/i)).toBeInTheDocument();
+    expect(reauthHeader).toBe(MOCK_REAUTH_TOKEN);
+  });
+
+  it('does not offer deleting the only access method and says why', async () => {
+    setMockAccessMethods({ password: false, google: false });
+    render(wrap());
+    const remove = await screen.findByRole('button', { name: /eliminar: este dispositivo/i });
+    expect(remove).toBeDisabled();
+    expect(remove).toHaveAccessibleDescription(/es tu único método de acceso/i);
   });
 });

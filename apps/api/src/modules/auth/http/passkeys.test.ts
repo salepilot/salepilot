@@ -30,6 +30,8 @@ describe('passkeys (WebAuthn) con un autenticador simulado (API completa, Mongo 
     expect(response.status).toBe(200);
     return String(response.body['reauthToken']);
   };
+  /** Cabeceras de una sesión con la identidad recién confirmada: la exigen eliminar passkeys y desvincular Google. */
+  const withReauth = async (t: TestTenant): Promise<Record<string, string>> => ({ ...auth(t), 'x-reauth-token': await reauth(t) });
   const registrationOptions = async (t: TestTenant) => h.call('POST', '/auth/passkeys/options', { reauthToken: await reauth(t) }, auth(t), nextIp());
   const createWith = (t: TestTenant, options: ApiResult, device: SimAuthenticator, tamper: Tamper = {}, extra: { origin?: string; rpId?: string; name?: string } = {}) =>
     h.call(
@@ -292,17 +294,30 @@ describe('passkeys (WebAuthn) con un autenticador simulado (API completa, Mongo 
       const other = await people();
       const { device, view } = await enroll(t);
       const id = String(view.body['id']);
-      expect((await h.call('DELETE', `/auth/passkeys/${id}`, undefined, auth(other))).status).toBe(404);
-      expect((await h.call('DELETE', `/auth/passkeys/${id}`, undefined, auth(t))).status).toBe(204);
+      expect((await h.call('DELETE', `/auth/passkeys/${id}`, undefined, await withReauth(other))).status).toBe(404);
+      expect((await h.call('DELETE', `/auth/passkeys/${id}`, undefined, await withReauth(t))).status).toBe(204);
       expect(invalid(await verify(await loginOptions(), device, t))).toEqual([401, 'AUTH_PASSKEY_INVALID']);
+    });
+
+    it('eliminar exige confirmar la identidad: sin token o con uno de otra persona responde 403 reauth_required y no borra', async () => {
+      const t = await people();
+      const other = await people();
+      const { view } = await enroll(t);
+      const id = String(view.body['id']);
+      const missing = await h.call('DELETE', `/auth/passkeys/${id}`, undefined, auth(t));
+      expect([missing.status, missing.body['code']]).toEqual([403, 'reauth_required']);
+      const foreign = await h.call('DELETE', `/auth/passkeys/${id}`, undefined, { ...auth(t), 'x-reauth-token': await reauth(other) });
+      expect([foreign.status, foreign.body['code']]).toEqual([403, 'reauth_required']);
+      expect(await h.mongo.db.collection('passkeys').countDocuments({ userId: t.userIds.owner })).toBe(1);
     });
 
     it('no deja sin método de acceso: sin contraseña ni Google, borrar la última passkey responde 409 AUTH_LAST_METHOD', async () => {
       const t = await people();
       const { view } = await enroll(t);
       const id = String(view.body['id']);
+      const headers = await withReauth(t);
       await h.patchDoc('users', t.userIds.owner, { passwordHash: null });
-      const last = await h.call('DELETE', `/auth/passkeys/${id}`, undefined, auth(t));
+      const last = await h.call('DELETE', `/auth/passkeys/${id}`, undefined, headers);
       expect([last.status, last.body['code']]).toEqual([409, 'AUTH_LAST_METHOD']);
       expect(await h.mongo.db.collection('passkeys').countDocuments({ userId: t.userIds.owner })).toBe(1);
     });

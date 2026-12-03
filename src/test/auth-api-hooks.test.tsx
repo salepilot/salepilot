@@ -275,7 +275,15 @@ describe('Hooks de autenticación (useAuthApi)', () => {
       setMockAccessMethods({ password: true, google: true });
       const { result } = renderHook(() => useUnlinkIdentityMutation(), { wrapper });
       await act(async () => {
-        expect(await result.current.mutateAsync(MOCK_GOOGLE_IDENTITY_ID)).toBe(true);
+        expect(await result.current.mutateAsync({ identityId: MOCK_GOOGLE_IDENTITY_ID, reauthToken: MOCK_REAUTH_TOKEN })).toBe(true);
+      });
+    });
+
+    it('does not unlink an identity without a fresh identity confirmation (403 reauth_required)', async () => {
+      setMockAccessMethods({ password: true, google: true });
+      const { result } = renderHook(() => useUnlinkIdentityMutation(), { wrapper });
+      await act(async () => {
+        await expect(result.current.mutateAsync({ identityId: MOCK_GOOGLE_IDENTITY_ID, reauthToken: 'rau_vencido' })).rejects.toThrow();
       });
     });
   });
@@ -311,7 +319,7 @@ describe('Hooks de autenticación (useAuthApi)', () => {
       await waitFor(() => expect(rename.result.current.isSuccess).toBe(true));
 
       await act(async () => {
-        expect(await remove.result.current.mutateAsync(id)).toBe(true);
+        expect(await remove.result.current.mutateAsync({ id, reauthToken: MOCK_REAUTH_TOKEN })).toBe(true);
       });
     });
 

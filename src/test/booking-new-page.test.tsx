@@ -8,6 +8,7 @@ import { server } from '@/mocks/server';
 import { db } from '@/mocks/db';
 import { apiClient } from '@/shared/api';
 import { BookingNew } from '@/features/bookings';
+import { addDaysToKey, formatMonthDay } from '@/shared/commerce/bookingTime';
 import { TestDataRouter } from './TestDataRouter';
 
 vi.mock('@/shared/session', () => ({
@@ -35,10 +36,10 @@ const Where = () => {
   return <output data-testid="where">{location.pathname + location.search}</output>;
 };
 
-const renderNew = () =>
+const renderNew = (path = '/bookings/new') =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })}>
-      <TestDataRouter initialEntries={['/bookings/new']}>
+      <TestDataRouter initialEntries={[path]}>
         <Routes>
           <Route path="/bookings/new" element={<BookingNew />} />
           <Route path="/bookings/:id" element={<p>Detalle de la reserva</p>} />
@@ -116,6 +117,15 @@ describe('Agenda: crear una reserva a mano', { timeout: 40_000 }, () => {
     it('asks to choose a service before showing times', async () => {
       renderNew();
       expect(await screen.findByText(/elige un servicio para ver los horarios/i, undefined, SLOW)).toBeInTheDocument();
+    });
+
+    it('abre la semana preseleccionada cuando llega un día en la dirección', async () => {
+      const day = '2030-06-15';
+      const expectedRange = `${formatMonthDay(day)} al ${formatMonthDay(addDaysToKey(day, 6))}`;
+      renderNew(`/bookings/new?day=${day}`);
+      await choose(serviceWhere((service) => service.paymentMode === 'none'));
+
+      expect(await screen.findByText(expectedRange, undefined, SLOW)).toBeInTheDocument();
     });
 
     it('shows duration, payment mode and total, and warns that payment stays pending for online payment', async () => {

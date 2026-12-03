@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient, type components } from '@/shared/api';
 import { commerceKeys } from '@/shared/commerce/queryKeys';
-import { BOOKINGS_PAGE_SIZE, EMPTY_BOOKING_ERROR, type Booking } from './bookings.constants';
+import { BOOKINGS_PAGE_SIZE, EMPTY_BOOKING_ERROR, type Booking, type BookingStatus } from './bookings.constants';
 import { agendaKeys, bookingKeys } from './queryKeys';
 
 type Schemas = components['schemas'];
@@ -20,9 +20,15 @@ const required = <T>(data: T | undefined): T => {
 };
 
 /** Reservas de un rango de fechas (la semana del calendario), de la más próxima a la más lejana. */
-export const useBookingsRange = (from: string, to: string, professionalId: string | null = null) =>
+export const useBookingsRange = (
+  from: string,
+  to: string,
+  professionalId: string | null = null,
+  status?: BookingStatus,
+  q?: string,
+) =>
   useQuery<{ items: Booking[]; hasMore: boolean }, Error>({
-    queryKey: agendaKeys.range(from, to, professionalId),
+    queryKey: agendaKeys.range(from, to, professionalId, status, q),
     queryFn: async () => {
       const { data } = await apiClient.GET('/bookings', {
         params: {
@@ -32,6 +38,8 @@ export const useBookingsRange = (from: string, to: string, professionalId: strin
             sort: 'startsAt_asc',
             limit: CALENDAR_PAGE_SIZE,
             ...(professionalId ? { professionalId } : {}),
+            ...(status ? { status: [status] } : {}),
+            ...(q ? { q } : {}),
           },
         },
       });

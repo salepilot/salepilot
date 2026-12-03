@@ -322,7 +322,16 @@ describe('Google OAuth con un proveedor simulado (API completa, Mongo en memoria
     it('desvincula con contraseña de respaldo; sin otro método responde 409 AUTH_LAST_METHOD; un id ajeno, 404', async () => {
       const t = await people();
       await linkGoogle(t, 'sub-desvincular');
-      const headers = { ...(await signedIn(t)), 'x-requested-with': 'salepilot' };
+      const base = { ...(await signedIn(t)), 'x-requested-with': 'salepilot' };
+      const reauthed = async (): Promise<Record<string, string>> => {
+        const response = await h.call('POST', '/auth/reauth', { currentPassword: TEST_PASSWORD }, base, nextIp());
+        return { ...base, 'x-reauth-token': String(response.body['reauthToken']) };
+      };
+      // Sin confirmar la identidad no se desvincula nada.
+      const unconfirmed = await h.call('DELETE', '/auth/identities/idn_sub-desvincular', undefined, base);
+      expect([unconfirmed.status, unconfirmed.body['code']]).toEqual([403, 'reauth_required']);
+      // La confirmación se toma con la contraseña real, antes de vaciar o reemplazar el hash.
+      const headers = await reauthed();
 
       expect((await h.call('DELETE', '/auth/identities/idn_ajena', undefined, headers)).status).toBe(404);
 

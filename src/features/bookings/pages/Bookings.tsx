@@ -7,7 +7,7 @@ import { addDaysToKey, isDateKey, startOfWeekKey, todayKey, weekKeys } from '@/s
 import { panelPath } from '@/shared/navigation';
 import { useSession } from '@/shared/session';
 import { PAGE_WIDTH_CLASSES } from '@/shared/ui/responsive.constants';
-import { BOOKING_FEATURE, BOOKING_PARAMS, BOOKING_WRITE_ROLES } from '../api/bookings.constants';
+import { BOOKING_FEATURE, BOOKING_PARAMS, BOOKING_STATUSES, BOOKING_WRITE_ROLES } from '../api/bookings.constants';
 import { AgendaViewToggle, type AgendaView } from '../components/AgendaViewToggle';
 import { BookingCalendar } from '../components/BookingCalendar';
 import { BookingsList } from '../components/BookingsList';
@@ -43,6 +43,9 @@ export const Bookings: React.FC = () => {
   const weekDays = weekKeys(weekStart);
   const dayParam = searchParams.get(AGENDA_PARAMS.day);
   const selectedDay = dayParam && weekDays.includes(dayParam) ? dayParam : weekDays.includes(todayKey()) ? todayKey() : weekStart;
+  // Los filtros de estado y búsqueda viven en la dirección y valen para la lista y el calendario.
+  const statusFilter = BOOKING_STATUSES.find((status) => status === searchParams.get(BOOKING_PARAMS.status));
+  const queryFilter = searchParams.get(BOOKING_PARAMS.query) || undefined;
 
   const update = (mutate: (next: URLSearchParams) => void) =>
     setSearchParams(
@@ -83,6 +86,15 @@ export const Bookings: React.FC = () => {
               weekStart={weekStart}
               selectedDay={selectedDay}
               professionalId={searchParams.get(BOOKING_PARAMS.professionalId)}
+              status={statusFilter}
+              query={queryFilter}
+              canCreate={canEditBookings}
+              onClearFilters={() =>
+                update((params) => {
+                  params.delete(BOOKING_PARAMS.status);
+                  params.delete(BOOKING_PARAMS.query);
+                })
+              }
               onWeekChange={changeWeek}
               onDayChange={(day) => update((params) => params.set(AGENDA_PARAMS.day, day))}
               onToday={() =>

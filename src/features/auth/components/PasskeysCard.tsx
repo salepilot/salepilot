@@ -15,6 +15,7 @@ import {
   useToast,
 } from '@/shared/ui';
 import { ApiError } from '@/shared/api';
+import { useOnlineStatus } from '@/shared/hooks';
 import { formatDate, useTranslation } from '@/shared/i18n';
 import {
   useCreatePasskeyMutation,
@@ -31,6 +32,7 @@ import { ReauthDialog } from './ReauthDialog';
 type Passkey = components['schemas']['Passkey'];
 
 const REAUTH_REQUIRED = 'reauth_required';
+const LAST_METHOD_HINT_ID = 'passkeys-last-method-hint';
 
 interface PasskeyNameDialogProps {
   title: string;
@@ -104,20 +106,24 @@ const PasskeyNameDialog = ({
 /** Seguridad → Métodos de acceso: passkeys registradas, alta, renombrado y eliminación. */
 interface PasskeysCardProps {
   hasPassword: boolean;
+  hasGoogle: boolean;
   email: string;
+  /** Es el único método de acceso: no se ofrece eliminar (el servidor también lo rechaza con 409). */
+  isLastMethod: boolean;
 }
 
-export const PasskeysCard = ({ hasPassword, email }: PasskeysCardProps) => {
+export const PasskeysCard = ({ hasPassword, hasGoogle, email, isLastMethod }: PasskeysCardProps) => {
   const { t } = useTranslation();
   const { showSuccess } = useToast();
+  const isOnline = useOnlineStatus();
   const { data: passkeys, isLoading, isError, error, refetch } = usePasskeys();
   const createPasskey = useCreatePasskeyMutation();
   const renamePasskey = useRenamePasskeyMutation();
   const deletePasskey = useDeletePasskeyMutation();
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isAdding, setIsAdding] = useState(false);
-  // Confirmar la identidad va antes de agregar: el token (5 min) vive solo en memoria de esta tarjeta.
-  const [isConfirming, setIsConfirming] = useState(false);
+  // Confirmar la identidad va antes de agregar o eliminar: el token (5 min) vive solo en memoria de esta tarjeta.
+  const [reauthFor, setReauthFor] = useState<'add' | 'delete' | null>(null);
   const [reauthToken, setReauthToken] = useState<string | null>(null);
   const [editing, setEditing] = useState<Passkey | null>(null);
   const [deleting, setDeleting] = useState<Passkey | null>(null);
@@ -137,7 +143,7 @@ export const PasskeysCard = ({ hasPassword, email }: PasskeysCardProps) => {
     if (err instanceof ApiError && err.code === REAUTH_REQUIRED) {
       setReauthToken(null);
       setIsAdding(false);
-      setIsConfirming(true);
+      setReauthFor('add');
       setErrorMessage(t('auth.reauth.expired'));
       return;
     }
@@ -149,7 +155,7 @@ export const PasskeysCard = ({ hasPassword, email }: PasskeysCardProps) => {
     try {
       if (reauthToken === null) {
         setIsAdding(false);
-        setIsConfirming(true);
+        setReauthFor('add');
         return;
       }
       await createPasskey.mutateAsync({ name, reauthToken });
@@ -174,16 +180,34 @@ export const PasskeysCard = ({ hasPassword, email }: PasskeysCardProps) => {
   };
 
   const handleDelete = async () => {
-    if (!deleting) return;
+    if (!deleting || reauthToken === null) return;
     setErrorMessage(null);
     try {
-      await deletePasskey.mutateAsync(deleting.id);
+      await deletePasskey.mutateAsync({ id: deleting.id, reauthToken });
       setDeleting(null);
+      setReauthToken(null);
       showSuccess(t('auth.methods.passkeys.deleted'));
     } catch (err: unknown) {
+      // La confirmación venció: se pide de nuevo, conservando la passkey elegida.
+      if (err instanceof ApiError && err.code === REAUTH_REQUIRED) {
+        setReauthToken(null);
+        setReauthFor('delete');
+        setErrorMessage(t('auth.reauth.expired'));
+        return;
+      }
       showFailure(err);
     }
   };
+
+  const closeDelete = () => {
+    if (deletePasskey.isPending) return;
+    setErrorMessage(null);
+    setReauthToken(null);
+    setDeleting(null);
+  };
+
+  /** Lo que queda para entrar si se elimina la última passkey (nunca está vacío: sin otro método no se ofrece eliminar). */
+  const remainingMethods = hasPassword && hasGoogle ? t('auth.methods.remaining.both') : hasGoogle ? t('auth.methods.remaining.google') : t('auth.methods.remaining.password');
 
   const deviceLabel = (attachment: Passkey['authenticatorAttachment']) =>
     attachment === 'cross-platform'
@@ -210,7 +234,8 @@ export const PasskeysCard = ({ hasPassword, email }: PasskeysCardProps) => {
       </div>
 
       {isLoading && (
-        <div role="status" className="space-y-3">
+        <div role="status" aria-busy="true" className="space-y-3">
+          <span className="sr-only">{t('common.loading')}</span>
           <Skeleton height={64} className="w-full rounded-xl" />
           <Skeleton height={40} className="w-40 rounded-xl" />
         </div>
@@ -239,6 +264,9 @@ export const PasskeysCard = ({ hasPassword, email }: PasskeysCardProps) => {
                           date: formatDate(passkey.createdAt),
                         })}
                       </p>
+                      <p className="text-xs text-[var(--color-text-muted)]">
+                        {passkey.lastUsedAt ? t('auth.methods.passkeys.lastUsed', { date: formatDate(passkey.lastUsedAt) }) : t('auth.methods.passkeys.neverUsed')}
+                      </p>
                     </div>
                   </div>
                   <div className="flex shrink-0 gap-1">
@@ -246,6 +274,7 @@ export const PasskeysCard = ({ hasPassword, email }: PasskeysCardProps) => {
                       aria-label={`${t('auth.methods.passkeys.rename')}: ${passkey.name}`}
                       title={t('auth.methods.passkeys.rename')}
                       size="sm"
+                      disabled={!isOnline}
                       onClick={() => {
                         setErrorMessage(null);
                         setEditing(passkey);
@@ -257,9 +286,12 @@ export const PasskeysCard = ({ hasPassword, email }: PasskeysCardProps) => {
                       aria-label={`${t('auth.methods.passkeys.delete')}: ${passkey.name}`}
                       title={t('auth.methods.passkeys.delete')}
                       size="sm"
+                      disabled={isLastMethod || !isOnline}
+                      aria-describedby={isLastMethod ? LAST_METHOD_HINT_ID : undefined}
                       onClick={() => {
                         setErrorMessage(null);
                         setDeleting(passkey);
+                        setReauthFor('delete');
                       }}
                     >
                       <Icon name="Trash2" size={16} />
@@ -270,17 +302,23 @@ export const PasskeysCard = ({ hasPassword, email }: PasskeysCardProps) => {
             </ul>
           )}
 
-          {passkeys.length === 1 && (
+          {isLastMethod && passkeys.length > 0 && (
+            <p id={LAST_METHOD_HINT_ID} className="text-xs text-[var(--color-text-muted)]">
+              {t('auth.methods.lastMethod')}
+            </p>
+          )}
+
+          {passkeys.length === 1 && !isLastMethod && (
             <p className="text-xs text-[var(--color-text-muted)]">{t('auth.methods.passkeys.suggestion')}</p>
           )}
 
           <Button
             type="button"
             variant="primary"
-            disabled={!isSupported}
+            disabled={!isSupported || !isOnline}
             onClick={() => {
               setErrorMessage(null);
-              setIsConfirming(true);
+              setReauthFor('add');
             }}
           >
             <Icon name="Plus" size={16} />
@@ -298,14 +336,17 @@ export const PasskeysCard = ({ hasPassword, email }: PasskeysCardProps) => {
       )}
 
       <ReauthDialog
-        isOpen={isConfirming}
+        isOpen={reauthFor !== null}
         hasPassword={hasPassword}
         email={email}
-        onClose={() => setIsConfirming(false)}
+        onClose={() => {
+          if (reauthFor === 'delete') setDeleting(null);
+          setReauthFor(null);
+        }}
         onConfirmed={(token) => {
           setReauthToken(token);
-          setIsConfirming(false);
-          setIsAdding(true);
+          if (reauthFor === 'add') setIsAdding(true);
+          setReauthFor(null);
         }}
       />
 
@@ -347,16 +388,11 @@ export const PasskeysCard = ({ hasPassword, email }: PasskeysCardProps) => {
       )}
 
       <Dialog
-        isOpen={deleting !== null}
-        onClose={() => {
-          if (!deletePasskey.isPending) {
-            setErrorMessage(null);
-            setDeleting(null);
-          }
-        }}
+        isOpen={deleting !== null && reauthFor === null && reauthToken !== null}
+        onClose={closeDelete}
         maxWidth="sm"
         title={t('auth.methods.passkeys.deleteTitle')}
-        description={t('auth.methods.passkeys.deleteBody')}
+        description={passkeys?.length === 1 ? t('auth.methods.passkeys.deleteLastBody', { methods: remainingMethods }) : t('auth.methods.passkeys.deleteBody')}
         dismissible={!deletePasskey.isPending}
       >
         <div className="space-y-4">
@@ -365,10 +401,7 @@ export const PasskeysCard = ({ hasPassword, email }: PasskeysCardProps) => {
             <Button
               type="button"
               variant="outline"
-              onClick={() => {
-                setErrorMessage(null);
-                setDeleting(null);
-              }}
+              onClick={closeDelete}
               disabled={deletePasskey.isPending}
             >
               <Icon name="X" size={16} />

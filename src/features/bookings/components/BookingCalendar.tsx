@@ -7,7 +7,7 @@ import { useTranslation, translateKey } from '@/shared/i18n';
 import { addDaysToKey, dateKeyOf, formatDayLong, formatDayNumber, formatHour, formatMonthDay, formatTime, formatWeekday, minutesOfDay, todayKey, weekKeys } from '@/shared/commerce/bookingTime';
 import { BOOKING_STATUS_LABEL } from '@/shared/commerce/bookingLabels';
 import { panelPath } from '@/shared/navigation';
-import type { Booking } from '../api/bookings.constants';
+import type { Booking, BookingStatus } from '../api/bookings.constants';
 import { CALENDAR_PAGE_SIZE, useBookingsRange } from '../api/useAgendaData';
 import { useBookingSettings } from '../api/useAgendaSetup';
 import { BookingStatusBadge } from './BookingStatusBadge';
@@ -22,6 +22,14 @@ interface BookingCalendarProps {
   selectedDay: string;
   /** Filtro de la agenda; `null` muestra a todos los profesionales. */
   professionalId: string | null;
+  /** Filtro de estado, compartido con la vista de lista. */
+  status?: BookingStatus;
+  /** Búsqueda, compartida con la vista de lista. */
+  query?: string;
+  /** Quién puede crear reservas decide si se ofrecen los atajos de alta. */
+  canCreate: boolean;
+  /** Quita los filtros de estado y búsqueda. */
+  onClearFilters: () => void;
   onWeekChange: (weekStart: string) => void;
   onDayChange: (day: string) => void;
   onToday: () => void;
@@ -91,6 +99,10 @@ export const BookingCalendar: React.FC<BookingCalendarProps> = ({
   weekStart,
   selectedDay,
   professionalId,
+  status,
+  query,
+  canCreate,
+  onClearFilters,
   onWeekChange,
   onDayChange,
   onToday,
@@ -102,7 +114,7 @@ export const BookingCalendar: React.FC<BookingCalendarProps> = ({
   const days = useMemo(() => weekKeys(weekStart), [weekStart]);
   const from = days[0] ?? weekStart;
   const to = days[WEEK_DAYS - 1] ?? weekStart;
-  const { data, isLoading, error, refetch } = useBookingsRange(from, to, professionalId);
+  const { data, isLoading, error, refetch } = useBookingsRange(from, to, professionalId, status, query);
   const settings = useBookingSettings();
   const today = todayKey();
 
@@ -175,6 +187,20 @@ export const BookingCalendar: React.FC<BookingCalendarProps> = ({
         </div>
       </Card>
 
+      {(status || query) && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-subtle)] p-3">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-[var(--color-text)]">
+            <span className="font-semibold">{t('bookingsCalendar.filtered')}</span>
+            {status && <span>{t('bookingsCalendar.filterStatus', { status: translateKey(BOOKING_STATUS_LABEL[status]) })}</span>}
+            {query && <span>{t('bookingsCalendar.filterSearch', { query })}</span>}
+          </div>
+          <Button variant="outline" size="sm" onClick={onClearFilters} className="min-h-11">
+            <Icon name="FunnelX" size={14} />
+            <span>{t('bookingsCalendar.clearFilters')}</span>
+          </Button>
+        </div>
+      )}
+
       {isLoading ? (
         <div role="status" aria-busy="true">
           <span className="sr-only">{t('common.loading')}</span>
@@ -234,13 +260,24 @@ export const BookingCalendar: React.FC<BookingCalendarProps> = ({
             </div>
 
             <Card className="space-y-3 p-4">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-sm font-bold capitalize text-[var(--color-text)]" aria-live="polite">
                   {formatDayLong(selectedDay)}
                 </h3>
-                <span className="text-xs text-[var(--color-text-muted)]">
-                  {t(selectedBookings.length === 1 ? 'bookingsCalendar.dayCount_one' : 'bookingsCalendar.dayCount_other', { count: selectedBookings.length })}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-[var(--color-text-muted)]">
+                    {t(selectedBookings.length === 1 ? 'bookingsCalendar.dayCount_one' : 'bookingsCalendar.dayCount_other', { count: selectedBookings.length })}
+                  </span>
+                  {canCreate && (
+                    <Link
+                      to={panelPath.bookingNew({ day: selectedDay })}
+                      aria-label={t('bookingsCalendar.addDay', { day: formatDayLong(selectedDay) })}
+                      className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                    >
+                      <Icon name="Plus" size={16} />
+                    </Link>
+                  )}
+                </div>
               </div>
               {selectedBookings.length === 0 ? (
                 <p className="rounded-xl bg-[var(--color-surface-subtle)] p-3 text-sm text-[var(--color-text-muted)]">{t('bookingsCalendar.empty')}</p>
@@ -286,17 +323,32 @@ export const BookingCalendar: React.FC<BookingCalendarProps> = ({
                   <div className="flex min-h-12 items-start justify-end px-2 py-1 text-[10px] text-[var(--color-text-muted)]">
                     <time>{formatHour(hour)}</time>
                   </div>
-                  {days.map((day) => (
-                    <div key={day} className="min-h-12 min-w-0 border-l border-[var(--color-border-subtle)] p-1">
-                      <ul className="space-y-1">
-                        {(byDayHour.get(`${day}:${hour}`) ?? []).map((booking) => (
-                          <li key={booking.id}>
-                            <CalendarBookingLink booking={booking} />
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ))}
+                  {days.map((day) => {
+                    const cellBookings = byDayHour.get(`${day}:${hour}`) ?? [];
+                    return (
+                      <div key={day} className="group relative min-h-12 min-w-0 border-l border-[var(--color-border-subtle)] p-1">
+                        {cellBookings.length === 0 ? (
+                          canCreate ? (
+                            <Link
+                              to={panelPath.bookingNew({ day, hour: String(hour) })}
+                              aria-label={t('bookingsCalendar.addAt', { day: formatDayLong(day), hour: formatHour(hour) })}
+                              className="flex min-h-10 items-center justify-center rounded-lg text-[var(--color-text-muted)] opacity-0 transition-opacity group-hover:opacity-100 hover:bg-[var(--color-surface-hover)] hover:text-[var(--color-text)] focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
+                            >
+                              <Icon name="Plus" size={16} />
+                            </Link>
+                          ) : null
+                        ) : (
+                          <ul className="space-y-1">
+                            {cellBookings.map((booking) => (
+                              <li key={booking.id}>
+                                <CalendarBookingLink booking={booking} />
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    );
+                  })}
                 </li>
               ))}
             </ol>

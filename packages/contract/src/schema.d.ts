@@ -9211,6 +9211,8 @@ export interface components {
         };
     };
     parameters: {
+        /** @description Token de `POST /auth/reauth` (vive 5 minutos). Sin él, vencido o de otra persona, 403 `reauth_required`. */
+        ReauthTokenHeader: string;
         /** @description Clave única por intento (UUID). Repetirla devuelve el mismo resultado sin repetir el efecto. */
         CpIdempotencyKey: string;
         /** @description Versión que el cliente editó. Si cambió, el servidor responde 409 `version_conflict`. */
@@ -9531,7 +9533,10 @@ export interface operations {
     authDeletePasskey: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Token de `POST /auth/reauth` (vive 5 minutos). Sin él, vencido o de otra persona, 403 `reauth_required`. */
+                "X-Reauth-Token": components["parameters"]["ReauthTokenHeader"];
+            };
             path: {
                 id: string;
             };
@@ -9547,6 +9552,7 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["401Error"];
+            403: components["responses"]["ReauthRequiredError"];
             404: components["responses"]["404Error"];
             409: components["responses"]["AuthLastMethodError"];
         };
@@ -10322,7 +10328,10 @@ export interface operations {
     authDeleteIdentity: {
         parameters: {
             query?: never;
-            header?: never;
+            header: {
+                /** @description Token de `POST /auth/reauth` (vive 5 minutos). Sin él, vencido o de otra persona, 403 `reauth_required`. */
+                "X-Reauth-Token": components["parameters"]["ReauthTokenHeader"];
+            };
             path: {
                 id: string;
             };
@@ -10338,6 +10347,7 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["401Error"];
+            403: components["responses"]["ReauthRequiredError"];
             404: components["responses"]["404Error"];
             409: components["responses"]["AuthLastMethodError"];
         };

@@ -421,12 +421,16 @@ paths:
       summary: Eliminar una passkey
       operationId: authDeletePasskey
       x-roles: [owner, admin, agent, viewer]
-      x-consumer: "Front: botón «Eliminar»; API: revoca la credencial y respeta «nunca el último método»."
+      x-consumer: "Front: botón «Eliminar»; API: exige sesión reciente, revoca la credencial y respeta «nunca el último método»."
+      parameters:
+        - $ref: '#/components/parameters/ReauthTokenHeader'
       responses:
         '204':
           description: Passkey eliminada.
         '401':
           $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/ReauthRequiredError'
         '404':
           $ref: '#/components/responses/404Error'
         '409':
@@ -1256,7 +1260,7 @@ paths:
       summary: Desvincular método de acceso
       operationId: authDeleteIdentity
       x-roles: [owner, admin, agent, viewer]
-      x-consumer: "Front: pantalla Métodos de acceso, acción Desconectar; API: elimina identidad si queda otro método de acceso."
+      x-consumer: "Front: pantalla Métodos de acceso, acción Desconectar; API: exige sesión reciente y elimina la identidad si queda otro método de acceso."
       parameters:
         - name: id
           in: path
@@ -1264,6 +1268,7 @@ paths:
           schema:
             type: string
             example: idn_1001
+        - $ref: '#/components/parameters/ReauthTokenHeader'
       responses:
         '204':
           description: Identidad desvinculada.
@@ -1271,6 +1276,8 @@ paths:
           $ref: '#/components/responses/AuthLastMethodError'
         '401':
           $ref: '#/components/responses/401Error'
+        '403':
+          $ref: '#/components/responses/ReauthRequiredError'
         '404':
           $ref: '#/components/responses/404Error'
 
@@ -9834,6 +9841,13 @@ components:
       description: Cookie HttpOnly, Secure, SameSite=Strict del Control Plane. Se rota en cada uso.
 
   parameters:
+    ReauthTokenHeader:
+      name: X-Reauth-Token
+      in: header
+      required: true
+      description: Token de `POST /auth/reauth` (vive 5 minutos). Sin él, vencido o de otra persona, 403 `reauth_required`.
+      schema:
+        type: string
     CpIdempotencyKey:
       name: Idempotency-Key
       in: header

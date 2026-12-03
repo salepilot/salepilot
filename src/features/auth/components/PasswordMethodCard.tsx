@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button, Card, FormField, Icon, Input, useToast } from '@/shared/ui';
 import { ApiError } from '@/shared/api';
+import { useOnlineStatus } from '@/shared/hooks';
 import { useTranslation } from '@/shared/i18n';
 import { MethodIcon } from './MethodIcon';
 import { executeInvisibleCaptcha } from '@/shared/captcha';
@@ -31,6 +32,9 @@ export const PasswordMethodCard = ({ hasPassword, email }: PasswordMethodCardPro
   const { showSuccess } = useToast();
   const [error, setError] = useState<string | null>(null);
   const [flow, setFlow] = useState<SetFlow>({ step: 'idle' });
+  const isOnline = useOnlineStatus();
+  // Divulgación progresiva: el formulario de tres campos solo aparece cuando la persona quiere cambiarla.
+  const [isChanging, setIsChanging] = useState(false);
   const [cooldown, setCooldown] = useState<number | undefined>(undefined);
   const setPassword = useSetPasswordMutation();
   const sendCode = useForgotPasswordMutation();
@@ -54,10 +58,17 @@ export const PasswordMethodCard = ({ hasPassword, email }: PasswordMethodCardPro
     try {
       await setPassword.mutateAsync({ proof: { currentPassword }, newPassword });
       reset();
+      setIsChanging(false);
       showSuccess(t('auth.methods.password.saved'));
     } catch (err: unknown) {
       fail(err);
     }
+  };
+
+  const cancelChange = () => {
+    reset();
+    setError(null);
+    setIsChanging(false);
   };
 
   const requestCode = async (): Promise<boolean> => {
@@ -114,7 +125,14 @@ export const PasswordMethodCard = ({ hasPassword, email }: PasswordMethodCardPro
         </div>
       )}
 
-      {hasPassword && (
+      {hasPassword && !isChanging && (
+        <Button type="button" variant="outline" disabled={!isOnline} onClick={() => setIsChanging(true)}>
+          <Icon name="KeyRound" size={16} />
+          <span>{t('auth.methods.password.changeStart')}</span>
+        </Button>
+      )}
+
+      {hasPassword && isChanging && (
         <form onSubmit={handleSubmit(handleChange)} className="space-y-4" noValidate aria-label={t('auth.methods.password.changeTitle')}>
           <FormField label={t('auth.methods.password.current')} error={errors.currentPassword?.message} required>
             <Input {...register('currentPassword')} type="password" autoComplete="current-password" />
@@ -125,15 +143,21 @@ export const PasswordMethodCard = ({ hasPassword, email }: PasswordMethodCardPro
           <FormField label={t('auth.confirmPassword')} error={errors.confirmPassword?.message} required>
             <Input {...register('confirmPassword')} type="password" autoComplete="new-password" />
           </FormField>
-          <Button type="submit" variant="primary" isLoading={setPassword.isPending}>
-            <Icon name="Save" size={16} />
-            <span>{t('auth.methods.password.save')}</span>
-          </Button>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <Button type="submit" variant="primary" disabled={!isOnline} isLoading={setPassword.isPending}>
+              <Icon name="Save" size={16} />
+              <span>{t('auth.methods.password.save')}</span>
+            </Button>
+            <Button type="button" variant="outline" onClick={cancelChange} disabled={setPassword.isPending}>
+              <Icon name="X" size={16} />
+              <span>{t('common.cancel')}</span>
+            </Button>
+          </div>
         </form>
       )}
 
       {!hasPassword && flow.step === 'idle' && (
-        <Button type="button" variant="primary" onClick={() => void handleStartSet()} isLoading={sendCode.isPending}>
+        <Button type="button" variant="primary" disabled={!isOnline} onClick={() => void handleStartSet()} isLoading={sendCode.isPending}>
           <Icon name="KeyRound" size={16} />
           <span>{t('auth.methods.password.setStart')}</span>
         </Button>

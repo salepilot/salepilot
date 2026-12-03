@@ -200,6 +200,42 @@ describe('Panel: calendario y lista de espera', () => {
     expect(screen.getAllByRole('link', { name: /laura gómez/i })).toHaveLength(1);
   });
 
+  it('el calendario respeta el filtro de estado y permite quitarlo', async () => {
+    const seed = db.bookings.bookings.find((record) => record.id === SEED_ID);
+    const day = dateKeyOf(seed?.startsAt ?? '');
+    const week = startOfWeekKey(day);
+    renderAgenda(`/bookings?view=calendar&status=cancelled&week=${week}&day=${day}`);
+
+    expect(await screen.findByRole('button', { name: /quitar filtros/i }, SLOW)).toBeInTheDocument();
+    expect(screen.getByText(/estado «cancelada»/i)).toBeInTheDocument();
+    expect(await screen.findByText(/no hay reservas este día/i, undefined, SLOW)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /quitar filtros/i }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: /quitar filtros/i })).not.toBeInTheDocument());
+    expect(await screen.findByRole('link', { name: /laura gómez/i }, SLOW)).toBeInTheDocument();
+  });
+
+  it('ofrece agendar desde el día seleccionado con la fecha preseleccionada', async () => {
+    const seed = db.bookings.bookings.find((record) => record.id === SEED_ID);
+    const day = dateKeyOf(seed?.startsAt ?? '');
+    const week = startOfWeekKey(day);
+    renderAgenda(`/bookings?view=calendar&week=${week}&day=${day}`);
+
+    const addLink = await screen.findByRole('link', { name: /agendar para el/i }, SLOW);
+    expect(addLink).toHaveAttribute('href', `/bookings/new?day=${day}`);
+  });
+
+  it('en pantalla ancha, un hueco vacío enlaza a crear con la fecha y la hora', async () => {
+    stubDesktop(true);
+    const seed = db.bookings.bookings.find((record) => record.id === SEED_ID);
+    const week = startOfWeekKey(dateKeyOf(seed?.startsAt ?? ''));
+    renderAgenda(`/bookings?view=calendar&week=${week}`);
+
+    const addLinks = await screen.findAllByRole('link', { name: /agendar el/i }, SLOW);
+    expect(addLinks.length).toBeGreaterThan(0);
+    for (const link of addLinks) expect(link.getAttribute('href')).toMatch(/^\/bookings\/new\?day=/);
+  });
+
   it('un vacío en el calendario lo dice y la vista de lista sigue disponible', async () => {
     renderAgenda('/bookings?view=calendar&week=2030-01-07');
     expect(await screen.findAllByText(/no hay reservas este día/i, undefined, SLOW)).toHaveLength(1);

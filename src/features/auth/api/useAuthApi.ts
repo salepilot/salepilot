@@ -95,8 +95,9 @@ export const useRenamePasskeyMutation = () => {
 export const useDeletePasskeyMutation = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (id: string) => {
-      await apiClient.DELETE('/auth/passkeys/{id}', { params: { path: { id } } });
+    // Eliminar una credencial exige confirmar la identidad (token de /auth/reauth) y viaja en la cabecera X-Reauth-Token.
+    mutationFn: async ({ id, reauthToken }: { id: string; reauthToken: string }) => {
+      await apiClient.DELETE('/auth/passkeys/{id}', { params: { path: { id }, header: { 'X-Reauth-Token': reauthToken } } });
       return true;
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: authKeys.passkeys() }),
@@ -287,8 +288,8 @@ export const useLinkGoogleMutation = () => {
 export const useUnlinkIdentityMutation = () => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (identityId: string) => {
-      await apiClient.DELETE('/auth/identities/{id}', { params: { path: { id: identityId } } });
+    mutationFn: async ({ identityId, reauthToken }: { identityId: string; reauthToken: string }) => {
+      await apiClient.DELETE('/auth/identities/{id}', { params: { path: { id: identityId }, header: { 'X-Reauth-Token': reauthToken } } });
       return true;
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: authKeys.methods() }),
